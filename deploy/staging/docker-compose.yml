@@ -1,0 +1,80 @@
+# Lumora staging on the Docker VPS. Deployed by .github/workflows/deploy-staging.yml.
+# The VPS's existing reverse proxy (with TLS) forwards:
+#   STAGING_API_DOMAIN     -> 127.0.0.1:${API_PORT:-8090}
+#   STAGING_LEARNER_DOMAIN -> 127.0.0.1:${LEARNER_PORT:-8091}
+name: lumora-staging
+
+x-api: &api
+  build:
+    context: ../..
+    dockerfile: deploy/docker/api.Dockerfile
+  image: lumora-api:staging
+  env_file: .env
+  restart: unless-stopped
+  depends_on:
+    postgres: { condition: service_healthy }
+    redis: { condition: service_started }
+  volumes:
+    - storage:/var/www/html/storage/app
+
+services:
+  api:
+    <<: *api
+    ports: ["127.0.0.1:${API_PORT:-8090}:8080"]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/up"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  queue:
+    <<: *api
+    command: ["php", "/var/www/html/artisan", "queue:work", "redis", "--sleep=1", "--tries=3", "--max-time=3600"]
+    stop_signal: SIGTERM
+
+  scheduler:
+    <<: *api
+    command: ["php", "/var/www/html/artisan", "schedule:work"]
+
+  learner-web:
+    build:
+      context: ../..
+      dockerfile: deploy/docker/learner-web.Dockerfile
+      args:
+        EXPO_PUBLIC_API_URL: ${EXPO_PUBLIC_API_URL:-}
+    image: lumora-learner-web:staging
+    restart: unless-stopped
+    ports: ["127.0.0.1:${LEARNER_PORT:-8091}:8080"]
+
+  postgres:
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_DATABASE:-lumora}
+      POSTGRES_USER: ${DB_USERNAME:-lumora}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    volumes: [redisdata:/data]
+
+  meilisearch:
+    image: getmeili/meilisearch:v1.15
+    restart: unless-stopped
+    environment:
+      MEILI_MASTER_KEY: ${MEILISEARCH_KEY:?set MEILISEARCH_KEY in .env}
+      MEILI_ENV: production
+      MEILI_NO_ANALYTICS: "true"
+    volumes: [meilidata:/meili_data]
+
+volumes:
+  pgdata:
+  redisdata:
+  meilidata:
+  storage:

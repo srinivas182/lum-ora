@@ -1,0 +1,96 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Domain\Integrations;
+
+use InvalidArgumentException;
+
+/**
+ * Every third-party provider Lumora supports. HQ enables, configures and
+ * tests them from HQ → Integrations; nothing is configured in server .env.
+ * The live connection test for each provider ships in the sprint that first
+ * uses it (liveTestSprint); until then the test checks the settings are complete.
+ */
+final class ProviderCatalog
+{
+    /** @var array<string, ProviderDefinition>|null */
+    private ?array $providers = null;
+
+    /** @return array<string, ProviderDefinition> */
+    public function all(): array
+    {
+        return $this->providers ??= $this->build();
+    }
+
+    public function get(string $key): ProviderDefinition
+    {
+        return $this->all()[$key] ?? throw new InvalidArgumentException("Unknown integration provider [{$key}].");
+    }
+
+    public function has(string $key): bool
+    {
+        return isset($this->all()[$key]);
+    }
+
+    /** @return array<string, ProviderDefinition> */
+    public function inCategory(IntegrationCategory $category): array
+    {
+        return array_filter($this->all(), fn (ProviderDefinition $p): bool => $p->category === $category);
+    }
+
+    /** @return array<string, ProviderDefinition> */
+    private function build(): array
+    {
+        $s = fn (string $k, string $l, ?string $h = null): ProviderField => ProviderField::secret($k, $l, $h);
+        $p = fn (string $k, string $l, bool $r = true, ?string $h = null): ProviderField => ProviderField::plain($k, $l, $r, $h);
+
+        $list = [
+            // Payments (South Africa) — live tests in Sprint 9.
+            new ProviderDefinition('payfast', 'PayFast', IntegrationCategory::Payments, [$p('merchant_id', 'Merchant ID'), $s('merchant_key', 'Merchant key'), $s('passphrase', 'Passphrase')], 'https://developers.payfast.co.za/docs', ['Create a PayFast merchant account.', 'Set a passphrase under Settings → Developer Settings.', 'Copy the merchant ID, key and passphrase here.'], true, 9),
+            new ProviderDefinition('paystack', 'Paystack', IntegrationCategory::Payments, [$p('public_key', 'Public key'), $s('secret_key', 'Secret key')], 'https://paystack.com/docs/api/', ['Open Settings → API Keys & Webhooks in the Paystack dashboard.', 'Copy the test keys first; switch to live keys after testing.'], true, 9),
+            new ProviderDefinition('yoco', 'Yoco', IntegrationCategory::Payments, [$p('public_key', 'Public key'), $s('secret_key', 'Secret key')], 'https://developer.yoco.com/', ['In the Yoco portal, open Sales → Payment Gateway.', 'Copy the public and secret keys.'], true, 9),
+            new ProviderDefinition('ozow', 'Ozow', IntegrationCategory::Payments, [$p('site_code', 'Site code'), $s('private_key', 'Private key'), $s('api_key', 'API key')], 'https://hub.ozow.com/docs', ['Ask Ozow for merchant onboarding.', 'Copy the site code, private key and API key from the merchant admin.'], true, 9),
+            new ProviderDefinition('peach', 'Peach Payments', IntegrationCategory::Payments, [$p('entity_id', 'Entity ID'), $s('access_token', 'Access token')], 'https://developer.peachpayments.com/', ['Request a sandbox account from Peach Payments.', 'Copy the entity ID and access token.'], true, 9),
+
+            // SMS — live tests in Sprint 1 (OTP fallback).
+            new ProviderDefinition('clickatell', 'Clickatell', IntegrationCategory::Sms, [$s('api_key', 'API key'), $p('sender_id', 'Sender ID', false)], 'https://docs.clickatell.com/', ['Create an SMS integration in the Clickatell portal.', 'Copy its API key.'], true, 1),
+            new ProviderDefinition('bulksms', 'BulkSMS', IntegrationCategory::Sms, [$p('token_id', 'Token ID'), $s('token_secret', 'Token secret')], 'https://www.bulksms.com/developer/json/v1/', ['Create an API token under Settings → API Tokens.'], true, 1),
+            new ProviderDefinition('smsportal', 'SMSPortal', IntegrationCategory::Sms, [$p('client_id', 'Client ID'), $s('api_secret', 'API secret')], 'https://docs.smsportal.com/', ['Create REST API credentials in SMSPortal.'], true, 1),
+            new ProviderDefinition('twilio', 'Twilio', IntegrationCategory::Sms, [$p('account_sid', 'Account SID'), $s('auth_token', 'Auth token'), $p('from_number', 'From number')], 'https://www.twilio.com/docs/sms', ['Copy the Account SID and Auth token from the Twilio console.'], false, 1),
+
+            // Email — live tests in Sprint 1.
+            new ProviderDefinition('brevo', 'Brevo', IntegrationCategory::Email, [$s('api_key', 'API key'), $p('from_address', 'From address'), $p('from_name', 'From name')], 'https://developers.brevo.com/', ['Create an API key under SMTP & API → API Keys.', 'Verify the sending domain.'], false, 1),
+            new ProviderDefinition('ses', 'Amazon SES', IntegrationCategory::Email, [$p('key', 'Access key ID'), $s('secret', 'Secret access key'), $p('region', 'Region', true, 'af-south-1 for Cape Town'), $p('from_address', 'From address')], 'https://docs.aws.amazon.com/ses/', ['Verify the sending domain in SES.', 'Create an IAM user with ses:SendEmail only.'], false, 1),
+            new ProviderDefinition('mailgun', 'Mailgun', IntegrationCategory::Email, [$p('domain', 'Domain'), $s('secret', 'API key'), $p('endpoint', 'Endpoint', false, 'api.eu.mailgun.net for EU'), $p('from_address', 'From address')], 'https://documentation.mailgun.com/', ['Add and verify the sending domain.', 'Copy the domain API key.'], false, 1),
+            new ProviderDefinition('smtp', 'SMTP server', IntegrationCategory::Email, [$p('host', 'Host'), $p('port', 'Port'), $p('username', 'Username', false), $s('password', 'Password'), $p('encryption', 'Encryption', false, 'tls or ssl'), $p('from_address', 'From address')], 'https://laravel.com/docs/mail', ['Use the SMTP details from your email host.'], false, 1),
+
+            // WhatsApp — live tests in Sprint 1 (WhatsApp OTP sign-in).
+            new ProviderDefinition('whatsapp_cloud', 'WhatsApp Cloud API', IntegrationCategory::WhatsApp, [$p('phone_number_id', 'Phone number ID'), $p('business_account_id', 'Business account ID'), $s('access_token', 'Permanent access token'), $s('app_secret', 'App secret (webhooks)'), $s('verify_token', 'Webhook verify token')], 'https://developers.facebook.com/docs/whatsapp/cloud-api', ['Create a Meta app with the WhatsApp product.', 'Add and verify the Lumora business number.', 'Create a system user and a permanent token.', 'Submit the OTP message template for approval.'], false, 1),
+
+            // AI — live tests in Sprint 4 (Lum AI).
+            new ProviderDefinition('openai', 'OpenAI', IntegrationCategory::Ai, [$s('api_key', 'API key'), $p('model', 'Default model', false)], 'https://platform.openai.com/docs', ['Create a project API key with a monthly budget limit.'], false, 4),
+            new ProviderDefinition('anthropic', 'Anthropic', IntegrationCategory::Ai, [$s('api_key', 'API key'), $p('model', 'Default model', false)], 'https://docs.claude.com/', ['Create an API key in the Claude Console with a spend limit.'], false, 4),
+            new ProviderDefinition('gemini', 'Google Gemini', IntegrationCategory::Ai, [$s('api_key', 'API key'), $p('model', 'Default model', false)], 'https://ai.google.dev/gemini-api/docs', ['Create an API key in Google AI Studio.'], false, 4),
+
+            // Speech — live tests in Sprint 2 (read-aloud for Little Builders).
+            new ProviderDefinition('azure_speech', 'Azure Speech', IntegrationCategory::Speech, [$s('key', 'Key'), $p('region', 'Region', true, 'southafricanorth')], 'https://learn.microsoft.com/azure/ai-services/speech-service/', ['Create a Speech resource in South Africa North.', 'Copy key 1 and the region.'], false, 2),
+            new ProviderDefinition('google_speech', 'Google Cloud Speech', IntegrationCategory::Speech, [$s('service_account_json', 'Service account JSON')], 'https://cloud.google.com/text-to-speech/docs', ['Enable Text-to-Speech and Speech-to-Text.', 'Create a service account and paste its JSON key.'], false, 2),
+
+            // Video and live — Bunny Stream in Sprint 3, LiveKit in Sprint 20.
+            new ProviderDefinition('bunny_stream', 'Bunny Stream', IntegrationCategory::Video, [$p('library_id', 'Library ID'), $s('api_key', 'Library API key'), $p('cdn_hostname', 'CDN hostname')], 'https://docs.bunny.net/docs/stream', ['Create a Stream library (Johannesburg edge enabled).', 'Copy the library ID, API key and CDN hostname.'], false, 3),
+            new ProviderDefinition('livekit', 'LiveKit', IntegrationCategory::Live, [$p('url', 'Server URL'), $p('api_key', 'API key'), $s('api_secret', 'API secret')], 'https://docs.livekit.io/', ['Create a LiveKit Cloud project or self-host.', 'Create an API key pair.'], false, 20),
+
+            // Storage — Sprint 0 environments; live test in Sprint 2 (avatar and media uploads).
+            new ProviderDefinition('s3', 'Amazon S3', IntegrationCategory::Storage, [$p('key', 'Access key ID'), $s('secret', 'Secret access key'), $p('region', 'Region', true, 'af-south-1 for Cape Town'), $p('bucket', 'Bucket')], 'https://docs.aws.amazon.com/s3/', ['Create a private bucket in af-south-1.', 'Create an IAM user limited to that bucket.'], false, 2),
+            new ProviderDefinition('s3_compatible', 'S3-compatible storage', IntegrationCategory::Storage, [$p('endpoint', 'Endpoint URL'), $p('key', 'Access key'), $s('secret', 'Secret key'), $p('region', 'Region'), $p('bucket', 'Bucket')], 'https://laravel.com/docs/filesystem', ['Use any S3-compatible host (e.g. on the VPS with MinIO).'], false, 2),
+        ];
+
+        $byKey = [];
+        foreach ($list as $provider) {
+            $byKey[$provider->key] = $provider;
+        }
+
+        return $byKey;
+    }
+}
