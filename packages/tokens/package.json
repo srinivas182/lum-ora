@@ -1,0 +1,12 @@
+{
+  "name": "@lumora/tokens",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Lumora design tokens: one brand, three age worlds (Sunny Clay, Sunrise Trail, The Studio).",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  }
+}

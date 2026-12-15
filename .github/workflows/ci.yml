@@ -1,0 +1,137 @@
+name: CI
+
+# Efficient-minutes rules:
+#  - Draft PRs run only the quick checks (style, static analysis, unit tests).
+#  - Full tests and builds run once, when the PR is ready for review (and on later pushes to it).
+#  - Only the parts a change touches run; superseded runs are cancelled.
+#  - Nothing runs again on main after merge (the deploy workflow handles main).
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    outputs:
+      php: ${{ steps.filter.outputs.php }}
+      js: ${{ steps.filter.outputs.js }}
+      docker: ${{ steps.filter.outputs.docker }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            php:
+              - 'apps/api/**'
+              - '.github/workflows/ci.yml'
+            js:
+              - 'apps/**/*.ts'
+              - 'apps/**/*.tsx'
+              - 'apps/**/*.css'
+              - 'apps/**/package.json'
+              - 'apps/learner/**'
+              - 'packages/**'
+              - 'pnpm-lock.yaml'
+              - '.github/workflows/ci.yml'
+            docker:
+              - 'deploy/**'
+              - 'pnpm-lock.yaml'
+              - 'apps/api/composer.lock'
+
+  php-quick:
+    needs: changes
+    if: needs.changes.outputs.php == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    defaults: { run: { working-directory: apps/api } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with: { php-version: '8.3', extensions: 'pdo_pgsql, redis, intl, bcmath', coverage: none, tools: composer:v2 }
+      - uses: actions/cache@v4
+        with:
+          path: apps/api/vendor
+          key: vendor-${{ runner.os }}-${{ hashFiles('apps/api/composer.lock') }}
+      - run: composer install --no-interaction --prefer-dist --no-progress
+      - name: Style (Pint)
+        run: vendor/bin/pint --test
+      - name: Static analysis (Larastan)
+        run: vendor/bin/phpstan analyse --memory-limit=1G --no-progress
+      - name: Unit tests
+        run: vendor/bin/pest tests/Unit
+
+  php-tests:
+    needs: [changes, php-quick]
+    if: needs.changes.outputs.php == 'true' && github.event.pull_request.draft != true
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    defaults: { run: { working-directory: apps/api } }
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env: { POSTGRES_DB: lumora_test, POSTGRES_USER: lumora, POSTGRES_PASSWORD: lumora }
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U lumora -d lumora_test" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with: { php-version: '8.3', extensions: 'pdo_pgsql, redis, intl, bcmath', coverage: none, tools: composer:v2 }
+      - uses: actions/cache@v4
+        with:
+          path: apps/api/vendor
+          key: vendor-${{ runner.os }}-${{ hashFiles('apps/api/composer.lock') }}
+      - run: composer install --no-interaction --prefer-dist --no-progress
+      - run: cp .env.example .env && php artisan key:generate
+      - name: Feature tests (PostgreSQL)
+        run: vendor/bin/pest tests/Feature
+        env: { CACHE_STORE: array, QUEUE_CONNECTION: sync, SESSION_DRIVER: array }
+
+  js:
+    needs: changes
+    if: needs.changes.outputs.js == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - name: Typecheck
+        run: pnpm -r run typecheck
+      - name: Unit tests (tokens, core)
+        run: pnpm -r run test
+      - name: Build portals (Vite)
+        if: github.event.pull_request.draft != true
+        run: pnpm --filter @lumora/api run build
+      - name: Build learner app for web (Expo export)
+        if: github.event.pull_request.draft != true
+        run: pnpm --filter @lumora/learner run build
+        env: { CI: '1' }
+
+  docker:
+    needs: changes
+    if: needs.changes.outputs.docker == 'true' && github.event.pull_request.draft != true
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build API image
+        uses: docker/build-push-action@v6
+        with: { context: ., file: deploy/docker/api.Dockerfile, push: false, cache-from: type=gha, cache-to: 'type=gha,mode=max' }
+      - name: Build learner web image
+        uses: docker/build-push-action@v6
+        with: { context: ., file: deploy/docker/learner-web.Dockerfile, push: false, cache-from: type=gha, cache-to: 'type=gha,mode=max' }

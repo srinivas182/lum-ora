@@ -1,0 +1,26 @@
+# Local development services. Run the apps on the host:
+#   cd apps/api && php artisan serve      (API + portals)
+#   pnpm --filter @lumora/learner web     (learner app)
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_DB: lumora
+      POSTGRES_USER: lumora
+      POSTGRES_PASSWORD: lumora
+    ports: ["5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+  redis:
+    image: redis:7-alpine
+    ports: ["6379:6379"]
+  meilisearch:
+    image: getmeili/meilisearch:v1.15
+    environment:
+      MEILI_MASTER_KEY: lumora-local-key
+      MEILI_NO_ANALYTICS: "true"
+    ports: ["7700:7700"]
+  mailpit:
+    image: axllent/mailpit
+    ports: ["8025:8025", "1025:1025"]
+volumes:
+  pgdata:
