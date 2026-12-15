@@ -1,0 +1,15 @@
+node_modules/
+.turbo/
+dist/
+*.log
+.DS_Store
+.env
+.env.*
+!.env.example
+coverage/
+
+# Expo
+.expo/
+expo-env.d.ts
+apps/learner/dist/
+.claude/
