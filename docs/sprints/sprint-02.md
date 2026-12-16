@@ -1,6 +1,6 @@
 # Sprint 2 · Avatars and subscriptions
 
-Phase 1 (Launch) · Weeks 5–6 · Teams A and B · **Status: draft for Srini's approval (16 Dec 2026)**
+Phase 1 (Launch) · Weeks 5–6 · Teams A and B · **Status: approved 16 Dec 2026 (D1, D2, D4, D5 as recommended; D3 VAT pending: prices VAT-inclusive, tax-invoice layout behind an HQ setting until confirmed)**
 
 ---
 
