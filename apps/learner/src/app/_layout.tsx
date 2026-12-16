@@ -1,30 +1,51 @@
 import { DMSans_400Regular, DMSans_700Bold } from '@expo-google-fonts/dm-sans';
 import { Manrope_700Bold, Manrope_800ExtraBold, useFonts } from '@expo-google-fonts/manrope';
-import { Stack } from 'expo-router';
+import { Stack, router, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { SessionProvider, useSession } from '@/session/session';
+import { LowDataProvider } from '@/theme/low-data';
 import { WorldProvider } from '@/theme/world';
 
 SplashScreen.preventAutoHideAsync();
 
-export default function RootLayout() {
-  const [loaded] = useFonts({ Manrope_700Bold, Manrope_800ExtraBold, DMSans_400Regular, DMSans_700Bold });
+const authRoutes = new Set(['welcome', 'sign-in', 'sign-up']);
+const pickerRoutes = new Set(['who', 'grown-ups']);
+
+/** Sends each kind of session to the right place: welcome, "Who's learning?", or the learner's world. */
+function Guard() {
+  const { status } = useSession();
+  const segments = useSegments();
+  const first = segments[0] ?? '';
 
   useEffect(() => {
-    if (loaded) SplashScreen.hideAsync();
-  }, [loaded]);
+    if (status === 'loading') return;
+    SplashScreen.hideAsync();
+    if (status === 'signedOut' && !authRoutes.has(first)) router.replace('/welcome');
+    else if (status === 'picker' && !pickerRoutes.has(first)) router.replace('/who');
+    else if (status === 'learner' && (authRoutes.has(first) || pickerRoutes.has(first))) router.replace('/');
+  }, [status, first]);
 
+  return <Stack screenOptions={{ headerShown: false, animation: 'fade' }} />;
+}
+
+export default function RootLayout() {
+  const [loaded] = useFonts({ Manrope_700Bold, Manrope_800ExtraBold, DMSans_400Regular, DMSans_700Bold });
   if (!loaded) return null;
 
   return (
     <SafeAreaProvider>
-      <WorldProvider>
-        <StatusBar style="dark" />
-        <Stack screenOptions={{ headerShown: false, animation: 'fade' }} />
-      </WorldProvider>
+      <SessionProvider>
+        <LowDataProvider>
+          <WorldProvider>
+            <StatusBar style="dark" />
+            <Guard />
+          </WorldProvider>
+        </LowDataProvider>
+      </SessionProvider>
     </SafeAreaProvider>
   );
 }

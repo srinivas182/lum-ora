@@ -283,3 +283,8 @@ it('removes a teen login automatically if the date of birth is corrected to unde
 
     $this->withToken($this->token)->patchJson("/api/v1/learners/{$teen}", ['date_of_birth' => bornYearsAgo(12)])->assertOk()->assertJsonPath('data.has_own_login', false);
 });
+
+it('serves the consent wording for sign-up screens', function () {
+    $this->seed(ConsentTextSeeder::class);
+    $this->getJson('/api/v1/consent-texts')->assertOk()->assertJsonCount(6, 'data')->assertJsonPath('data.0.purpose', 'account')->assertJsonPath('data.0.is_draft', true);
+});

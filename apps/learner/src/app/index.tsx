@@ -1,79 +1,118 @@
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import Svg, { Circle, Path } from 'react-native-svg';
 import { Avatar } from '@/components/avatar';
 import { DoorCard } from '@/components/door-card';
-import { Lumi } from '@/components/lumi';
-import { WorldSwitcher } from '@/components/world-switcher';
+import { LumiSays } from '@/components/lumi';
+import { PinGate } from '@/components/pin-gate';
+import { Notice, WorldScreen } from '@/components/ui';
+import { WorldNav } from '@/components/world-nav';
+import { useT } from '@/i18n/use-t';
+import { partOfDay } from '@/lib/logic';
+import { markGatePassed } from '@/session/gate-pass';
+import { useSession } from '@/session/session';
+import { useLowData } from '@/theme/low-data';
 import { fontFamily, useWorld } from '@/theme/world';
 
-const greeting = {
-  little: { name: 'Lwazi', line: 'Hi Lwazi! What shall we do today?' },
-  rising: { name: 'Thabo', line: 'Grade 6 · Term 2 · ready for lesson 3?' },
-  future: { name: 'Amahle', line: 'Grade 10 · your plan for today' },
-} as const;
-
-/** Home: the app shell with the three doors, styled for the active age world. */
+/**
+ * Home in the learner's own world. Sprint 1 shows the shell: greeting, Lumi
+ * and the three doors. There are no points, levels or streak counters (v1.1);
+ * the learning path (Rising) and daily rings (Future) fill in after onboarding.
+ */
 export default function Home() {
-  const { world } = useWorld();
+  const { world, justArrived, dismissArrival } = useWorld();
+  const { learner, ownLogin, leaveLearner } = useSession();
+  const { enabled: lowData } = useLowData();
+  const t = useT();
+  const [gate, setGate] = useState(false);
   const c = world.colors;
-  const g = greeting[world.key];
-  const little = world.key === 'little';
+  const name = learner?.display_name ?? '';
+
+  const lumiLine = world.key === 'little' ? t('home.little.lumi', { name }) : world.key === 'rising' ? t('home.rising.lumi', { name }) : t('home.future.lumi', { name });
 
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: c.background }]}>
-      <ScrollView contentContainerStyle={styles.content}>
-        <View style={styles.top}>
-          <WorldSwitcher />
-        </View>
-
-        <View style={styles.header}>
-          <Avatar size={52} />
-          <View style={{ flex: 1 }}>
-            <Text style={[styles.hello, { color: c.textMuted }]}>{world.band}</Text>
-            <Text style={[styles.name, { color: c.text, fontSize: 24 * world.typeScale }]}>{g.name}</Text>
+    <WorldScreen footer={<WorldNav />}>
+      <View style={styles.top}>
+        <View style={styles.who}>
+          <Avatar size={world.key === 'little' ? 56 : 48} />
+          <View>
+            <Text style={[styles.greet, { color: c.textMuted }]}>{t(`home.${partOfDay()}`)}</Text>
+            <Text style={[styles.name, { color: c.text, fontSize: 26 * world.typeScale }]}>{name}</Text>
           </View>
         </View>
+        {!ownLogin && (
+          <Pressable accessibilityRole="button" accessibilityLabel="Grown-ups" onPress={() => setGate(true)} style={[styles.lock, { backgroundColor: c.surface, borderColor: c.border, width: world.touchTarget, height: world.touchTarget, borderRadius: world.radius.md }]}>
+            <Svg width={24} height={24} viewBox="0 0 24 24" fill="none" stroke={c.text} strokeWidth={2.2} strokeLinecap="round"><Path d="M6 11h12v9H6z" /><Path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3" /></Svg>
+          </Pressable>
+        )}
+      </View>
 
-        <View
-          style={[
-            styles.hero,
-            { backgroundColor: little ? c.accentSoft : c.surface, borderRadius: world.radius.lg, borderColor: c.border },
-          ]}
-        >
-          <Lumi size={little ? 110 : 72} />
-          <View style={[styles.bubble, { backgroundColor: c.surface, borderRadius: world.radius.md }]}>
-            <Text style={[styles.bubbleText, { color: c.text, fontSize: 16 * world.typeScale }]}>{g.line}</Text>
-            {world.speakPrompts && <Text style={[styles.speaking, { color: c.accentText }]}>Lumi reads this aloud</Text>}
-          </View>
+      {lowData && <Text style={[styles.chip, { color: c.textMuted, borderColor: c.border }]}>{t('lowData.chip')}</Text>}
+
+      {justArrived && learner && (
+        <Pressable onPress={dismissArrival} accessibilityRole="button" accessibilityLabel="Close">
+          <Notice tone="success">{t('birthday.welcome', { world: world.name })} {t('birthday.body', { name })}</Notice>
+        </Pressable>
+      )}
+
+      <View style={[styles.hero, { backgroundColor: world.key === 'little' ? c.accentSoft : c.surface, borderColor: c.border, borderRadius: world.radius.lg }]}>
+        <LumiSays text={lumiLine} />
+      </View>
+
+      {world.key === 'future' && (
+        <Pressable accessibilityRole="button" accessibilityHint={t('home.askLumiSoon')} style={[styles.command, { backgroundColor: c.surface, borderColor: c.border }]} disabled>
+          <Text style={[styles.commandText, { color: c.textMuted }]}>✦ {t('home.askLumi')}</Text>
+          <Text style={[styles.soon, { color: c.textMuted }]}>{t('home.askLumiSoon')}</Text>
+        </Pressable>
+      )}
+
+      {world.key === 'rising' && (
+        <View style={[styles.path, { backgroundColor: c.surface, borderColor: c.border, borderRadius: world.radius.lg }]}>
+          <Svg width="100%" height={70} viewBox="0 0 320 70" preserveAspectRatio="none">
+            <Path d="M10 55 C80 10 140 70 210 30 S300 20 310 15" stroke={c.accentSoft} strokeWidth={14} fill="none" strokeLinecap="round" />
+            <Path d="M10 55 C80 10 140 70 210 30 S300 20 310 15" stroke={c.accent} strokeWidth={3} strokeDasharray="2 8" fill="none" strokeLinecap="round" />
+            {[[10, 55], [160, 45], [310, 15]].map(([x, y], i) => <Circle key={i} cx={x} cy={y} r={8} fill={i === 0 ? c.accent : c.surface} stroke={c.accent} strokeWidth={3} />)}
+          </Svg>
+          <Text style={[styles.pathText, { color: c.text }]}>{t('home.rising.path')}</Text>
         </View>
+      )}
 
-        <View style={little ? styles.doorsRow : styles.doorsCol}>
-          <DoorCard door="explore" />
-          <DoorCard door="learn" />
-          <DoorCard door="build" />
+      {world.key === 'future' && (
+        <View style={[styles.rings, { backgroundColor: c.surface, borderColor: c.border, borderRadius: world.radius.lg }]}>
+          <Svg width={84} height={84} viewBox="0 0 84 84">
+            {[36, 27, 18].map((r) => <Circle key={r} cx={42} cy={42} r={r} stroke="#E6EBF2" strokeWidth={7} fill="none" />)}
+          </Svg>
+          <Text style={[styles.ringsText, { color: c.textMuted }]}>{t('home.future.rings')}</Text>
         </View>
+      )}
 
-        <Text style={[styles.footer, { color: c.textMuted }]}>
-          {world.name} · Sprint 0 preview of the Lumora app shell
-        </Text>
-      </ScrollView>
-    </SafeAreaView>
+      <View style={world.key === 'little' ? styles.doorsRow : styles.doorsCol}>
+        <DoorCard door="explore" />
+        <DoorCard door="learn" />
+        <DoorCard door="build" />
+      </View>
+
+      <PinGate visible={gate} onCancel={() => setGate(false)} onPass={async () => { setGate(false); markGatePassed(); await leaveLearner(); router.replace('/who'); }} />
+    </WorldScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1 },
-  content: { padding: 20, gap: 18, maxWidth: 720, width: '100%', alignSelf: 'center' },
-  top: { alignItems: 'center' },
-  header: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  hello: { fontFamily: fontFamily.body, fontSize: 13 },
+  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  who: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  greet: { fontFamily: fontFamily.body, fontSize: 14 },
   name: { fontFamily: fontFamily.heading },
-  hero: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderWidth: 1 },
-  bubble: { flex: 1, padding: 14 },
-  bubbleText: { fontFamily: fontFamily.headingBold },
-  speaking: { fontFamily: fontFamily.bodyBold, fontSize: 12, marginTop: 6 },
+  lock: { borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  chip: { alignSelf: 'flex-start', fontFamily: fontFamily.bodyBold, fontSize: 12, borderWidth: 1, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
+  hero: { padding: 16, borderWidth: 1 },
+  command: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', borderWidth: 1, borderRadius: 999, paddingHorizontal: 18, minHeight: 48 },
+  commandText: { fontFamily: fontFamily.body, fontSize: 15 },
+  soon: { fontFamily: fontFamily.bodyBold, fontSize: 11 },
+  path: { padding: 16, borderWidth: 1, gap: 8 },
+  pathText: { fontFamily: fontFamily.headingBold, fontSize: 15 },
+  rings: { padding: 16, borderWidth: 1, flexDirection: 'row', alignItems: 'center', gap: 16 },
+  ringsText: { flex: 1, fontFamily: fontFamily.bodyBold, fontSize: 14 },
   doorsRow: { flexDirection: 'row', gap: 12 },
   doorsCol: { gap: 12 },
-  footer: { fontFamily: fontFamily.body, fontSize: 12, textAlign: 'center', marginTop: 8 },
 });

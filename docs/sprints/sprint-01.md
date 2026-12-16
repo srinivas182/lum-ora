@@ -1,6 +1,6 @@
 # Sprint 1 · Accounts and app shell
 
-Phase 1 (Launch) · Weeks 3–4 · Teams A and B · **Status: draft for Srini's approval (16 Dec 2026)**
+Phase 1 (Launch) · Weeks 3–4 · Teams A and B · **Status: approved 16 Dec 2026 (D1–D5 as recommended, R1–R8 included); built, waiting for push and CI**
 
 ---
 
@@ -402,3 +402,56 @@ Each entry records who, what, when, IP and channel. No OTPs, PINs or passwords.
 | Sprint size (four PRs across both teams) | 1A and 1D run in parallel; R5/R7 can move to Sprint 2 (D2) |
 | Device TTS has no isiZulu voice on many phones | Fall back to English with a note; server-side speech provider (Azure has zu-ZA) arrives with the Sprint 2 speech tester |
 | SMS cost abuse (OTP pumping) | Per-number and per-IP limits, SA-only SMS, delivery-rate alerts on the HQ dashboard |
+
+---
+
+## 12. Delivered (16 Dec 2026)
+
+Branch `sprint-01-accounts-shell`, three commits (1A; 1B + 1C; 1D + docs). Local checks: Pint and Larastan level 6 clean; Pest 141 tests / 835 assertions on PostgreSQL; Vitest 43 tests (tokens 10, core 26, learner 7); TypeScript strict clean; Vite build and Expo web export pass. Portal, HQ and app screens were checked in a headless browser at desktop and phone sizes.
+
+### Spec items
+
+| Item | Status | Where |
+|---|---|---|
+| WhatsApp OTP, SMS fallback (30 s and on refusal), email codes | Done | `Domain/Identity/OtpService`, `Jobs/OtpSmsFallback` |
+| Email/phone + password, breached-password check, lockout | Done | `Domain/Identity/PasswordAuthenticator` |
+| Messaging senders + live testers (WhatsApp, 4 SMS, 4 email) | Done | `Domain/Messaging/*` |
+| WhatsApp delivery webhook with signature check | Done | `WhatsAppWebhookController` |
+| ProviderCatalog sprint values (payments 2, AI 5, video 8, live 17) | Done, tested | `ProviderCatalog`, `MessagingProvidersTest` |
+| Parent stepped sign-up (web and app) with visual role choice | Done | `pages/auth/SignUp.tsx`, `apps/learner/src/app/sign-up.tsx` |
+| Learner profiles, siblings in one flow, age 1–18, duplicate warning, limit | Done | `Domain/Learners/LearnerService` |
+| Consent & Privacy Centre: per purpose, history, re-consent, close/restore | Done | `ConsentController`, `pages/parent/Child.tsx` |
+| Roles and permissions (policies, token abilities, HQ gates) | Done, tested | `LearnerProfilePolicy`, `AppServiceProvider` |
+| HQ console shell with role-based navigation and audit log | Done | `Web/Hq/*`, `pages/hq/*` |
+| HQ → Integrations page (configure, enable, primary, test, send test message) | Done | `HqIntegrationsController`, `pages/hq/Integrations.tsx` |
+| Three-door app shell and navigation per world | Done | `apps/learner/src/components/world-nav.tsx` |
+| Theme engine from real date of birth (birthday switch, welcome) | Done | `apps/learner/src/theme/world.tsx` |
+| Lumi: speech bubble, read-aloud, moods | Done | `apps/learner/src/components/lumi.tsx` |
+
+### Agreed additions
+
+| # | Status | Notes |
+|---|---|---|
+| R1 Siblings in one flow | Done | Web and app |
+| R2 Own login 13+ | Done | Removed automatically if the date of birth is corrected to under 13 |
+| R3 Low-data mode | Done | Automatic + manual; turns off Lumi animation |
+| R4 SMS fallback | Done | After 30 s, on WhatsApp refusal, or by choice |
+| R5 Teen-start invitation | Done | Link by SMS or email; pre-fills the child at sign-up |
+| R6 School/Teacher waitlist | Done | |
+| R7 Download my child's data | Partly | JSON export done; the readable PDF version moves to Sprint 2 |
+| R8 HQ 2FA + invitation only | Done | RFC 6238 TOTP, recovery codes, trusted browser 30 days, new-device email alert |
+
+### Not done, or needs real accounts
+
+- **Live provider checks with real accounts.** Senders follow each provider's published API and are tested against fakes. Clickatell, SMSPortal and the WhatsApp authentication template (body + copy-code button) must be confirmed against real sandbox accounts once Lumora opens them.
+- **Readable PDF data export** (R7): moved to Sprint 2.
+- **Forgot-PIN in the app UI**: the API supports resetting the PIN with a fresh sign-in code; the app screen for it comes in Sprint 2. Today a parent signs in again on the portal.
+- **Native builds**: the app was verified as a web export and by type checks; Android/iOS builds need `EXPO_TOKEN` (mobile-build workflow).
+- **Android SMS Retriever**: later enhancement, as planned.
+- **Second guardian per child**: Sprint 6, as planned.
+
+### New configuration
+
+- `LUMORA_LEARNER_APP_URL` (portal's "Open Lumora" link), `LUMORA_CORS_ORIGINS` (learner web app origins), `LUMORA_CHECK_BREACHED_PASSWORDS` (off only in tests).
+- First HQ admin on a server: `php artisan lumora:hq-admin you@lumora.co.za`.
+- Scheduler (`schedule:work`) prunes codes, message logs and stale tokens and purges closed profiles after 30 days.

@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Domain\Consent\ConsentLedger;
+use App\Domain\Consent\ConsentPurpose;
 use App\Domain\Learners\ParentInvitationService;
 use App\Http\Controllers\Controller;
+use App\Models\ConsentText;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -46,6 +49,24 @@ final class PublicController extends Controller
             'message' => 'We sent your parent a link. Ask them to open it to set up your account.',
             'sent_to' => $result['invitation']->parent_destination_masked,
         ], 201);
+    }
+
+    /** Current consent wording (draft until legal sign-off), for sign-up screens before a child exists. */
+    public function consentTexts(Request $request): JsonResponse
+    {
+        $locale = in_array($request->query('locale'), ['en', 'zu'], true) ? (string) $request->query('locale') : 'en';
+        $texts = ConsentText::query()->where('policy_version', ConsentLedger::POLICY_VERSION)->where('locale', $locale)->get()->keyBy(fn (ConsentText $t) => $t->purpose->value);
+
+        return response()->json([
+            'policy_version' => ConsentLedger::POLICY_VERSION,
+            'data' => array_map(fn (ConsentPurpose $p): array => [
+                'purpose' => $p->value,
+                'required' => $p->isRequired(),
+                'title' => $texts->get($p->value)->title ?? $p->description(),
+                'body' => $texts->get($p->value)->body ?? $p->explanation(),
+                'is_draft' => $texts->get($p->value)->is_draft ?? true,
+            ], ConsentPurpose::cases()),
+        ]);
     }
 
     public function invitation(string $token, ParentInvitationService $invitations): JsonResponse

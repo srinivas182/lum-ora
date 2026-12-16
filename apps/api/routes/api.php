@@ -19,6 +19,7 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         Route::get('curriculum/phases', [CurriculumController::class, 'phases'])->name('curriculum.phases');
         Route::get('curriculum/grades/{grade:code}/subjects', [CurriculumController::class, 'subjects'])->name('curriculum.subjects');
         Route::get('parent-invitations/{token}', [PublicController::class, 'invitation'])->name('parent-invitations.show');
+        Route::get('consent-texts', [PublicController::class, 'consentTexts'])->name('consent-texts');
     });
 
     // Sign-up, sign-in and public forms (Sprint 1A/1B): tighter per-IP limit.
