@@ -4,10 +4,12 @@ namespace App\Providers;
 
 use App\Domain\Integrations\IntegrationManager;
 use App\Domain\Integrations\ProviderCatalog;
+use App\Domain\Messaging\MessageRouter;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Validation\Rules\Password;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -18,6 +20,7 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->app->singleton(ProviderCatalog::class);
         $this->app->singleton(IntegrationManager::class);
+        $this->app->singleton(MessageRouter::class);
     }
 
     /**
@@ -26,5 +29,24 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         RateLimiter::for('api', fn (Request $request) => Limit::perMinute(120)->by($request->user()?->id ?: $request->ip()));
+
+        // Sign-in, sign-up and code endpoints: tighter, per IP.
+        RateLimiter::for('auth', fn (Request $request) => Limit::perMinute(10)->by('auth:'.$request->ip()));
+
+        // Provider webhooks can burst; signatures are checked in the controller.
+        RateLimiter::for('webhooks', fn (Request $request) => Limit::perMinute(600)->by('webhook:'.$request->ip()));
+
+        // Passwords: at least 10 characters, no composition rules, not found in known breaches.
+        Password::defaults(function (): Password {
+            $rule = Password::min(10)->max(128);
+
+            return config('lumora.check_breached_passwords') ? $rule->uncompromised() : $rule;
+        });
+
+        // Live connection tests for the messaging providers used from Sprint 1.
+        $integrations = $this->app->make(IntegrationManager::class);
+        foreach (MessageRouter::SENDERS as $provider => $sender) {
+            $integrations->registerTester($provider, $sender);
+        }
     }
 }

@@ -31,6 +31,17 @@ class LearnerProfile extends Model
     /** @use HasFactory<LearnerProfileFactory> */
     use HasFactory, HasUuids, SoftDeletes;
 
+    /** Learners this age or older may have their own login, linked to the parent. */
+    public const OWN_LOGIN_MIN_AGE = 13;
+
+    /** Lumora serves ages 1 to 18. */
+    public const MIN_AGE = 1;
+
+    public const MAX_AGE = 18;
+
+    /** A closed profile can be restored for this many days, then it is purged. */
+    public const RESTORE_DAYS = 30;
+
     protected $fillable = ['guardian_user_id', 'user_id', 'first_name', 'display_name', 'date_of_birth', 'grade_id', 'home_language', 'province', 'avatar', 'status', 'onboarded_at'];
 
     /**
