@@ -23,6 +23,19 @@ enum ConsentPurpose: string
         return $this === self::Account;
     }
 
+    /** Plain-language "what this means" text, shown under each choice (draft until legal review). */
+    public function explanation(): string
+    {
+        return match ($this) {
+            self::Account => 'We keep your child’s name, date of birth, grade and learning progress so Lumora can teach at the right level. We never sell personal information, and it stays in South Africa. You can close the profile at any time; it is deleted for good after 30 days.',
+            self::AiTutor => 'Your child can ask Lum AI, Lumora’s AI coach, for hints and explanations. Lum AI uses approved Lumora lessons, never helps during tests, and says it is an AI. You will see progress; from age 14, chats are private to your child.',
+            self::VoiceInput => 'Your child can speak instead of typing. Voice is turned into text to answer the question and is not kept as a recording.',
+            self::LiveSessions => 'Your child can join live lessons with vetted teachers and mentors. Sessions happen inside Lumora, are recorded for safety, and you approve bookings for children under 13.',
+            self::SchoolSharing => 'If your child’s school uses Lumora School Hub, it can see your child’s progress, weak topics and time on Lumora. Schools never see private chats or payments.',
+            self::Marketing => 'We may send you news, tips and offers about Lumora. You can stop these at any time. This is about you, not your child.',
+        };
+    }
+
     public function description(): string
     {
         return match ($this) {

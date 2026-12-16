@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Api\V1\Auth;
 use App\Domain\Identity\AccountService;
 use App\Domain\Identity\OtpPurpose;
 use App\Domain\Identity\OtpService;
+use App\Domain\Identity\PasswordAuthenticator;
 use App\Domain\Identity\TokenIssuer;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\AccountResource;
@@ -14,22 +15,17 @@ use App\Models\User;
 use App\Support\PhoneNumber;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 
 /** Register, sign in, reset a password and sign out (learner app, token based). */
 final class SessionController extends Controller
 {
-    public const PASSWORD_ATTEMPTS = 5;
-
-    public const PASSWORD_LOCK_SECONDS = 900;
-
     public function __construct(
         private readonly OtpService $otp,
         private readonly AccountService $accounts,
         private readonly TokenIssuer $tokens,
+        private readonly PasswordAuthenticator $passwords,
     ) {}
 
     public function register(Request $request): JsonResponse
@@ -98,7 +94,9 @@ final class SessionController extends Controller
             /** @var User $user */
             $this->accounts->recordLogin($user, $verified->isEmail() ? 'email_code' : 'phone_code', 'app');
         } else {
-            $user = $this->passwordLogin((string) $data['identifier'], (string) $data['password'], (string) $request->ip());
+            $user = $this->passwords->attempt((string) $data['identifier'], (string) $data['password'], (string) $request->ip(), 'app',
+                fn (User $u): bool => $this->accounts->canUseCodeSignIn($u)); // HQ staff sign in only through HQ with 2FA
+            $this->accounts->recordLogin($user, 'password', 'app');
         }
 
         return response()->json([
@@ -141,33 +139,5 @@ final class SessionController extends Controller
         $user->currentAccessToken()->delete();
 
         return response()->json(['message' => 'Signed out.']);
-    }
-
-    private function passwordLogin(string $identifier, string $password, string $ip): User
-    {
-        $destination = OtpService::normaliseDestination($identifier) ?? mb_strtolower(trim($identifier));
-        $key = 'login:'.OtpService::hashDestination($destination);
-
-        if (RateLimiter::tooManyAttempts($key, self::PASSWORD_ATTEMPTS) || RateLimiter::tooManyAttempts('login-ip:'.$ip, self::PASSWORD_ATTEMPTS * 4)) {
-            throw ValidationException::withMessages(['identifier' => 'Too many attempts. Try again in '.(int) ceil(RateLimiter::availableIn($key) / 60).' minutes, or sign in with a code.'])->status(429);
-        }
-
-        $user = $this->accounts->findByDestination($destination);
-        $valid = $user !== null && $user->password !== null && Hash::check($password, $user->password);
-
-        // HQ staff sign in only through the HQ console with 2FA.
-        if (! $valid || ! $this->accounts->canUseCodeSignIn($user)) {
-            RateLimiter::hit($key, self::PASSWORD_LOCK_SECONDS);
-            RateLimiter::hit('login-ip:'.$ip, self::PASSWORD_LOCK_SECONDS);
-            $this->accounts->recordFailedLogin(PhoneNumber::maskAny($destination), 'app');
-
-            throw ValidationException::withMessages(['identifier' => 'That email, number or password is not right.']);
-        }
-
-        RateLimiter::clear($key);
-        /** @var User $user */
-        $this->accounts->recordLogin($user, 'password', 'app');
-
-        return $user;
     }
 }

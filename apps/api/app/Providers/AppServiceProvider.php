@@ -2,11 +2,14 @@
 
 namespace App\Providers;
 
+use App\Domain\Access\Role;
 use App\Domain\Integrations\IntegrationManager;
 use App\Domain\Integrations\ProviderCatalog;
 use App\Domain\Messaging\MessageRouter;
+use App\Models\User;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
@@ -42,6 +45,14 @@ class AppServiceProvider extends ServiceProvider
 
             return config('lumora.check_breached_passwords') ? $rule->uncompromised() : $rule;
         });
+
+        // HQ console areas by role.
+        $admin = fn (User $user): bool => $user->hasRole(Role::HqAdmin->value);
+        Gate::define('hq.integrations', $admin);
+        Gate::define('hq.staff', $admin);
+        Gate::define('hq.settings', $admin);
+        Gate::define('hq.families', fn (User $user): bool => $user->hasAnyRole([Role::HqAdmin->value, Role::Support->value]));
+        Gate::define('hq.audit', fn (User $user): bool => $user->hasAnyRole([Role::HqAdmin->value, Role::Support->value]));
 
         // Live connection tests for the messaging providers used from Sprint 1.
         $integrations = $this->app->make(IntegrationManager::class);

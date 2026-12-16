@@ -34,7 +34,7 @@ final class AccountResource extends JsonResource
             'roles' => $this->getRoleNames()->values(),
             'has_password' => $this->password !== null,
             'has_parent_pin' => $this->parent_pin !== null,
-            'learners' => LearnerResource::collection($learners),
+            'learners' => LearnerResource::collection($learners)->resolve($request),
         ];
     }
 }

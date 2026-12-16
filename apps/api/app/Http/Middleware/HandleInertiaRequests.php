@@ -2,7 +2,9 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -35,9 +37,26 @@ class HandleInertiaRequests extends Middleware
      */
     public function share(Request $request): array
     {
+        $user = $request->user();
+
         return [
             ...parent::share($request),
-            //
+            'auth' => $user instanceof User ? [
+                'name' => $user->name,
+                'roles' => $user->getRoleNames()->values(),
+                'can' => [
+                    'integrations' => Gate::forUser($user)->allows('hq.integrations'),
+                    'staff' => Gate::forUser($user)->allows('hq.staff'),
+                    'settings' => Gate::forUser($user)->allows('hq.settings'),
+                    'families' => Gate::forUser($user)->allows('hq.families'),
+                    'audit' => Gate::forUser($user)->allows('hq.audit'),
+                ],
+            ] : null,
+            'links' => ['learner_app' => config('lumora.learner_app_url')],
+            'flash' => [
+                'status' => fn () => $request->session()->get('status'),
+                'error' => fn () => $request->session()->get('error'),
+            ],
         ];
     }
 }

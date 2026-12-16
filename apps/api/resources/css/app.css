@@ -8,7 +8,14 @@
     --color-lumora-yellow: #f5c84b;
     --color-lumora-charcoal: #17202d;
     --color-lumora-canvas: #f5f7fa;
+    --color-lumora-slate: #24303f;
+    --color-lumora-muted: #647084;
+    --color-lumora-line: #e3e7ee;
+    --color-lumora-coral: #ef5b37;
+    --color-lumora-sky: #7cc8ff;
 }
+
+@source '../js';
 
 body {
     font-family: var(--font-sans);
