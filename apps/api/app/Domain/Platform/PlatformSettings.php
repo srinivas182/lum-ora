@@ -20,6 +20,9 @@ final class PlatformSettings
         'max_learners_per_guardian' => ['label' => 'Learners per parent', 'help' => 'Most children one parent account can add.', 'default' => 8, 'min' => 1, 'max' => 20],
         'reconsent_grace_days' => ['label' => 'Re-consent grace period (days)', 'help' => 'After a new privacy policy is published, optional consents under the old version stay valid this long.', 'default' => 90, 'min' => 0, 'max' => 365],
         'parent_session_idle_minutes' => ['label' => 'Parent portal idle timeout (minutes)', 'help' => 'Parents are signed out of the web portal after this long without activity.', 'default' => 120, 'min' => 15, 'max' => 720],
+        'price_change_notice_days' => ['label' => 'Price change notice (days)', 'help' => 'Existing subscribers keep their price this long after HQ changes it, and are told in advance.', 'default' => 30, 'min' => 0, 'max' => 90],
+        'payment_grace_days' => ['label' => 'Failed payment grace (days)', 'help' => 'After a renewal fails, the learner keeps their plan this long while we remind the parent.', 'default' => 7, 'min' => 0, 'max' => 30],
+        'refund_window_days' => ['label' => 'Self-service refund window (days)', 'help' => 'Parents can refund their first payment themselves within this many days.', 'default' => 7, 'min' => 0, 'max' => 30],
         'staff_session_idle_minutes' => ['label' => 'HQ idle timeout (minutes)', 'help' => 'HQ staff are signed out after this long without activity.', 'default' => 30, 'min' => 5, 'max' => 120],
     ];
 

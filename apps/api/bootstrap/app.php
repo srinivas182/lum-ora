@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\EnforceIdleTimeout;
 use App\Http\Middleware\EnsureConsent;
+use App\Http\Middleware\EnsureEntitled;
 use App\Http\Middleware\EnsureHqStaff;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\SecurityHeaders;
@@ -29,6 +30,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'abilities' => CheckAbilities::class,
             'ability' => CheckForAnyAbility::class,
             'consent' => EnsureConsent::class,
+            'entitled' => EnsureEntitled::class,
             'idle' => EnforceIdleTimeout::class,
             'hq' => EnsureHqStaff::class,
             'role' => RoleMiddleware::class,

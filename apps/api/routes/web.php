@@ -4,6 +4,7 @@ use App\Http\Controllers\DesignSystemController;
 use App\Http\Controllers\Web\Hq\HqAuthController;
 use App\Http\Controllers\Web\Hq\HqConsoleController;
 use App\Http\Controllers\Web\Hq\HqIntegrationsController;
+use App\Http\Controllers\Web\Hq\HqPlansController;
 use App\Http\Controllers\Web\Hq\HqStaffController;
 use App\Http\Controllers\Web\ParentPortalController;
 use App\Http\Controllers\Web\PortalAuthController;
@@ -60,6 +61,11 @@ Route::prefix('hq')->name('hq.')->group(function (): void {
         Route::post('/staff/invitations', [HqStaffController::class, 'invite'])->name('staff.invite');
         Route::delete('/staff/invitations/{invitation}', [HqStaffController::class, 'revokeInvitation'])->name('staff.invitations.revoke');
         Route::patch('/staff/{staff}', [HqStaffController::class, 'update'])->whereNumber('staff')->name('staff.update');
+
+        Route::get('/plans', [HqPlansController::class, 'index'])->name('plans');
+        Route::put('/plans/{plan}', [HqPlansController::class, 'update'])->name('plans.update');
+        Route::post('/learners/{learner}/grants', [HqPlansController::class, 'grant'])->name('grants.store');
+        Route::delete('/grants/{subscription}', [HqPlansController::class, 'revoke'])->name('grants.revoke');
 
         Route::get('/integrations', [HqIntegrationsController::class, 'index'])->name('integrations');
         Route::put('/integrations/{provider}', [HqIntegrationsController::class, 'update'])->name('integrations.update');

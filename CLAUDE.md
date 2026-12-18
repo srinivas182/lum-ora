@@ -29,5 +29,5 @@ Sign-in, sign-up, OTP and onboarding screens must look like the market leaders: 
 ```bash
 cd apps/api && vendor/bin/pint && vendor/bin/phpstan analyse --memory-limit=1G && vendor/bin/pest
 pnpm -r run typecheck && pnpm -r run test
-pnpm --filter @lumora/learner web
+pnpm --filter @lumora/learner start
 ```

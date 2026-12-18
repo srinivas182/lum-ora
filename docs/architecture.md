@@ -9,7 +9,7 @@ One monorepo, two applications, shared packages.
 | Part | Technology | Serves |
 |---|---|---|
 | `apps/api` | Laravel 13, PHP 8.3, PostgreSQL 16 (+ pgvector), Redis, Meilisearch | REST API (`/api/v1`), web portals via Inertia React |
-| `apps/learner` | Expo SDK 58, React Native 0.88, Expo Router | Learner app on Android, iOS and the web |
+| `apps/learner` | Expo SDK 58, React Native 0.88, Expo Router | Mobile app (Android and iOS) for every role except HQ. The website for every role is `apps/api`. |
 | `packages/tokens` | TypeScript | Colours, radii, touch targets, type scale and mastery colours for each age world |
 | `packages/core` | TypeScript | Shared rules: age world from date of birth, ages 1–18, phone normalising, code input, parent PIN gate, low-data mode (mirrors the PHP rules) |
 
@@ -106,7 +106,7 @@ Versioned under `/api/v1`, JSON, rate-limited to 120 requests per minute per use
 - Fonts are self-hosted, so there is no third-party font CDN and no tracking.
 - Learners are addressed by UUID, never by sequential ID.
 - Codes, PINs, passwords and provider secrets never appear in logs, audit entries, message logs or browser props (tested).
-- CORS for the learner web app is limited to `LUMORA_CORS_ORIGINS`; the app uses bearer tokens, not cookies.
+- No cross-origin browser access: the website is served by the API itself and the mobile apps use bearer tokens (CORS allows only origins listed in `LUMORA_CORS_ORIGINS`, empty by default).
 - Portal idle timeouts: 2 hours for parents, 30 minutes for HQ (HQ → Settings). New-device sign-ins to HQ send an email alert.
 
 ## 7. Environments and deployment

@@ -29,9 +29,15 @@ importers:
       '@inertiajs/react':
         specifier: ^3.11.0
         version: 3.11.0(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(axios@1.22.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+      '@lumora/api-client':
+        specifier: workspace:*
+        version: link:../../packages/api-client
       '@lumora/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@lumora/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
       '@lumora/tokens':
         specifier: workspace:*
         version: link:../../packages/tokens
@@ -81,9 +87,15 @@ importers:
       '@expo-google-fonts/manrope':
         specifier: ^0.4.3
         version: 0.4.3
+      '@lumora/api-client':
+        specifier: workspace:*
+        version: link:../../packages/api-client
       '@lumora/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@lumora/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
       '@lumora/tokens':
         specifier: workspace:*
         version: link:../../packages/tokens
@@ -161,11 +173,15 @@ importers:
         specifier: ~6.0.3
         version: 6.0.3
 
+  packages/api-client: {}
+
   packages/core:
     dependencies:
       '@lumora/tokens':
         specifier: workspace:*
         version: link:../tokens
+
+  packages/i18n: {}
 
   packages/tokens: {}
 

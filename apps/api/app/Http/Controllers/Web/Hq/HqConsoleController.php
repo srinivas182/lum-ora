@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Web\Hq;
 
 use App\Domain\Access\Role;
+use App\Domain\Billing\EntitlementService;
+use App\Domain\Billing\SubscriptionSource;
 use App\Domain\Identity\OtpService;
 use App\Domain\Learners\AgeWorld;
 use App\Domain\Messaging\MessageStatus;
@@ -12,6 +14,8 @@ use App\Domain\Platform\PlatformSettings;
 use App\Http\Controllers\Controller;
 use App\Models\LearnerProfile;
 use App\Models\MessageLog;
+use App\Models\Plan;
+use App\Models\Subscription;
 use App\Models\User;
 use App\Support\PhoneNumber;
 use Illuminate\Http\RedirectResponse;
@@ -77,6 +81,11 @@ final class HqConsoleController extends Controller
                     'status' => $parent->status,
                 ],
                 'learners' => $parent->learners()->withTrashed()->get()->map(fn (LearnerProfile $l): array => [
+                    'uuid' => $l->uuid,
+                    'plan' => $l->trashed() ? null : app(EntitlementService::class)->for($l),
+                    'grants' => Subscription::query()->where('learner_profile_id', $l->id)->where('source', SubscriptionSource::HqGrant->value)->current()->get()
+                        ->filter(fn (Subscription $s): bool => $s->givesAccess())
+                        ->map(fn (Subscription $s): array => ['id' => $s->id, 'plan' => $s->plan->name, 'until' => $s->current_period_end?->toDateString(), 'reason' => $s->grant_reason])->values()->all(),
                     'first_name' => $l->first_name,
                     'age' => $l->age(),
                     'world' => $l->world()->worldName(),
@@ -86,7 +95,7 @@ final class HqConsoleController extends Controller
             ];
         }
 
-        return Inertia::render('hq/Families', ['q' => $query, 'result' => $result]);
+        return Inertia::render('hq/Families', ['q' => $query, 'result' => $result, 'paidPlans' => Plan::query()->where('is_free', false)->where('active', true)->orderBy('sort')->get(['key', 'name'])]);
     }
 
     public function audit(Request $request): Response

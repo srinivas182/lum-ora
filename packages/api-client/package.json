@@ -1,0 +1,12 @@
+{
+  "name": "@lumora/api-client",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Typed client for the Lumora API (/api/v1), shared by the website and the mobile app. An API change shows up as a type error in both.",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  }
+}

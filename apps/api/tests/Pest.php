@@ -1,6 +1,7 @@
 <?php
 
 use App\Domain\Access\Role;
+use App\Domain\Identity\TwoFactor;
 use App\Domain\Integrations\IntegrationManager;
 use App\Models\User;
 use Database\Seeders\RolesSeeder;
@@ -89,4 +90,21 @@ function verifiedToken(string $destination, string $purpose): string
     $challenge = test()->postJson('/api/v1/auth/otp/request', ['destination' => $destination, 'purpose' => $purpose])->assertCreated()->json('challenge_id');
 
     return test()->postJson('/api/v1/auth/otp/verify', ['challenge_id' => $challenge, 'code' => lastSentCode()])->assertOk()->json('verification_token');
+}
+
+/** An HQ user with two-factor sign-in already set up. Returns [user, secret]. */
+function staffWith2fa(string $role = 'hq_admin', string $email = 'admin@lumora.co.za'): array
+{
+    $secret = app(TwoFactor::class)->newSecret();
+    $user = User::factory()->create(['email' => $email, 'password' => 'staff-passphrase-1']);
+    $user->forceFill(['two_factor_secret' => $secret, 'two_factor_confirmed_at' => now(), 'two_factor_recovery_codes' => [TwoFactor::hashRecoveryCode('AAAA-BBBB')]])->save();
+    $user->assignRole($role);
+
+    return [$user, $secret];
+}
+
+function signInHq(User $user, string $secret): void
+{
+    test()->post('/hq/sign-in', ['email' => $user->email, 'password' => 'staff-passphrase-1'])->assertRedirect('/hq/two-factor');
+    test()->post('/hq/two-factor', ['code' => app(TwoFactor::class)->codeAt($secret, time())])->assertRedirect('/hq');
 }

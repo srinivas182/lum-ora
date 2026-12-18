@@ -14,23 +14,6 @@ use Spatie\Activitylog\Models\Activity;
 
 beforeEach(fn () => seedRoles());
 
-/** An HQ user with two-factor sign-in already set up. Returns [user, secret]. */
-function staffWith2fa(string $role = 'hq_admin', string $email = 'admin@lumora.co.za'): array
-{
-    $secret = app(TwoFactor::class)->newSecret();
-    $user = User::factory()->create(['email' => $email, 'password' => 'staff-passphrase-1']);
-    $user->forceFill(['two_factor_secret' => $secret, 'two_factor_confirmed_at' => now(), 'two_factor_recovery_codes' => [TwoFactor::hashRecoveryCode('AAAA-BBBB')]])->save();
-    $user->assignRole($role);
-
-    return [$user, $secret];
-}
-
-function signInHq(User $user, string $secret): void
-{
-    test()->post('/hq/sign-in', ['email' => $user->email, 'password' => 'staff-passphrase-1'])->assertRedirect('/hq/two-factor');
-    test()->post('/hq/two-factor', ['code' => app(TwoFactor::class)->codeAt($secret, time())])->assertRedirect('/hq');
-}
-
 it('matches the RFC 6238 test vectors', function (int $time, string $code) {
     $secret = TwoFactor::base32Encode('12345678901234567890');
     expect(app(TwoFactor::class)->codeAt($secret, $time))->toBe($code);
@@ -188,9 +171,9 @@ it('edits platform settings within their limits', function () {
     [$admin, $secret] = staffWith2fa();
     signInHq($admin, $secret);
 
-    $this->put('/hq/settings', ['max_learners_per_guardian' => 50, 'reconsent_grace_days' => 90, 'parent_session_idle_minutes' => 120, 'staff_session_idle_minutes' => 30])
+    $this->put('/hq/settings', ['max_learners_per_guardian' => 50, 'reconsent_grace_days' => 90, 'parent_session_idle_minutes' => 120, 'staff_session_idle_minutes' => 30, 'price_change_notice_days' => 30, 'payment_grace_days' => 7, 'refund_window_days' => 7])
         ->assertSessionHasErrors('max_learners_per_guardian');
-    $this->put('/hq/settings', ['max_learners_per_guardian' => 6, 'reconsent_grace_days' => 60, 'parent_session_idle_minutes' => 120, 'staff_session_idle_minutes' => 30])
+    $this->put('/hq/settings', ['max_learners_per_guardian' => 6, 'reconsent_grace_days' => 60, 'parent_session_idle_minutes' => 120, 'staff_session_idle_minutes' => 30, 'price_change_notice_days' => 30, 'payment_grace_days' => 7, 'refund_window_days' => 7])
         ->assertSessionHas('status');
     expect(app(PlatformSettings::class)->int('max_learners_per_guardian'))->toBe(6);
 });

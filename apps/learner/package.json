@@ -5,7 +5,9 @@
   "dependencies": {
     "@expo-google-fonts/dm-sans": "^0.4.2",
     "@expo-google-fonts/manrope": "^0.4.3",
+    "@lumora/api-client": "workspace:*",
     "@lumora/core": "workspace:*",
+    "@lumora/i18n": "workspace:*",
     "@lumora/tokens": "workspace:*",
     "@react-native-community/netinfo": "12.0.1",
     "expo": "~58.1.3",
@@ -38,8 +40,7 @@
     "start": "expo start",
     "android": "expo start --android",
     "ios": "expo start --ios",
-    "web": "expo start --web",
-    "build": "expo export --platform web",
+    "build": "expo export --platform android --output-dir dist",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },
