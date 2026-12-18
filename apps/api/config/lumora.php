@@ -33,6 +33,20 @@ return [
      */
     'payfast_verify_source' => (bool) env('LUMORA_PAYFAST_VERIFY_SOURCE', true),
 
+    /*
+     * AI prices in USD per token (USD per 1M tokens / 1,000,000), as
+     * [input, output] per model; editable in HQ from Sprint 5. Used to
+     * record the cost of every AI call (ai_usage.cost_micro_usd).
+     */
+    'ai_prices' => [
+        'default' => [3.0, 15.0],
+        'claude-sonnet-5-5' => [3.0, 15.0],
+        'claude-haiku-5-5' => [1.0, 5.0],
+        'gpt-6.1-terra' => [1.0, 5.0],
+        'gpt-6.1-sol' => [2.0, 10.0],
+        'gemini-3.8-flash' => [1.5, 7.5],
+    ],
+
     'hq_admin' => [
         'email' => env('LUMORA_HQ_ADMIN_EMAIL'),
         'password' => env('LUMORA_HQ_ADMIN_PASSWORD'),

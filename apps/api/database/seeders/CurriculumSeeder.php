@@ -67,7 +67,7 @@ final class CurriculumSeeder extends Seeder
 
         foreach (self::EARLY as $code => $name) {
             $subject = $this->subject($code, $name, 'early_learning');
-            $this->attach($subject, ['EY1', 'EY2', 'EY3', 'EY4'], true, 1);
+            $this->attach($subject, ['EY1', 'EY2', 'EY3', 'EY4'], true, 1, 'fixed');
         }
 
         $languageSubjects = $this->languageSubjects();
@@ -75,14 +75,21 @@ final class CurriculumSeeder extends Seeder
 
         foreach ($phaseGrades as $phase => $grades) {
             foreach ($languageSubjects as $subject) {
-                // A learner takes one Home Language and one First Additional Language.
-                $this->attach($subject, $grades, false);
+                // A learner takes one Home Language and (from Grade 1) one First Additional Language.
+                $fal = $subject->language_level === 'FAL';
+                $this->attach($subject, $fal ? array_values(array_diff($grades, ['R'])) : $grades, false, 4, $fal ? 'additional_language' : 'home_language');
             }
             foreach (self::CORE[$phase] as $code => [$name, $compulsory]) {
-                $kind = $phase === 'fet' && ! $compulsory && ! str_contains($code, 'MATH') ? 'elective' : 'core';
-                $this->attach($this->subject($code, $name, $kind), $grades, $compulsory);
+                $isMaths = $phase === 'fet' && in_array($code, ['MATH', 'MATH_LIT', 'TECH_MATH'], true);
+                $kind = $phase === 'fet' && ! $compulsory && ! $isMaths ? 'elective' : 'core';
+                $selection = $isMaths ? 'maths' : ($kind === 'elective' ? 'elective' : 'fixed');
+                $this->attach($this->subject($code, $name, $kind), $grades, $compulsory, 4, $selection);
             }
         }
+
+        // Grade R takes no First Additional Language (cleans up earlier seeds).
+        $gradeR = Grade::query()->where('code', 'R')->first();
+        $gradeR?->subjects()->detach(Subject::query()->where('language_level', 'FAL')->pluck('id'));
     }
 
     /** @return list<Subject> */
@@ -108,11 +115,11 @@ final class CurriculumSeeder extends Seeder
     }
 
     /** @param  list<string>  $gradeCodes */
-    private function attach(Subject $subject, array $gradeCodes, bool $compulsory, int $terms = 4): void
+    private function attach(Subject $subject, array $gradeCodes, bool $compulsory, int $terms = 4, string $selection = 'fixed'): void
     {
         $ids = Grade::query()->whereIn('code', $gradeCodes)->pluck('id');
         $subject->grades()->syncWithoutDetaching(
-            $ids->mapWithKeys(fn (int $id): array => [$id => ['is_compulsory' => $compulsory, 'terms' => $terms]])->all(),
+            $ids->mapWithKeys(fn (int $id): array => [$id => ['is_compulsory' => $compulsory, 'terms' => $terms, 'selection' => $selection]])->all(),
         );
     }
 }

@@ -161,3 +161,44 @@ export interface AvatarState {
   grew_up: { from: AvatarWorld; to: AvatarWorld } | null;
   items: AvatarItemState[];
 }
+
+/** A subject as the learner sees it (Sprint 3A). */
+export interface SubjectSummary {
+  code: string;
+  name: string;
+  language: string | null;
+}
+
+/** How a subject is chosen in a grade. */
+export type SubjectSelection = 'fixed' | 'home_language' | 'additional_language' | 'maths' | 'elective';
+
+/** GET /learners/{uuid}/subjects and PUT (body: { subjects: string[] }) */
+export interface LearnerSubjects {
+  grade: { code: string; name: string } | null;
+  /** False until the learner (or parent) has chosen languages and, in Grades 10–12, maths and electives. */
+  chosen: boolean;
+  subjects: SubjectSummary[];
+  options: Partial<Record<SubjectSelection, SubjectSummary[]>>;
+  rules: { electives: number };
+  /** Grades 10–12 after the first choice: only a parent can change subjects. */
+  locked: boolean;
+}
+
+/** GET /learners/{uuid}/subjects/{code}/topics */
+export interface SubjectTopics {
+  subject: { code: string; name: string };
+  terms: { term: number; topics: { uuid: string; title: string; summary: string | null; weeks: number | null }[] }[];
+}
+
+/** GET /learners/{uuid}/topics/{topicUuid} */
+export interface TopicDetail {
+  uuid: string;
+  title: string;
+  summary: string | null;
+  term: number;
+  subject: { code: string; name: string };
+  grade: string;
+  /** True for an earlier grade's topic added to the plan as catch-up. */
+  catch_up: boolean;
+  outcomes: string[];
+}

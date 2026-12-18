@@ -30,7 +30,7 @@ class Grade extends Model
     /** @return BelongsToMany<Subject, $this> */
     public function subjects(): BelongsToMany
     {
-        return $this->belongsToMany(Subject::class)->withPivot(['is_compulsory', 'terms']);
+        return $this->belongsToMany(Subject::class)->withPivot(['is_compulsory', 'terms', 'selection']);
     }
 
     /** @return HasMany<Topic, $this> */

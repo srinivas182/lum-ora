@@ -17,6 +17,7 @@ beforeEach(function () {
 });
 
 it('sends a sign-up code by WhatsApp first, using the authentication template', function () {
+    $this->freezeSecond();
     $response = $this->postJson('/api/v1/auth/otp/request', ['destination' => '082 123 4567', 'purpose' => 'sign_up'])
         ->assertCreated()
         ->assertJson(['channel' => 'whatsapp', 'destination_masked' => '+27 82 ••• 4567', 'resend_after' => 30, 'sms_fallback_after' => 30, 'code_length' => 6]);

@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\V1\Family\DataExportController;
 use App\Http\Controllers\DesignSystemController;
 use App\Http\Controllers\Web\Hq\HqAuthController;
 use App\Http\Controllers\Web\Hq\HqConsoleController;
+use App\Http\Controllers\Web\Hq\HqCurriculumController;
 use App\Http\Controllers\Web\Hq\HqIntegrationsController;
 use App\Http\Controllers\Web\Hq\HqPaymentsController;
 use App\Http\Controllers\Web\Hq\HqPlansController;
@@ -81,6 +82,14 @@ Route::prefix('hq')->name('hq.')->group(function (): void {
         Route::post('/staff/invitations', [HqStaffController::class, 'invite'])->name('staff.invite');
         Route::delete('/staff/invitations/{invitation}', [HqStaffController::class, 'revokeInvitation'])->name('staff.invitations.revoke');
         Route::patch('/staff/{staff}', [HqStaffController::class, 'update'])->whereNumber('staff')->name('staff.update');
+
+        Route::get('/curriculum', [HqCurriculumController::class, 'index'])->name('curriculum');
+        Route::post('/curriculum/upload', [HqCurriculumController::class, 'upload'])->name('curriculum.upload');
+        Route::post('/curriculum/versions/{version}/activate', [HqCurriculumController::class, 'activate'])->name('curriculum.activate');
+        Route::put('/curriculum/topics/{topic}', [HqCurriculumController::class, 'updateTopic'])->name('curriculum.topics.update');
+        Route::get('/curriculum/topics/{topic}/search', [HqCurriculumController::class, 'search'])->name('curriculum.topics.search');
+        Route::post('/curriculum/topics/{topic}/prerequisites', [HqCurriculumController::class, 'addPrerequisite'])->name('curriculum.prerequisites.store');
+        Route::delete('/curriculum/topics/{topic}/prerequisites/{requires}', [HqCurriculumController::class, 'removePrerequisite'])->name('curriculum.prerequisites.destroy');
 
         Route::get('/plans', [HqPlansController::class, 'index'])->name('plans');
         Route::put('/plans/{plan}', [HqPlansController::class, 'update'])->name('plans.update');
