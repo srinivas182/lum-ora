@@ -1,6 +1,6 @@
 # Sprint 4 · Interactive lessons
 
-Phase 1 (Launch) · Weeks 9–10 · Teams A and B · **Status: approved 18 Dec 2026**
+Phase 1 (Launch) · Weeks 9–10 · Teams A and B · **Status: approved 18 Dec 2026; revised 18 Dec 2026 for the AI coaching model (S4-5, S4-6)**
 
 ---
 
@@ -13,7 +13,7 @@ Phase 1 (Launch) · Weeks 9–10 · Teams A and B · **Status: approved 18 Dec 2
 
 **Demo:** a learner completes a full interactive lesson and topic test; mastery updates correctly.
 
-**Needed from Lumora:** review of the first 20 generated lessons.
+**Needed from Lumora (revised):** nothing for content; content is fully automatic (Sprint 3, S3-9).
 
 ### Decisions (approved 18 Dec 2026)
 
@@ -21,8 +21,10 @@ Phase 1 (Launch) · Weeks 9–10 · Teams A and B · **Status: approved 18 Dec 2
 |---|---|
 | S4-1 | Four mastery levels per topic: not started, practising, confident, mastered. No points, XP, levels or leaderboards. |
 | S4-2 | Mastery can fall back gently after weeks without practice, shown as "Time for a quick review", never as a loss. |
-| S4-3 | Plan limits switch on: Standard 5 lessons a week and short topic checks; Premium and Platinum unlimited lessons and full topic tests (Sprint 2 entitlements). |
+| S4-3 | Plan limits switch on: Standard 5 coaching sessions a week and short topic checks; Premium and Platinum unlimited lessons and full topic tests (Sprint 2 entitlements). |
 | S4-4 | Read-aloud uses the device voice first; Azure or Google voices are an HQ switch per language. Automatic for Little Builders. |
+| S4-5 | **Coaching, not lessons.** Each topic is a coaching session: a short explanation card on demand, then an adaptive quiz that steps difficulty up after correct answers and down after mistakes, ending with strengths and "needs work". No videos. |
+| S4-6 | The "lesson player" becomes the **coach player**: explanation card, worked example on demand, adaptive quiz, feedback. The six interaction types are question formats inside the quiz. |
 
 ---
 
@@ -42,7 +44,7 @@ Phase 1 (Launch) · Weeks 9–10 · Teams A and B · **Status: approved 18 Dec 2
 
 | Sub-sprint | Team | Theme |
 |---|---|---|
-| **4A** | A | Lesson player on web and app: step flow, three world layouts, progress save, offline cache |
+| **4A** | A | Coach player on web and app: explanation card, worked example on demand, adaptive quiz, per-topic strengths and "needs work"; three world layouts, progress save, offline cache |
 | **4B** | A | Interaction types as shared components (definitions in `packages/core`, renderers per codebase) |
 | **4C** | B | Question bank tagging, test blueprints, assessment engine, marking and feedback |
 | **4D** | B + A | Mastery model, badges and avatar milestones, read-aloud, animations, plan limits |
@@ -51,16 +53,22 @@ Phase 1 (Launch) · Weeks 9–10 · Teams A and B · **Status: approved 18 Dec 2
 
 ## 4. Team A specification
 
-### 4.1 Lesson player (4A)
+### 4.1 Coach player (4A, S4-5)
 
-- **Flow:** hook → teach → worked example → guided practice (with hints) → independent practice → summary. Steps come from the published lesson body (Sprint 3 schema).
+- **Session flow per topic:** explanation card (skippable once seen) → adaptive quiz → summary with "You're strong at…" and "Let's work on…" by skill. Worked examples open on demand from any question ("Show me an example").
+- **Adaptive quiz (difficulty ladder):**
+  - Start at the learner's level for the topic (placement or last session), default difficulty 2.
+  - Two correct in a row → one step harder (max 5); one wrong → stay and show feedback; two wrong in a row → one step easier and offer the explanation card or a worked example.
+  - A session ends after 8–12 questions (Little 5–6), or earlier when the learner chooses.
+  - Questions are drawn from the published bank for the topic, never repeating within 3 sessions; when a difficulty band runs low the engine tops it up (Sprint 3 engine).
+- **Strengths and needs work:** per skill in the topic, from the session and history, shown in plain words; feeds mastery (§5.3) and the Strength Map (Sprint 7).
 - **Layouts:**
-  - *Sunny Clay (1–7):* one idea per screen, big picture, Lumi reads every step, tap-only answers, 2–4 minute lessons.
-  - *Sunrise Trail (8–13):* step cards with a progress trail, read-aloud button, 6–10 minute lessons.
-  - *The Studio (14–18):* compact study view, collapsible worked example, keyboard shortcuts on web, 10–15 minute lessons.
-- **Progress:** every step saves (`lesson_attempts`: learner, content_version, step, state JSON, started_at, completed_at). Resume where stopped on any device.
-- **Offline:** the app caches the next two plan lessons with their media (Wi-Fi only in low-data mode); answers queue and sync when online. The website works on slow connections with lazy-loaded media.
-- **Feedback:** immediate, specific to the misconception tagged on the answer; never a buzzer or red screen for Little Builders.
+  - *Sunny Clay (1–7):* one question per screen, big pictures, Lumi reads everything, tap-only answers, 3–4 minute sessions.
+  - *Sunrise Trail (8–13):* question cards with a progress trail, read-aloud button, 8–10 minute sessions.
+  - *The Studio (14–18):* compact view, keyboard shortcuts on web, 10–15 minute sessions.
+- **Progress:** every answer saves (`coach_sessions`: learner, topic, level_start, level_end, started_at, finished_at; answers in `assessment_responses`). Resume on any device.
+- **Offline:** the app caches the next two plan topics (explanation, examples and about 30 questions); answers queue and sync when online.
+- **Feedback:** immediate and specific to the misconception tagged on the answer; never a buzzer or red screen for Little Builders.
 
 ### 4.2 Interaction types (4B)
 
@@ -75,7 +83,7 @@ Phase 1 (Launch) · Weeks 9–10 · Teams A and B · **Status: approved 18 Dec 2
 
 - **Shared definition:** each type's schema, validation and marking (`mark(item, response) → { correct, partial, misconception? }`) live in `packages/core` with unit tests, so web and app mark identically. Server re-marks every submitted answer.
 - **Renderers:** React DOM (web) and React Native (app) with the same props. Touch, mouse and keyboard; screen-reader labels; 48 px targets (64 px for Little Builders); each renderer under 50 KB.
-- **Authoring:** the Studio (Sprint 3) gains editors for each type with a live preview.
+- **Generation:** the content engine (Sprint 3) generates questions in every type, with the same automatic checks; HQ has a preview per type.
 
 ### 4.3 Read-aloud and animations (4D)
 
@@ -133,18 +141,16 @@ Phase 1 (Launch) · Weeks 9–10 · Teams A and B · **Status: approved 18 Dec 2
 
 ## 7. Acceptance and demo
 
-1. A Grade 4 learner completes a Fractions lesson on a low-end Android phone using fraction bars, a number line and drag and drop; leaves halfway and finishes on the website.
+1. A Grade 4 learner starts a Fractions coaching session on a low-end Android phone; questions get harder after correct answers and easier after mistakes, using fraction bars, a number line and drag and drop; the learner leaves halfway and finishes on the website, then sees strengths and "needs work".
 2. The learner takes the topic test (Premium); marks and explanations are shown; mastery moves to Mastered; a badge and the "master your first topic" avatar item unlock.
 3. A Standard learner gets topic checks only and the weekly lesson limit; the parent sees an upgrade card, the child does not.
-4. A 6-year-old completes a lesson entirely by listening and tapping.
+4. A 6-year-old completes a coaching session entirely by listening and tapping.
 5. Every interaction type marks the same answer the same way on web, app and server (shared tests).
-6. Lumora reviews the first 20 generated lessons in the Studio.
 
 ## 8. Needed from Lumora
 
 | Item | Needed by |
 |---|---|
-| Review of the first 20 generated lessons | Mid-sprint |
 | Badge names and wording | Mid-sprint |
 | Voice choice per language (device, Azure or Google) and Azure/Google accounts if used | Start of sprint |
 
