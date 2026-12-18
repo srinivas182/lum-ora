@@ -1,10 +1,11 @@
 import { Redirect, router } from 'expo-router';
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { AvatarBadge } from '@/components/avatar';
 import { FamilyPlans } from '@/components/family-plans';
 import { Button } from '@/components/ui';
-import { API_URL } from '@/lib/api';
+import { API_URL, request, type Learner } from '@/lib/api';
 import { gatePassedRecently } from '@/session/gate-pass';
 import { useSession } from '@/session/session';
 import { useLowData } from '@/theme/low-data';
@@ -12,7 +13,17 @@ import { fontFamily } from '@/theme/world';
 
 /** Grown-ups (behind the parent PIN): parent portal, each child's plan (read-only), low-data mode, sign out. */
 export default function GrownUps() {
-  const { account, guardianToken, ownLogin, signOut } = useSession();
+  const { account, guardianToken, ownLogin, signOut, refresh } = useSession();
+  const [closed, setClosed] = useState<Learner[]>([]);
+  const loadClosed = useCallback(async () => {
+    if (!guardianToken || ownLogin) return;
+    try {
+      setClosed((await request<{ data: Learner[] }>('GET', '/learners?closed=1', undefined, guardianToken)).data);
+    } catch {
+      setClosed([]);
+    }
+  }, [guardianToken, ownLogin]);
+  useEffect(() => { void loadClosed(); }, [loadClosed]);
   const { preference, setPreference, enabled } = useLowData();
   const [allowed] = useState(() => gatePassedRecently());
   if (!allowed) return <Redirect href="/who" />;
@@ -25,9 +36,32 @@ export default function GrownUps() {
 
         <View style={styles.card}>
           <Text style={styles.cardTitle}>Family and privacy</Text>
-          <Text style={styles.body}>Add children, change consent, give a 13+ child their own login and download data in the parent portal.</Text>
+          <Text style={styles.body}>Everything here is also on the Lumora website, plus adding children and plans.</Text>
           <Button variant="dark" label="Open the parent portal" onPress={() => void Linking.openURL(`${API_URL}/parent`)} />
         </View>
+
+        {!ownLogin && (
+          <View style={styles.card}>
+            <Text style={styles.cardTitle}>Your children</Text>
+            {account?.learners.map((l) => (
+              <Pressable key={l.uuid} accessibilityRole="button" onPress={() => router.push(`/family/${l.uuid}`)} style={styles.childRow}>
+                <AvatarBadge choice={l.avatar} world={l.world.key} size={44} />
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.childName}>{l.display_name}</Text>
+                  <Text style={styles.body}>Privacy, data, profile, own login</Text>
+                </View>
+                <Text style={styles.chev}>›</Text>
+              </Pressable>
+            ))}
+            {closed.map((l) => (
+              <View key={l.uuid} style={styles.childRow}>
+                <Text style={[styles.body, { flex: 1 }]}>{l.display_name} (closed, can be restored)</Text>
+                <Button variant="link" label="Restore" onPress={() => void request('POST', `/learners/${l.uuid}/restore`, undefined, guardianToken).then(refresh).then(loadClosed)} />
+              </View>
+            ))}
+            <Button variant="ghost" label="Account & security" onPress={() => router.push('/family/account')} />
+          </View>
+        )}
 
         {!ownLogin && <FamilyPlans learners={account?.learners ?? []} token={guardianToken} />}
 
@@ -62,4 +96,7 @@ const styles = StyleSheet.create({
   option: { flex: 1, minHeight: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   optionOn: { backgroundColor: '#17202D' },
   optionText: { fontFamily: fontFamily.headingBold, fontSize: 14, color: '#647084' },
+  childRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, borderTopWidth: 1, borderTopColor: '#E3E7EE', minHeight: 56 },
+  childName: { fontFamily: fontFamily.headingBold, fontSize: 16, color: '#17202D' },
+  chev: { fontFamily: fontFamily.heading, fontSize: 24, color: '#647084' },
 });

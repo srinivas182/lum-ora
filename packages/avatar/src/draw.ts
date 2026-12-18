@@ -268,6 +268,15 @@ function body(c: AvatarChoice, g: Geometry, L: Layers) {
   const armLen = th * 0.95;
   const armColour = c.top === 'school-shirt' || c.top === 'pinafore' ? CLOTHING_COLOURS.white : c.top === 'lab-coat' || c.top === 'chef-jacket' ? '#FBFBF8' : top;
   for (const side of [-1, 1]) {
+    const raised = c.pose === 'cheer' || (c.pose === 'wave' && side < 0);
+    if (raised) {
+      // Arm up beside the head; sleeve at the shoulder end.
+      const x = cx + side * (sw + 4) - (side < 0 ? 14 : 0);
+      L.body.push({ d: rect(x, sy + 8 - armLen, 14, armLen, 7), fill: skin });
+      if (!sleeveless) L.body.push({ d: rect(x - 1, sleeveLong ? sy + 12 - armLen : sy + 10 - armLen * 0.38, 16, sleeveLong ? armLen - 6 : armLen * 0.38, 7), fill: armColour });
+      L.body.push({ d: circle(x + 7, sy + 4 - armLen, 8), fill: skin });
+      continue;
+    }
     const x = cx + side * (sw - 5) - (side < 0 ? 14 : 0);
     L.body.push({ d: rect(x, sy + 4, 14, armLen, 7), fill: skin });
     if (!sleeveless) L.body.push({ d: rect(x - 1, sy + 2, 16, sleeveLong ? armLen - 6 : armLen * 0.38, 7), fill: armColour });
@@ -393,8 +402,8 @@ function extras(c: AvatarChoice, g: Geometry, L: Layers) {
   }
 
   // Held item in the right hand.
-  const hx = cx + sw + 9;
-  const hyHand = sy + th * 0.95 + 4;
+  const hx = cx + sw + (c.pose === 'cheer' ? 13 : 9);
+  const hyHand = c.pose === 'cheer' ? sy - th * 0.95 + 4 : sy + th * 0.95 + 4;
   switch (c.held) {
     case 'book':
       L.top.push({ d: rect(hx - 4, hyHand - 16, 22, 28, 3), fill: CLOTHING_COLOURS.navy }, { d: rect(hx - 1, hyHand - 13, 16, 22, 2), fill: '#FFFFFF', opacity: 0.25 });

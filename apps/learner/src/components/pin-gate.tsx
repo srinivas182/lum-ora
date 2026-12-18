@@ -6,6 +6,7 @@ import { ApiError, request } from '@/lib/api';
 import { getItem, keys, setItem } from '@/lib/storage';
 import { useSession } from '@/session/session';
 import { fontFamily } from '@/theme/world';
+import { ForgotPin } from './forgot-pin';
 import { Lumi } from './lumi';
 
 /**
@@ -20,10 +21,12 @@ export function PinGate({ visible, onPass, onCancel }: { visible: boolean; onPas
   const [state, setState] = useState<PinGateState>(initialPinGate);
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [forgot, setForgot] = useState(false);
 
   useEffect(() => {
     if (!visible) return;
     setPin('');
+    setForgot(false);
     setMessage(account && !account.has_parent_pin ? t('gate.noPin') : null);
     void getItem(keys.pinGate).then((raw) => raw && setState(JSON.parse(raw) as PinGateState));
   }, [visible, account, t]);
@@ -59,6 +62,9 @@ export function PinGate({ visible, onPass, onCancel }: { visible: boolean; onPas
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onCancel}>
       <View style={styles.backdrop}>
         <View style={styles.sheet} accessibilityViewIsModal>
+          {forgot ? (
+            <ForgotPin onCancel={() => setForgot(false)} onDone={() => { setForgot(false); void setItem(keys.pinGate, JSON.stringify(initialPinGate)); onPass(); }} />
+          ) : (<>
           <Lumi size={64} mood="resting" />
           <Text style={styles.title} accessibilityRole="header">{t('gate.title')}</Text>
           <Text style={styles.sub}>{t('gate.subtitle')}</Text>
@@ -82,7 +88,9 @@ export function PinGate({ visible, onPass, onCancel }: { visible: boolean; onPas
               )
             ))}
           </View>
+          {account?.has_parent_pin && <Pressable onPress={() => setForgot(true)} accessibilityRole="button" style={styles.cancel}><Text style={styles.cancelText}>Forgot the PIN?</Text></Pressable>}
           <Pressable onPress={onCancel} accessibilityRole="button" style={styles.cancel}><Text style={styles.cancelText}>{t('common.cancel')}</Text></Pressable>
+          </>)}
         </View>
       </View>
     </Modal>

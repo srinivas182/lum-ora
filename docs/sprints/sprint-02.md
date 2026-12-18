@@ -1,6 +1,6 @@
 # Sprint 2 · Avatars and subscriptions
 
-Phase 1 (Launch) · Weeks 5–6 · Teams A and B · **Status: approved 16 Dec 2026 (D1, D2, D4, D5 as recommended; D3 VAT pending: prices VAT-inclusive, tax-invoice layout behind an HQ setting until confirmed)**
+Phase 1 (Launch) · Weeks 5–6 · Teams A and B · **Status: delivered 19 Dec 2026 (2A PR #3, 2B PR #4, 2C PR #5, 2D); D3 VAT pending (HQ setting)**
 
 ---
 
@@ -266,6 +266,19 @@ Not yet done:
 - **Data export PDF:** a readable summary of the profile, consent history and activity, alongside the JSON.
 
 ---
+
+### 6.2a What 2D delivered (19 Dec 2026)
+
+| Spec item | Delivered |
+|---|---|
+| Learner web screens in Inertia | `/learn`: "Who's learning?", then the child's world (home, Explore, Learn, Build, Me, avatar, portfolio) with the world's colours, type scale and navigation (picture buttons, bottom bar, floating dock). Lumi read-aloud with the Web Speech API (automatic for Little Builders). Low-data mode (automatic, on, off). "Your avatar grew up too" on the web home. |
+| Child mode and the parent gate | Opening a child on a parent's browser locks the parent portal and family settings (`User::canUseAbility` treats the session like the child's token) until the parent PIN is entered. Teens with their own login now sign in on the website straight to their own world. |
+| Parent features in the app | Grown-ups lists each child: Consent & privacy with history, data download (PDF through a 10-minute signed link), profile, own login (13+) with code confirmation, close profile (type the name to confirm) and restore within 30 days; Account & security with PIN set/change and signed-in devices. |
+| Forgot PIN | Web portal, the child's world on the web, and the app's PIN gate: a sign-in code to the parent's own phone or email, then a new PIN (`POST /api/v1/me/pin/forgot`). |
+| Data export PDF | A readable PDF next to the JSON (profile, consents, history, avatar items, plans and payments, activity). |
+| Poses (moved from 2C) | Standing, waving, cheering in the shared avatar package, chosen in the Rising and Studio builders on web and app, validated on the server. |
+| Portfolio placeholder (moved from 2C) | `/learn/portfolio` on the website. |
+| "Open Lumora" | The portal now opens the learner website (`/learn`); the old Expo-web URL setting is removed. |
 
 ## 7. Acceptance and demo
 

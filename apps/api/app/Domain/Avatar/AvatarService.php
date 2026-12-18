@@ -84,6 +84,7 @@ final class AvatarService
     public function save(LearnerProfile $learner, array $input, User $by): array
     {
         $choice = array_intersect_key($input, AvatarCatalogue::DEFAULT_CHOICE);
+        $choice += ['pose' => 'stand'];
         foreach (array_keys(AvatarCatalogue::DEFAULT_CHOICE) as $field) {
             if (! array_key_exists($field, $choice)) {
                 throw ValidationException::withMessages(["choice.{$field}" => 'Missing.']);
@@ -181,6 +182,9 @@ final class AvatarService
         }
         if (! in_array($choice['hairColour'] ?? null, $data['hairColours'], true)) {
             $out['hairColour'] = 'Unknown hair colour.';
+        }
+        if (! in_array($choice['pose'] ?? 'stand', $data['poses'], true)) {
+            $out['pose'] = 'Unknown pose.';
         }
         foreach (AvatarCatalogue::CLOTHING_COLOUR_FIELDS as $field) {
             if (! in_array($choice[$field] ?? null, $data['clothingColours'], true)) {

@@ -1,7 +1,8 @@
-import { CLOTHING_COLOURS, HAIR_COLOURS, SKIN_TONES, VIEW_BOX, draw, portraitViewBox, randomChoice, type AvatarChoice, type AvatarWorld, type ClothingColour, type HairColour, type Slot } from '@lumora/avatar';
+import { CLOTHING_COLOURS, HAIR_COLOURS, POSES, SKIN_TONES, VIEW_BOX, draw, portraitViewBox, randomChoice, type AvatarChoice, type AvatarWorld, type ClothingColour, type HairColour, type Slot } from '@lumora/avatar';
 import { worlds } from '@lumora/tokens';
 import { useEffect, useMemo, useState } from 'react';
 import { api, messageOf, type AvatarItemState, type AvatarState } from '../lib/api';
+import { speak } from '../lib/speech';
 import { Alert, Button } from './ui';
 
 /** Draws an avatar with plain SVG (the app draws the same shapes with react-native-svg). */
@@ -28,18 +29,7 @@ export function AvatarBadge({ choice, world, size = 56 }: { choice: AvatarChoice
 
 type Tab = 'look' | 'hair' | 'clothes' | 'extras';
 
-const say = (text: string) => {
-    try {
-        if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
-        window.speechSynthesis.cancel();
-        const u = new SpeechSynthesisUtterance(text);
-        u.lang = 'en-ZA';
-        u.rate = 0.95;
-        window.speechSynthesis.speak(u);
-    } catch {
-        // Read-aloud is a nicety; never block the builder.
-    }
-};
+const say = (text: string) => speak(text);
 
 /**
  * The avatar builder on the website (Sprint 2C), for each age world:
@@ -134,6 +124,18 @@ export function AvatarBuilder({ learnerUuid, name, onSaved }: { learnerUuid: str
                                 <Swatches label="Skin tone" colours={SKIN_TONES.map((c, i) => [String(i), c])} value={String(choice.skin)} onPick={(v) => change({ skin: Number(v) })} />
                                 <Options label="Face" slot="face" choice={choice} items={state.items} world={world} change={change} />
                                 <Options label="Eyes" slot="eyes" choice={choice} items={state.items} world={world} change={change} />
+                                <fieldset className="space-y-2">
+                                    <legend className="text-sm font-bold">Pose</legend>
+                                    <div className="flex flex-wrap gap-2">
+                                        {POSES.map((p) => (
+                                            <button key={p} type="button" aria-pressed={(choice.pose ?? 'stand') === p} onClick={() => change({ pose: p })}
+                                                className={`flex flex-col items-center rounded-2xl bg-white p-2 text-xs font-bold ring-2 ${(choice.pose ?? 'stand') === p ? 'ring-lumora-charcoal' : 'ring-lumora-line'}`}>
+                                                <AvatarFigure choice={{ ...choice, pose: p }} world={world} size={64} />
+                                                {{ stand: 'Standing', wave: 'Waving', cheer: 'Cheering' }[p]}
+                                            </button>
+                                        ))}
+                                    </div>
+                                </fieldset>
                             </>
                         )}
                         {tab === 'hair' && (

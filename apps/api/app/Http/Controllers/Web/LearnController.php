@@ -1,0 +1,143 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Web;
+
+use App\Domain\Access\Role;
+use App\Domain\Identity\OtpPurpose;
+use App\Domain\Identity\OtpService;
+use App\Domain\Identity\ParentPinService;
+use App\Http\Controllers\Controller;
+use App\Http\Resources\AccountResource;
+use App\Http\Resources\LearnerResource;
+use App\Models\LearnerProfile;
+use App\Models\User;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+use Inertia\Inertia;
+use Inertia\Response;
+
+/**
+ * The learner website (Sprint 2D): "Who's learning?", then the child's world.
+ *
+ * On a parent's browser, opening a child switches the session into child
+ * mode: the parent portal and family settings are locked (User::canUseAbility)
+ * until the parent PIN is entered to leave. A teen with their own login goes
+ * straight to their own world.
+ */
+final class LearnController extends Controller
+{
+    public function who(Request $request): Response|RedirectResponse
+    {
+        $user = $this->user($request);
+        if ($this->teenLearner($user) !== null) {
+            return redirect('/learn/home');
+        }
+        if (User::webChildMode() !== null) {
+            return redirect('/learn/home');
+        }
+
+        return Inertia::render('learn/Who', [
+            'account' => (new AccountResource($user))->resolve($request),
+            'pinSet' => $user->parent_pin !== null,
+        ]);
+    }
+
+    public function open(Request $request, LearnerProfile $learner): RedirectResponse
+    {
+        Gate::authorize('manage', $learner);
+        $request->session()->put('learn.child', $learner->uuid);
+        activity('access')->performedOn($learner)->causedBy($this->user($request))->event('child_mode_opened')->log('Child started learning on the website');
+
+        return redirect('/learn/home');
+    }
+
+    /**
+     * Leave child mode: the parent PIN when one is set, or (forgotten PIN) a
+     * fresh sign-in code to the parent's own phone or email plus a new PIN.
+     */
+    public function leave(Request $request, ParentPinService $pins, OtpService $otp): RedirectResponse
+    {
+        $user = $this->user($request);
+        if ($request->filled('verification_token')) {
+            $data = $request->validate([
+                'verification_token' => ['required', 'string', 'max:100'],
+                'new_pin' => ['required', 'string', 'confirmed'],
+            ]);
+            $verified = $otp->redeem($data['verification_token'], OtpPurpose::SignIn);
+            abort_unless(in_array($verified->value, array_filter([$user->phone, $user->email]), true), 403);
+            $pins->set($user, $data['new_pin'], null, true);
+        } elseif ($user->parent_pin !== null) {
+            $data = $request->validate(['pin' => ['required', 'string', 'max:8']]);
+            $pins->check($user, $data['pin']);
+        }
+        $request->session()->forget('learn.child');
+
+        return redirect($request->input('to') === 'parent' ? '/parent' : '/learn');
+    }
+
+    public function home(Request $request): Response|RedirectResponse
+    {
+        return $this->page($request, 'learn/Home');
+    }
+
+    public function me(Request $request): Response|RedirectResponse
+    {
+        return $this->page($request, 'learn/Me');
+    }
+
+    public function avatar(Request $request): Response|RedirectResponse
+    {
+        return $this->page($request, 'learn/Avatar');
+    }
+
+    public function portfolio(Request $request): Response|RedirectResponse
+    {
+        return $this->page($request, 'learn/Portfolio');
+    }
+
+    public function door(Request $request, string $door): Response|RedirectResponse
+    {
+        abort_unless(in_array($door, ['explore', 'learn', 'build'], true), 404);
+
+        return $this->page($request, 'learn/Door', ['door' => $door]);
+    }
+
+    /** @param  array<string, mixed>  $props */
+    private function page(Request $request, string $component, array $props = []): Response|RedirectResponse
+    {
+        $user = $this->user($request);
+        $learner = $this->teenLearner($user) ?? $this->childInMode($user);
+        if ($learner === null) {
+            return redirect('/learn');
+        }
+
+        return Inertia::render($component, $props + [
+            'learner' => (new LearnerResource($learner->load('grade')))->resolve($request),
+            'ownLogin' => $learner->user_id === $user->id,
+            'pinSet' => $user->parent_pin !== null,
+        ]);
+    }
+
+    private function teenLearner(User $user): ?LearnerProfile
+    {
+        return $user->hasRole(Role::Learner->value)
+            ? LearnerProfile::query()->where('user_id', $user->id)->first()
+            : null;
+    }
+
+    private function childInMode(User $user): ?LearnerProfile
+    {
+        $uuid = User::webChildMode();
+
+        return $uuid === null ? null : LearnerProfile::query()->where('uuid', $uuid)->where('guardian_user_id', $user->id)->first();
+    }
+
+    private function user(Request $request): User
+    {
+        /** @var User */
+        return $request->user();
+    }
+}

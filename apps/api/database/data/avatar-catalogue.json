@@ -24,6 +24,11 @@
     "purple",
     "black"
   ],
+  "poses": [
+    "stand",
+    "wave",
+    "cheer"
+  ],
   "items": [
     {
       "key": "face-round",

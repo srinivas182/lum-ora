@@ -24,9 +24,6 @@ return [
         've' => 'Tshivenda', 'ts' => 'Xitsonga', 'nr' => 'isiNdebele', 'sasl' => 'South African Sign Language',
     ],
 
-    /** Where "Open Lumora" sends families: the learner web app (Expo web build). */
-    'learner_app_url' => env('LUMORA_LEARNER_APP_URL', 'http://localhost:8081'),
-
     /** UI languages available now. */
     'ui_locales' => ['en', 'zu'],
 

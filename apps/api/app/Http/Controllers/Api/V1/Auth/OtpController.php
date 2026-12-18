@@ -85,11 +85,21 @@ final class OtpController extends Controller
     /** @return array<string, mixed> */
     private function present(OtpChallenge $challenge): array
     {
+        return self::presentChallenge($challenge, $this->otp);
+    }
+
+    /**
+     * The public shape of a challenge (also used by the learner website's forgot-PIN flow).
+     *
+     * @return array<string, mixed>
+     */
+    public static function presentChallenge(OtpChallenge $challenge, OtpService $otp): array
+    {
         return [
             'challenge_id' => $challenge->id,
             'channel' => $challenge->channel->value,
             'destination_masked' => $challenge->destination_masked,
-            'resend_after' => $this->otp->secondsUntilResend($challenge),
+            'resend_after' => $otp->secondsUntilResend($challenge),
             'sms_fallback_after' => $challenge->channel === OtpChannel::WhatsApp && Str::startsWith($challenge->destination, '+27') ? OtpService::FALLBACK_AFTER_SECONDS : null,
             'expires_at' => $challenge->expires_at->toIso8601String(),
             'code_length' => 6,

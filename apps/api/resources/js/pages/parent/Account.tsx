@@ -1,6 +1,7 @@
 import { isAcceptablePin } from '@lumora/core';
 import { useEffect, useState } from 'react';
 import ParentLayout from '../../components/ParentLayout';
+import ForgotPin from '../../components/ForgotPin';
 import { Alert, Button, Card, Field, OtpInput } from '../../components/ui';
 import { api, messageOf, type Account as AccountData } from '../../lib/api';
 
@@ -16,6 +17,7 @@ interface Device {
 /** Parent PIN and signed-in devices. */
 export default function Account({ account }: { account: AccountData }) {
     const [pin, setPin] = useState({ current: '', next: '', confirm: '' });
+    const [forgot, setForgot] = useState(false);
     const [pinMessage, setPinMessage] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
     const [devices, setDevices] = useState<Device[]>([]);
     const [busy, setBusy] = useState(false);
@@ -65,7 +67,12 @@ export default function Account({ account }: { account: AccountData }) {
                     </Field>
                     {pinMessage && <Alert tone={pinMessage.tone}>{pinMessage.text}</Alert>}
                     <Button loading={busy} onClick={savePin}>{account.has_parent_pin ? 'Change PIN' : 'Set PIN'}</Button>
-                    {account.has_parent_pin && <p className="text-sm text-lumora-muted">Forgot your PIN? Sign out and sign in again with a code, then set a new one in the app.</p>}
+                    {account.has_parent_pin && !forgot && <button type="button" className="text-sm font-bold underline" onClick={() => setForgot(true)}>Forgot your PIN?</button>}
+                    {forgot && <ForgotPin onCancel={() => setForgot(false)} onDone={async (token, newPin) => {
+                        await api('POST', '/api/v1/me/pin', { pin: newPin, pin_confirmation: newPin, verification_token: token });
+                        setForgot(false);
+                        setPinMessage({ tone: 'success', text: 'New parent PIN saved.' });
+                    }} />}
                 </Card>
 
                 <Card className="space-y-4">

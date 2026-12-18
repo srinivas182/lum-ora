@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\V1\Family\DataExportController;
 use App\Http\Controllers\DesignSystemController;
 use App\Http\Controllers\Web\Hq\HqAuthController;
 use App\Http\Controllers\Web\Hq\HqConsoleController;
@@ -7,6 +8,7 @@ use App\Http\Controllers\Web\Hq\HqIntegrationsController;
 use App\Http\Controllers\Web\Hq\HqPaymentsController;
 use App\Http\Controllers\Web\Hq\HqPlansController;
 use App\Http\Controllers\Web\Hq\HqStaffController;
+use App\Http\Controllers\Web\LearnController;
 use App\Http\Controllers\Web\ParentPortalController;
 use App\Http\Controllers\Web\PortalAuthController;
 use Illuminate\Support\Facades\Route;
@@ -29,7 +31,24 @@ Route::middleware('throttle:auth')->group(function (): void {
 });
 Route::post('/sign-out', [PortalAuthController::class, 'destroy'])->middleware('auth')->name('sign-out');
 
-Route::middleware(['auth', 'role:parent', 'idle:parent'])->prefix('parent')->name('parent.')->group(function (): void {
+// Signed, 10-minute data-export links for the app (Sprint 2D).
+Route::get('/exports/{export}', [DataExportController::class, 'signed'])->middleware(['signed', 'throttle:auth'])->name('exports.signed');
+
+/*
+| Learner website (Sprint 2D): parents open a child's world; teens sign in to their own.
+*/
+Route::middleware(['auth', 'role:parent|learner'])->prefix('learn')->name('learn.')->group(function (): void {
+    Route::get('/', [LearnController::class, 'who'])->name('who');
+    Route::post('/open/{learner}', [LearnController::class, 'open'])->name('open');
+    Route::post('/leave', [LearnController::class, 'leave'])->middleware('throttle:auth')->name('leave');
+    Route::get('/home', [LearnController::class, 'home'])->name('home');
+    Route::get('/me', [LearnController::class, 'me'])->name('me');
+    Route::get('/avatar', [LearnController::class, 'avatar'])->name('avatar');
+    Route::get('/portfolio', [LearnController::class, 'portfolio'])->name('portfolio');
+    Route::get('/{door}', [LearnController::class, 'door'])->whereIn('door', ['explore', 'learn', 'build'])->name('door');
+});
+
+Route::middleware(['auth', 'role:parent', 'idle:parent', 'child.block'])->prefix('parent')->name('parent.')->group(function (): void {
     Route::get('/', [ParentPortalController::class, 'home'])->name('home');
     Route::get('/children/{learner}', [ParentPortalController::class, 'child'])->name('child');
     Route::get('/account', [ParentPortalController::class, 'account'])->name('account');

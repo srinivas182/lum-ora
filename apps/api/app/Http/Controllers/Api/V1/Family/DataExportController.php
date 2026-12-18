@@ -13,6 +13,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\URL;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /** "Download my child's data" (POPIA access right). */
@@ -42,12 +43,43 @@ final class DataExportController extends Controller
         return response()->json($this->present($export->refresh()), 202);
     }
 
-    public function download(LearnerProfile $learner, DataExportRequest $export): StreamedResponse
+    public function download(Request $request, LearnerProfile $learner, DataExportRequest $export): StreamedResponse
     {
         Gate::authorize('manage', $learner);
         abort_unless($export->learner_profile_id === $learner->id && $export->isDownloadable(), 404);
 
+        if ($request->query('format') === 'pdf') {
+            $pdf = preg_replace('/\.json$/', '.pdf', (string) $export->file_path);
+            abort_unless(is_string($pdf) && Storage::disk('local')->exists($pdf), 404);
+
+            return Storage::disk('local')->download($pdf, "lumora-{$learner->first_name}-data.pdf");
+        }
+
         return Storage::disk('local')->download((string) $export->file_path, "lumora-{$learner->first_name}-data.json");
+    }
+
+    /**
+     * A 10-minute signed link the app opens in the browser (the app has no file
+     * storage of its own). Only the parent can ask for it.
+     */
+    public function link(Request $request, LearnerProfile $learner, DataExportRequest $export): JsonResponse
+    {
+        Gate::authorize('manage', $learner);
+        abort_unless($export->learner_profile_id === $learner->id && $export->isDownloadable(), 404);
+        $format = $request->input('format') === 'json' ? 'json' : 'pdf';
+
+        return response()->json(['url' => URL::temporarySignedRoute('exports.signed', now()->addMinutes(10), ['export' => $export->id, 'format' => $format])]);
+    }
+
+    /** The signed download itself (no session or token: the signature is the permission). */
+    public function signed(Request $request, DataExportRequest $export): StreamedResponse
+    {
+        abort_unless($export->isDownloadable(), 404);
+        $learner = LearnerProfile::withTrashed()->findOrFail($export->learner_profile_id);
+        $path = $request->query('format') === 'json' ? (string) $export->file_path : (string) preg_replace('/\.json$/', '.pdf', (string) $export->file_path);
+        abort_unless(Storage::disk('local')->exists($path), 404);
+
+        return Storage::disk('local')->download($path, "lumora-{$learner->first_name}-data.".pathinfo($path, PATHINFO_EXTENSION));
     }
 
     /** @return array<string, mixed> */

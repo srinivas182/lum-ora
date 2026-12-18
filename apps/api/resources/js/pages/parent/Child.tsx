@@ -188,7 +188,10 @@ function Privacy({ learner }: { learner: Learner }) {
                             <div key={x.id} className="flex items-center justify-between rounded-xl bg-lumora-canvas px-3 py-2 text-sm">
                                 <span>{when(x.requested_at)}</span>
                                 {x.status === 'ready' ? (
-                                    <a className="font-bold underline decoration-lumora-yellow decoration-2 underline-offset-4" href={`/api/v1/learners/${learner.uuid}/data-exports/${x.id}/download`}>Download</a>
+                                    <span className="flex gap-3">
+                                        <a className="font-bold underline decoration-lumora-yellow decoration-2 underline-offset-4" href={`/api/v1/learners/${learner.uuid}/data-exports/${x.id}/download?format=pdf`}>PDF</a>
+                                        <a className="font-bold underline decoration-lumora-yellow decoration-2 underline-offset-4" href={`/api/v1/learners/${learner.uuid}/data-exports/${x.id}/download`}>JSON</a>
+                                    </span>
                                 ) : (
                                     <span className="font-bold text-lumora-muted">{x.status === 'queued' ? 'Preparing…' : x.status === 'expired' ? 'Expired' : 'Failed'}</span>
                                 )}

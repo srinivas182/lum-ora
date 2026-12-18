@@ -48,6 +48,7 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         // Parent PIN and devices.
         Route::post('me/pin', [AccountController::class, 'setPin'])->name('me.pin');
         Route::post('me/pin/verify', [AccountController::class, 'verifyPin'])->name('me.pin.verify');
+        Route::post('me/pin/forgot', [AccountController::class, 'forgotPin'])->middleware('throttle:auth')->name('me.pin.forgot');
         Route::get('me/devices', [AccountController::class, 'devices'])->name('me.devices');
         Route::delete('me/devices/{device}', [AccountController::class, 'revokeDevice'])->whereNumber('device')->name('me.devices.destroy');
 
@@ -71,6 +72,7 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         Route::get('learners/{learner}/data-exports', [DataExportController::class, 'index'])->name('learners.exports.index');
         Route::post('learners/{learner}/data-exports', [DataExportController::class, 'store'])->name('learners.exports.store');
         Route::get('learners/{learner}/data-exports/{export}/download', [DataExportController::class, 'download'])->name('learners.exports.download');
+        Route::post('learners/{learner}/data-exports/{export}/link', [DataExportController::class, 'link'])->name('learners.exports.link');
 
         // Avatar (Sprint 2): the parent, the child's own session or a teen's own login.
         Route::get('learners/{learner}/avatar', [AvatarController::class, 'show'])->name('learners.avatar.show');

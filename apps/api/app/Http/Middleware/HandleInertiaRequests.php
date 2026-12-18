@@ -56,7 +56,7 @@ class HandleInertiaRequests extends Middleware
                     'audit' => Gate::forUser($user)->allows('hq.audit'),
                 ],
             ] : null,
-            'links' => ['learner_app' => config('lumora.learner_app_url')],
+            'links' => ['learner_app' => '/learn'],
             'flash' => [
                 'status' => fn () => $request->session()->get('status'),
                 'error' => fn () => $request->session()->get('error'),
