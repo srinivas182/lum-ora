@@ -165,6 +165,28 @@ Onboarding, avatar, Strength Map and consent are always free.
   - No purchase screens in child sessions.
   - Prices never shown inside a child's world (also an Apple Kids Category requirement: purchases only behind a parental gate).
 
+### 5.2a What 2B delivered (19 Dec 2026)
+
+| Spec item | Delivered |
+|---|---|
+| Choose a plan on the website | Parent portal → child → **Plan** tab: comparison table, current plan marked, PayFast first, Paystack second. |
+| Hosted checkout and "Processing…" | PayFast signed form (subscription_type 1, monthly) or Paystack `transaction/initialize` with a Paystack plan. The return page polls for up to about 40 seconds, then explains the wait. |
+| PayFast ITN checks | Signature with passphrase, source host (PayFast's four ITN hosts, by DNS), amount, and server confirmation at `/eng/query/validate`. Applied once per event. |
+| Paystack webhooks | HMAC-SHA512 over the raw body with the secret key. `charge.success`, `subscription.create`, `invoice.payment_failed`, `subscription.disable`. |
+| Cancel, change, update card | Cancel stops renewals at the gateway, with access to the end of the paid month. A smaller plan applies from the next renewal (PayFast amount update; new Paystack subscription on the saved card). Upgrades start at once and refund the unused days of the old plan. "Update card" opens PayFast's or Paystack's own card page. |
+| Receipts | Numbered `LUM-YYYY-NNNNNN` PDF receipts, downloadable by the parent and HQ. With a VAT number in HQ → Settings they become tax invoices showing the 15% VAT included (D3 stays switchable). Business name, address and support email come from HQ → Settings. |
+| Refunds | Parent: the first payment, within the refund window (default 7 days), in full; the plan ends at once. HQ admins: any amount with a reason. Both audited and through the gateway refund API. |
+| Dunning | Daily job: missed renewals become past due, reminders on days 1, 3 and 6 of grace, then back to Standard. Unfinished checkouts expire after a day. Price changes are announced once and moved to the gateway after the notice period. |
+| App (D1) | Grown-ups shows each child's plan and what it includes. No prices, no purchase buttons and no link out, as the store rules require. Buying, changing and refunding are refused for app tokens. |
+| Safety | Only the parent (guardian ability or web session) can see or change billing. Child tokens are refused. The billing event log drops names, emails and card details. |
+| Live testers | PayFast (ping), Paystack (balance), Yoco (webhooks list), Ozow (transaction lookup), Peach (transaction query), Azure Speech (voices, zu-ZA count), Google Speech (service-account token, voices), S3 and S3-compatible (write, read back, delete). |
+
+Changes from the spec, and why:
+
+- **PDF:** DomPDF could not be installed from this build environment, so receipts use a small built-in PDF writer (`App\Support\SimplePdf`, Helvetica, no dependencies). It will also produce the data-export PDF in 2D.
+- **Receipt by WhatsApp:** not sent. WhatsApp business messages need an approved template, so receipts go by email, or SMS when there is no email. Added to the Sprint 3 list.
+- **PayFast "pause":** not offered. Parents cancel instead; pausing can be added if Lumora wants it.
+
 ### 5.3 Live testers (2B)
 
 | Provider(s) | Test |

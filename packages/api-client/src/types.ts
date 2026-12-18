@@ -82,15 +82,56 @@ export interface PlanFeature {
   key: string;
   label: string;
   value: boolean | number | null;
+  /** Ready-to-show text, e.g. "Unlimited", "5 a week", "Included". */
+  display: string;
 }
 
 export interface Plan {
   key: PlanKey;
   name: string;
   description: string;
-  price_cents: number;
-  price_display: string;
+  /** Null in the mobile app: plans are bought on the website (Sprint 2, D1). */
+  price_cents: number | null;
+  price_display: string | null;
   interval: 'month';
   is_free: boolean;
   features: PlanFeature[];
+}
+
+export type PaymentGatewayKey = 'payfast' | 'paystack';
+
+export interface BillingPayment {
+  id: number;
+  receipt_number: string;
+  paid_at: string | null;
+  amount_display: string;
+  refunded_display: string | null;
+  status: 'paid' | 'refunded' | 'partially_refunded';
+  /** The parent may refund it themselves (first payment, within the refund window). */
+  refundable: boolean;
+}
+
+/** GET /learners/{uuid}/billing. Web gets prices, payments and gateways; the app does not. */
+export interface Billing {
+  plan: Plan;
+  subscription: {
+    source: SubscriptionSource;
+    status: 'pending' | 'active' | 'past_due' | 'cancelled' | 'expired';
+    renews: boolean;
+    period_end: string | null;
+    grace_until: string | null;
+    downgrade_to: string | null;
+    grant_reason: string | null;
+  } | null;
+  manage_on_web: boolean;
+  gateways?: PaymentGatewayKey[];
+  pending_price?: { display: string; from: string | null } | null;
+  payments?: BillingPayment[];
+}
+
+/** Where to send the parent to pay: a GET link or an auto-submitted POST form (PayFast). */
+export interface CheckoutRedirect {
+  url: string;
+  method: 'GET' | 'POST';
+  fields: Record<string, string>;
 }

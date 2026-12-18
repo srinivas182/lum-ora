@@ -5,7 +5,7 @@
 import { createClient } from '@lumora/api-client';
 
 export { ApiError, messageOf } from '@lumora/api-client';
-export type { Account, ConsentItem, Entitlements, Grade, Learner, OtpChallenge, Plan, WorldKey } from '@lumora/api-client';
+export type { Account, Billing, ConsentItem, Entitlements, Grade, Learner, OtpChallenge, Plan, WorldKey } from '@lumora/api-client';
 
 export const API_URL = (process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:8000').replace(/\/$/, '');
 

@@ -79,6 +79,15 @@ All third-party providers are configured in **HQ → Integrations**, never in se
 - Learner app: welcome, sign-in, stepped sign-up, "Who's learning?", Grown-ups (behind the PIN), home and doors per world, Me. The world comes from the learner's date of birth, re-checked on foreground and at midnight. Navigation: pictures (Little), bottom bar (Rising), floating dock (Future). Lumi has moods and device read-aloud (automatic for Little Builders). Low-data mode follows the connection or a manual setting. Strings go through i18n (English complete, isiZulu scaffolded).
 - Tokens on Android/iOS are kept in the OS keystore; the web build keeps them in sessionStorage only.
 
+## 4d. Plans and billing (Sprint 2)
+
+- Plans and entitlements: `EntitlementCatalog` (feature keys), `EntitlementService` (cached per learner, best current subscription wins), middleware `entitled:{feature}`. HQ edits plans; a price change reaches existing subscribers after the notice period.
+- Gateways implement `Domain\Billing\Contracts\PaymentGateway` (checkout, verified webhook events, cancel, refund, change plan, update-card link). PayFast and Paystack run subscriptions; credentials and test/live mode come from HQ → Integrations.
+- `BillingService` applies gateway events once each (`billing_events` unique on gateway + event key) inside a transaction; gateway calls and messages run after commit.
+- Subscriptions: `pending → active → (past_due → expired) | cancelled → expired`. Sources: web, apple, google, hq_grant. Web is the only source that can be bought in Sprint 2.
+- Receipts are PDFs from `ReceiptPdf` on `SimplePdf`. The daily `billing-sweep` job handles missed renewals, reminders, grace expiry, abandoned checkouts and price-change notices.
+- The app receives plans without prices (`ClientKind::isApp`) and cannot start, change or refund a purchase.
+
 ## 5. API
 
 Versioned under `/api/v1`, JSON, rate-limited to 120 requests per minute per user or IP.
@@ -97,6 +106,11 @@ Versioned under `/api/v1`, JSON, rate-limited to 120 requests per minute per use
 | `POST /api/v1/me/pin` · `me/pin/verify`, `GET/DELETE me/devices` | Parent PIN, devices |
 | `GET /api/v1/consent-texts`, `POST waitlist`, `POST/GET parent-invitations` | Public |
 | `GET/POST /api/v1/webhooks/whatsapp` | Delivery status (signature checked) |
+| `POST /api/v1/webhooks/payfast`, `/paystack` | Payment notices (signature, source and server confirmation checked) |
+| `GET /api/v1/plans` | Plans and what each includes (no prices for the app) |
+| `GET /api/v1/learners/{uuid}/billing` | Plan, renewal, payments and receipts (parent only) |
+| `POST /api/v1/learners/{uuid}/billing/checkout`, `/change`, `/cancel`, `/card`, `/payments/{id}/refund` | Website only |
+| `GET /api/v1/learners/{uuid}/billing/payments/{id}/receipt` | PDF receipt |
 
 ## 6. Security baseline
 

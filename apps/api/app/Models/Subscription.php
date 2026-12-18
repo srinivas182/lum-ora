@@ -23,6 +23,7 @@ use Illuminate\Support\Carbon;
  * @property SubscriptionSource $source
  * @property string|null $gateway
  * @property string|null $gateway_reference
+ * @property array<string, mixed>|null $gateway_meta
  * @property SubscriptionStatus $status
  * @property int $price_cents
  * @property Carbon|null $current_period_start
@@ -36,6 +37,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon $created_at
  * @property-read Plan $plan
  * @property-read LearnerProfile $learner
+ * @property-read User|null $payer
  */
 class Subscription extends Model
 {
@@ -51,6 +53,7 @@ class Subscription extends Model
             'grace_until' => 'datetime',
             'cancelled_at' => 'datetime',
             'cancel_at_period_end' => 'boolean',
+            'gateway_meta' => 'array',
         ];
     }
 
@@ -71,6 +74,12 @@ class Subscription extends Model
     public function learner(): BelongsTo
     {
         return $this->belongsTo(LearnerProfile::class, 'learner_profile_id');
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function payer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'payer_user_id');
     }
 
     /** @return HasMany<Payment, $this> */

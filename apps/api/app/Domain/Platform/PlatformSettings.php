@@ -26,6 +26,18 @@ final class PlatformSettings
         'staff_session_idle_minutes' => ['label' => 'HQ idle timeout (minutes)', 'help' => 'HQ staff are signed out after this long without activity.', 'default' => 30, 'min' => 5, 'max' => 120],
     ];
 
+    /**
+     * Text settings: business details printed on receipts.
+     *
+     * @var array<string, array{label: string, help: string, max: int}>
+     */
+    public const TEXT = [
+        'business_name' => ['label' => 'Business name on receipts', 'help' => 'Registered name of the company that sells Lumora.', 'max' => 120],
+        'business_address' => ['label' => 'Business address', 'help' => 'Shown on every receipt.', 'max' => 240],
+        'vat_number' => ['label' => 'VAT number', 'help' => 'Leave empty if not VAT-registered. When set, receipts become tax invoices showing 15% VAT.', 'max' => 20],
+        'support_email' => ['label' => 'Support email on receipts', 'help' => 'Where parents ask about payments and refunds.', 'max' => 191],
+    ];
+
     private const CACHE_KEY = 'platform_settings';
 
     public function int(string $key): int
@@ -52,6 +64,38 @@ final class PlatformSettings
 
         activity('settings')->causedBy($by)->withProperties(['key' => $key, 'old' => $old, 'new' => $value])
             ->event('updated')->log("Setting changed: {$definition['label']}");
+    }
+
+    public function text(string $key): string
+    {
+        if (! isset(self::TEXT[$key])) {
+            throw new InvalidArgumentException("Unknown setting [{$key}].");
+        }
+        $stored = $this->all()[$key] ?? null;
+
+        return is_string($stored) ? $stored : '';
+    }
+
+    public function setText(string $key, string $value, ?User $by = null): void
+    {
+        $definition = self::TEXT[$key] ?? throw new InvalidArgumentException("Unknown setting [{$key}].");
+        $value = trim(mb_substr($value, 0, $definition['max']));
+        $old = $this->text($key);
+
+        DB::table('platform_settings')->updateOrInsert(
+            ['key' => $key],
+            ['value' => json_encode($value), 'updated_by' => $by?->id, 'updated_at' => now(), 'created_at' => now()],
+        );
+        Cache::forget(self::CACHE_KEY);
+
+        activity('settings')->causedBy($by)->withProperties(['key' => $key, 'old' => $old, 'new' => $value])
+            ->event('updated')->log("Setting changed: {$definition['label']}");
+    }
+
+    /** VAT-registered when a VAT number is set. */
+    public function vatRegistered(): bool
+    {
+        return $this->text('vat_number') !== '';
     }
 
     /** @return array<string, mixed> */

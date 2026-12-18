@@ -2,6 +2,7 @@ import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { FamilyPlans } from '@/components/family-plans';
 import { Button } from '@/components/ui';
 import { API_URL } from '@/lib/api';
 import { gatePassedRecently } from '@/session/gate-pass';
@@ -9,9 +10,9 @@ import { useSession } from '@/session/session';
 import { useLowData } from '@/theme/low-data';
 import { fontFamily } from '@/theme/world';
 
-/** Grown-ups (behind the parent PIN): manage the family on the parent portal, low-data mode, sign out. */
+/** Grown-ups (behind the parent PIN): parent portal, each child's plan (read-only), low-data mode, sign out. */
 export default function GrownUps() {
-  const { account, signOut } = useSession();
+  const { account, guardianToken, ownLogin, signOut } = useSession();
   const { preference, setPreference, enabled } = useLowData();
   const [allowed] = useState(() => gatePassedRecently());
   if (!allowed) return <Redirect href="/who" />;
@@ -27,6 +28,8 @@ export default function GrownUps() {
           <Text style={styles.body}>Add children, change consent, give a 13+ child their own login and download data in the parent portal.</Text>
           <Button variant="dark" label="Open the parent portal" onPress={() => void Linking.openURL(`${API_URL}/parent`)} />
         </View>
+
+        {!ownLogin && <FamilyPlans learners={account?.learners ?? []} token={guardianToken} />}
 
         <View style={styles.card}>
           <Text style={styles.cardTitle}>Low-data mode {enabled ? '· on' : ''}</Text>
