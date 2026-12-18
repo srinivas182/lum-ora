@@ -1,0 +1,158 @@
+# Sprint 6 · Lum AI experience and parents
+
+Phase 1 (Launch) · Weeks 13–14 · Teams A and B · **Status: approved 18 Dec 2026**
+
+---
+
+## 1. Requirement (locked Delivery Plan)
+
+| Team | Scope |
+|---|---|
+| A · Learner experience | Lum AI chat in all three worlds (text and voice read-aloud) · "Explain this question" and home-language explanations (English, isiZulu at launch) · Age rules: private chats from 14 |
+| B · Platform | Notifications: push, WhatsApp, email, quiet hours · Parent dashboard: progress, mastery, weak topics, screen-time limits, approvals · Weekly WhatsApp summary |
+
+**Demo:** a parent sees this week's progress and weak topics; a learner asks Lum AI in isiZulu.
+
+**Needed from Lumora:** WhatsApp Business account and templates approval; isiZulu reviewers.
+
+**Milestone:** end of Sprint 6 completes the full learning loop (Delivery Plan): grade path, interactive lessons, mastery, Lum AI, parent dashboard.
+
+### Decisions (approved 18 Dec 2026)
+
+| # | Decision |
+|---|---|
+| S6-1 | Under 14 the parent can read Lum AI chats and the child is told so in plain words. From 14 chats are private; safety flags still alert the parent without showing the chat. |
+| S6-2 | Quiet hours 20:00–07:00 by default, changeable by the parent; at most 2 learner notifications a day. |
+| S6-3 | Weekly WhatsApp summary on Sunday evening per child, opt-out in one tap, SMS or email fallback. |
+| S6-4 | WhatsApp receipts held back in 2B ship here once their template is approved. |
+
+---
+
+## 2. Market-leader review (USA, UK, South Africa)
+
+| Leader | Does well | Falls short | Lumora adds |
+|---|---|---|---|
+| Khanmigo (US) | Tells children parents can see chats | One chat style for all ages | Three chat experiences by world |
+| Maski, FoondaMate (SA) | WhatsApp reach and habit | Parents can't see; no path or mastery | Lum AI tied to lessons; parent dashboard |
+| MTN LearnHub Plus with OUP (SA) | Adding an AI companion to curriculum content | Planned; high-school only | All ages, live in the launch |
+| Matific (SA pilot) | isiXhosa maths for foundation learning | One subject, fixed text | Home-language explanations of the learner's own answer |
+| IXL (US) | Weekly parent email and detailed reports | Email and teacher-style reports | WhatsApp summary in the parent's language, phone-first dashboard |
+| Google Family Link (US) | Device-wide limits and bedtime | Not learning-aware; no iPhone supervision | Lumora learning-time limit and bedtime on web and both apps |
+
+---
+
+## 3. Sub-sprints and PRs
+
+| Sub-sprint | Team | Theme |
+|---|---|---|
+| **6A** | A | Lum AI chat per world on web and app; voice in and out |
+| **6B** | A + B | "Explain this" and English/isiZulu explanations; glossary; wording reports |
+| **6C** | B + A | Notifications service (push, WhatsApp, email, SMS), preferences, quiet hours; age rules |
+| **6D** | B + A | Parent dashboard and controls; weekly WhatsApp summary; WhatsApp receipts |
+
+---
+
+## 4. Team A specification
+
+### 4.1 Lum AI chat (6A)
+
+| World | Experience |
+|---|---|
+| Sunny Clay | Lumi talks (read aloud always); child answers by tapping picture options or speaking (speech-to-text); no typing needed; 3–4 turns per topic |
+| Sunrise Trail | Guided chat: suggested questions as chips, the lesson card beside the chat, read-aloud on demand, typing and voice |
+| The Studio | Full panel: chat plus tools (summarise this lesson, quiz me, explain differently, make flashcards); markdown and maths rendering |
+
+- Opens from any lesson step, practice item, wrong answer, or the home "Ask Lum" button; carries the screen context (Sprint 5).
+- **Voice:** speech-to-text via the device (app) and the browser where supported (web), with Azure or Google as an HQ option per language; text-to-speech as in Sprint 4.
+- Streaming replies; "Stop" button; thumbs up/down with a reason (feeds quality review in HQ).
+- Plan limits and test lock from Sprint 5 apply.
+
+### 4.2 "Explain this" and home language (6B)
+
+- An **Explain this** button on every question and on every wrong answer: explains the learner's own answer step by step (retrieval from the worked solution plus the learner's response).
+- **Language toggle** English ⇄ isiZulu per explanation and per chat. Subject terms stay in English with the isiZulu explanation beside them (e.g. "numerator — inombolo engenhla"), configurable per subject.
+- **Glossary** (`glossary_terms`: term, language, translation, subject, approved_by): prompts include approved terms; outputs are checked so approved terms are used.
+- **Report wording:** learners and parents can flag an explanation; it goes to the isiZulu review queue in the Studio.
+- UI strings in isiZulu move from the reviewed-safe set to full coverage once Lumora's reviewers approve them (`packages/i18n`).
+
+### 4.3 Age rules (6C)
+
+- Age from date of birth, re-checked daily (as the age worlds are).
+- **Under 14:** chat history visible to the parent; banner in chat: "Your grown-up can see these chats."
+- **14 and over:** chats private; the parent sees only usage counts and safety alerts. On the 14th birthday the learner is told chats are now private.
+- Safety flags (Sprint 5) always notify the parent, at any age, with the category but not the text for 14+.
+
+---
+
+## 5. Team B specification
+
+### 5.1 Notifications service (6C)
+
+- **Channels:** push (Expo Push Service for the apps; Web Push for the website with VAPID keys from HQ), WhatsApp (Cloud API templates via the Sprint 1 router), email, SMS fallback.
+- **Model:** `notification_types` (key, audience, channels, default on/off, template per channel and language), `notification_preferences` (user or learner, type, channel, enabled), `notifications` (recipient, type, payload, channel, status, sent_at, read_at), `push_tokens` (user or learner device, platform, token, last_seen).
+- **Quiet hours** per family (default 20:00–07:00 Africa/Johannesburg): non-urgent notifications are held until the end of quiet hours; safety alerts bypass.
+- **Caps:** at most 2 learner notifications a day; parent digest batching.
+- **Types at launch:** lesson reminder (gentle, learner), weekly summary (parent), safety alert (parent), plan change approval (parent), payment receipt and reminders (parent, from 2B), new badge (learner, in-app only).
+- **Templates** for WhatsApp submitted for approval from HQ; HQ shows template status.
+
+### 5.2 Parent dashboard and controls (6D)
+
+- **Per child** (web and app, phone-first):
+  - This week: learning days vs goal, minutes, lessons finished.
+  - Mastery changes this week; mastery by subject (counts per level, no percentages shown to the child).
+  - Weak topics, each with "How to help at home" (a short tip generated from the lesson and approved in the Studio).
+  - Lum AI: messages this week, topics asked about, chats (under 14), safety alerts.
+- **Controls:**
+  - Daily learning-time limit and bedtime per child, enforced in the app and website (server time; the learner sees "Time to rest — see you tomorrow").
+  - Lum AI on or off per child.
+  - Approvals: FET subject changes (Sprint 3), plan changes requested by an own-login teen.
+- **Family overview:** all children on one screen.
+
+### 5.3 Weekly WhatsApp summary (6D)
+
+- Sunday 18:00 per child (configurable): learning days, one win ("Mastered Fractions"), one topic to help with, a link to the dashboard.
+- Approved template per language (English, isiZulu); opt-out link and "STOP" handling; SMS or email fallback when WhatsApp is unavailable or opted out.
+- Spark Card question for ages 1–7 added in Sprint 7.
+- **Receipts:** WhatsApp receipt template for 2B payments, with the PDF link.
+
+---
+
+## 6. API summary
+
+| Method and path | Who |
+|---|---|
+| `POST /api/v1/learners/{uuid}/lum/messages` (streamed), `POST …/lum/explain` (item + response) | child session, teen |
+| `GET /api/v1/learners/{uuid}/lum/conversations` (respects age rules) | parent, teen |
+| `GET /api/v1/parent/dashboard`, `GET /api/v1/learners/{uuid}/dashboard` | parent |
+| `PUT /api/v1/learners/{uuid}/controls` (time limit, bedtime, Lum AI on/off) | parent |
+| `GET/PUT /api/v1/me/notification-preferences`, `POST /api/v1/me/push-tokens` | parent, learner |
+| `POST /api/v1/approvals/{id}` (approve or decline) | parent |
+| HQ: notification types and templates, glossary, flagged explanations | HQ |
+
+---
+
+## 7. Acceptance and demo
+
+1. A Grade 5 learner asks Lum AI in isiZulu why their fraction answer was wrong; the explanation uses approved isiZulu terms and the read-aloud works.
+2. A 6-year-old talks to Lumi by voice and taps picture answers; no typing is needed.
+3. A parent of a 12-year-old reads their chats; a 15-year-old's chats are private, but a safety alert still reaches the parent.
+4. The parent dashboard shows this week's learning days, mastery changes and weak topics with home tips, on the website and the app.
+5. A bedtime of 20:00 stops learning on both web and app; a lesson reminder is held during quiet hours.
+6. On Sunday the parent gets the WhatsApp summary in isiZulu; replying STOP turns it off; a parent without WhatsApp gets SMS.
+
+## 8. Needed from Lumora
+
+| Item | Needed by |
+|---|---|
+| WhatsApp Business account, display name approval, message templates (summary, receipts, alerts) | Start of sprint |
+| isiZulu reviewers and glossary sign-off for launch subjects | Start of sprint |
+| Speech-to-text and voice provider choice (device, Azure or Google) | Start of sprint |
+
+## 9. Risks
+
+| Risk | Mitigation |
+|---|---|
+| WhatsApp template approval delays | Submit in week 1; SMS and email fallback ready |
+| isiZulu quality | Glossary, human review queue, report button |
+| Notification fatigue | Caps, quiet hours, preferences, digest batching |
+| Privacy of teen chats | Age rules enforced on the server; audited access |

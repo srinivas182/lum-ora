@@ -1,0 +1,156 @@
+# Sprint 5 · Learning path and Lum AI core
+
+Phase 1 (Launch) · Weeks 11–12 · Teams A and B · **Status: approved 18 Dec 2026**
+
+---
+
+## 1. Requirement (locked Delivery Plan)
+
+| Team | Scope |
+|---|---|
+| A · Learner experience | Learn home: grade path, today's lessons, continue learning, catch-up topics · Consistency calendar (no penalties) · Weak topics linked to the exact lesson |
+| B · Platform | Lum AI service: answers grounded in approved content (retrieval), hint-first policy · No help during active tests; safety filters; usage limits by plan · AI provider settings and cost tracking in HQ |
+
+**Demo:** a learner follows the grade path; Lum AI gives a hint grounded in the lesson, not the answer.
+
+**Needed from Lumora:** approval of Lum AI's tone and safety rules (draft in §5.4).
+
+### Decisions (approved 18 Dec 2026)
+
+| # | Decision |
+|---|---|
+| S5-1 | Lum AI daily messages: Standard 0, Premium 30, Platinum 100 (Sprint 2 entitlements, editable in HQ → Plans). |
+| S5-2 | No streaks, counters or penalties. The calendar shows learning days against a weekly goal set by the learner or parent. |
+| S5-3 | Lum AI answers only from approved Lumora content and the item on screen; it never gives a final answer before the learner has tried. |
+| S5-4 | No Lum AI during an active topic test. |
+
+---
+
+## 2. Market-leader review (USA, UK, South Africa)
+
+| Leader | Does well | Falls short | Lumora adds |
+|---|---|---|---|
+| Khanmigo (US) | Socratic hints; parents see chats; flagged chats emailed to an adult | Large study found little benefit beyond practice because students rarely used it; maths accuracy rated limited | Help built into the exact lesson step; calculation check for maths answers |
+| Oak's Aila (UK) | Retrieval from its own lessons; separate moderation model | Teachers only | Same grounding and moderation, for learners, in SA languages |
+| Duolingo (US) | Daily habit | Streak anxiety; engagement over learning | Calm calendar, weekly goal, nothing lost |
+| Atom Learning (UK) | Weekly plan resumes after a missed week | Tasks rather than a path through the term | Grade path by CAPS term with catch-up stops |
+| Maski, FoondaMate (SA) | WhatsApp tutors with wide reach | Not tied to a curriculum path or mastery; parents can't see | In-app, curriculum-grounded, parent-visible under 14 |
+
+---
+
+## 3. Sub-sprints and PRs
+
+| Sub-sprint | Team | Theme |
+|---|---|---|
+| **5A** | A | Learn home per world on web and app; continue learning; catch-up; weak topics → exact lesson step |
+| **5B** | A | Consistency calendar and weekly goal |
+| **5C** | B | Lum AI service: retrieval index, hint ladder, maths checking, moderation, test lock |
+| **5D** | B | Providers, fallback, limits, cost tracking and budgets in HQ |
+
+---
+
+## 4. Team A specification
+
+### 4.1 Learn home (5A)
+
+| World | Layout |
+|---|---|
+| Sunny Clay | Three big picture cards for today; Lumi says what's next; one tap to start |
+| Sunrise Trail | The term trail with today's stops, "Continue", and catch-up stops marked "Getting ready for …" |
+| The Studio | Today's list, this week's plan by subject, weak topics panel, quick search of my topics |
+
+- **Today's lessons:** next plan items per subject, capped by a daily target the parent can set (default 2 for Little, 3 for Rising, 4 for Studio).
+- **Continue learning:** the last unfinished lesson or test check (from Sprint 4 attempts).
+- **Weak topics:** topics at Practising with recent misses, or below 70% on a check; each links to the exact lesson step for the missed skill (`/lessons/{content}?step={n}`), not the topic page.
+- **Offline:** the app caches today's lessons (Sprint 4 cache).
+- **Endpoint:** `GET /api/v1/learners/{uuid}/home` returns all blocks in one call, small enough for low data (< 15 KB).
+
+### 4.2 Consistency calendar (5B)
+
+- Month view of learning days (a day counts when at least one lesson step, practice set or check is completed).
+- **Weekly goal:** 1–7 days, set by the learner (Rising, Studio) or parent (Little). Default 3.
+- Weekly summary card: "3 learning days this week — you mastered Fractions."
+- Nothing is lost for a missed day; no counter of consecutive days; no reminder after 19:00 (Sprint 6 quiet hours).
+- Table `learning_days` (learner, date, minutes, items) filled from attempts.
+
+---
+
+## 5. Team B specification
+
+### 5.1 Retrieval index (5C)
+
+- `content_chunks` (pgvector): published content versions split into chunks (step, worked solution, explanation) with `topic_id`, `grade_id`, `subject_id`, `language`, `embedding vector(1536 or provider size)`.
+- Re-indexed on publish and roll-back; old versions removed.
+- Query scope: the learner's grade and subjects plus catch-up topics, same as `CurriculumAccess`.
+
+### 5.2 Hint ladder and context (5C)
+
+- Every Lum AI request carries context: current screen (lesson step, practice item or free question), learner's last answer, attempt count, world.
+- **Ladder** for an item: 1 nudge (question back) → 2 hint (the key idea) → 3 worked step (one step shown) → 4 full explanation, only after at least one attempt and the three earlier rungs, or after the item is finished.
+- Free questions ("What is photosynthesis?") answer from retrieved chunks with the source topic linked ("From your lesson: Plants and food"). Outside the curriculum: a kind refusal and a suggestion.
+- **Maths check:** when the answer involves a calculation, Lum AI's numeric claims are checked by a deterministic evaluator (expression parser) before sending; a mismatch triggers a regenerate or a safe fallback ("Let's work it out together").
+- **Tone by world:** Sunny Clay (short, warm, read aloud), Sunrise Trail (friendly coach), The Studio (concise tutor). English in Sprint 5; isiZulu in Sprint 6.
+
+### 5.3 Safety (5C)
+
+- **Test lock:** while `assessment_attempts.status = in_progress`, Lum AI returns "I'll help as soon as your test is done" (server-enforced).
+- **Input and output moderation** by a separate model call (provider moderation endpoint or a small classifier prompt): self-harm, abuse, sexual content, personal data, bullying. Blocked messages get a caring response; self-harm signals show local helplines (SA) and alert the parent (Sprint 6 notifications; email until then).
+- **Personal data:** names, numbers and addresses stripped from prompts; no learner identifiers sent to the provider; zero-retention options enabled where the provider offers them.
+- **Logging:** `ai_conversations` and `ai_messages` (learner, role, text, context ref, flags, tokens, cost, provider, model). Kept 12 months, included in the POPIA export.
+
+### 5.4 Draft tone and safety rules (for Lumora approval)
+
+1. Lum AI helps you learn; it does not do your work.
+2. It always asks what you tried before showing a step.
+3. It only uses Lumora lessons and your current question.
+4. It never pretends to be a person, and never asks for personal details.
+5. It never helps during a test.
+6. It never discusses topics unsafe for children; it points to a trusted adult and helplines when someone may be at risk.
+7. It is kind about mistakes and never compares learners.
+
+### 5.5 Providers, limits and cost (5D)
+
+- **HQ → Integrations → AI:** primary and fallback provider and model per purpose (tutor, moderation, embeddings, studio). Live tester: a short completion and an embedding.
+- **Limits:** `entitled:lum_ai` middleware counts messages per learner per day (Africa/Johannesburg). Standard shows Lum AI as a preview card to the parent; the learner sees "Lum AI is part of Premium — ask a grown-up".
+- **Cost:** tokens × price per model stored per message; HQ report by day, plan, provider and model; monthly budget with alerts at 80% and 100%; at 100% the tutor switches to the cheaper fallback model, never off.
+- **Rate limits:** per learner (10 messages a minute) and per IP.
+
+---
+
+## 6. API summary
+
+| Method and path | Who |
+|---|---|
+| `GET /api/v1/learners/{uuid}/home` | child session, teen |
+| `GET /api/v1/learners/{uuid}/calendar?month=` , `PUT …/weekly-goal` | child session, teen, parent |
+| `POST /api/v1/learners/{uuid}/lum/messages` (context + text) → streamed reply | child session, teen |
+| `GET /api/v1/learners/{uuid}/lum/conversations` | parent (under 14), teen |
+| HQ: AI settings, cost report, flagged messages queue | HQ admin, support |
+
+---
+
+## 7. Acceptance and demo
+
+1. A Rising Builder opens Learn home, continues yesterday's lesson, finishes a catch-up stop, and the trail moves on.
+2. On a fractions item the learner asks Lum AI for help: it asks what they tried, then gives a hint from the lesson; the full answer only after an attempt.
+3. During a topic test Lum AI is unavailable.
+4. A harmful message is blocked, the learner gets a caring reply with helplines, and the parent is alerted.
+5. A Standard learner sees no Lum AI; a Premium learner's 31st message of the day is politely declined.
+6. HQ shows today's AI cost by plan and model; switching provider in HQ takes effect without a deploy.
+
+## 8. Needed from Lumora
+
+| Item | Needed by |
+|---|---|
+| Approval of Lum AI tone and safety rules (§5.4) | Start of sprint |
+| AI provider accounts (primary and fallback) and monthly budget | Start of sprint |
+| Safeguarding contact and helpline list to show | Mid-sprint |
+
+## 9. Risks
+
+| Risk | Mitigation |
+|---|---|
+| Learners don't use Lum AI (Khanmigo finding) | Help lives on the lesson step itself, one tap, read aloud for young learners |
+| Wrong maths from the model | Deterministic calculation check; retrieval from approved worked solutions |
+| Cost overrun | Per-plan limits, budgets, cheaper fallback model |
+| Unsafe content | Two-way moderation, parent alerts, logs, no personal data sent |
