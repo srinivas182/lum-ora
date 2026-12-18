@@ -1,6 +1,6 @@
 # Sprint 5 · Learning path and Lum AI core
 
-Phase 1 (Launch) · Weeks 11–12 · Teams A and B · **Status: approved 18 Dec 2026**
+Phase 1 (Launch) · Weeks 11–12 · Teams A and B · **Status: approved 18 Dec 2026; revised 18 Dec 2026 to add photo questions (S5-5)**
 
 ---
 
@@ -23,6 +23,7 @@ Phase 1 (Launch) · Weeks 11–12 · Teams A and B · **Status: approved 18 Dec 
 | S5-2 | No streaks, counters or penalties. The calendar shows learning days against a weekly goal set by the learner or parent. |
 | S5-3 | Lum AI answers only from approved Lumora content and the item on screen; it never gives a final answer before the learner has tried. |
 | S5-4 | No Lum AI during an active topic test. |
+| S5-5 | **Ask by text, voice or photo.** The learner can photograph or upload a question (homework, textbook page, own working). A vision model reads it; Lum AI coaches on it with the same hint-first rules. Images are moderated and not kept, unless the learner saves the conversation. |
 
 ---
 
@@ -91,6 +92,15 @@ Phase 1 (Launch) · Weeks 11–12 · Teams A and B · **Status: approved 18 Dec 
 - **Maths check:** when the answer involves a calculation, Lum AI's numeric claims are checked by a deterministic evaluator (expression parser) before sending; a mismatch triggers a regenerate or a safe fallback ("Let's work it out together").
 - **Tone by world:** Sunny Clay (short, warm, read aloud), Sunrise Trail (friendly coach), The Studio (concise tutor). English in Sprint 5; isiZulu in Sprint 6.
 
+### 5.2a Photo and voice questions (5C, S5-5)
+
+- **Photo:** camera or upload (web and app); compressed on the device to under 300 KB; read by a vision-capable model chosen in HQ.
+- The extracted question is matched to the learner's topics (retrieval), so help stays in the curriculum; outside it, a kind refusal.
+- Maths in a photo is transcribed, then checked by the deterministic evaluator before any numeric claim.
+- **Image safety:** an image moderation check runs before anything else; images showing faces or personal documents are refused politely; images are deleted after processing unless the learner saves the conversation (then kept 12 months, included in the POPIA export).
+- **Voice:** speech-to-text on the device (app) or in the browser, with Azure or Google as an HQ option; the transcript is shown before sending.
+- Photo questions count as one message each against the daily limit.
+
 ### 5.3 Safety (5C)
 
 - **Test lock:** while `assessment_attempts.status = in_progress`, Lum AI returns "I'll help as soon as your test is done" (server-enforced).
@@ -123,7 +133,7 @@ Phase 1 (Launch) · Weeks 11–12 · Teams A and B · **Status: approved 18 Dec 
 |---|---|
 | `GET /api/v1/learners/{uuid}/home` | child session, teen |
 | `GET /api/v1/learners/{uuid}/calendar?month=` , `PUT …/weekly-goal` | child session, teen, parent |
-| `POST /api/v1/learners/{uuid}/lum/messages` (context + text) → streamed reply | child session, teen |
+| `POST /api/v1/learners/{uuid}/lum/messages` (context + text, optional image upload) → streamed reply | child session, teen |
 | `GET /api/v1/learners/{uuid}/lum/conversations` | parent (under 14), teen |
 | HQ: AI settings, cost report, flagged messages queue | HQ admin, support |
 
@@ -134,6 +144,7 @@ Phase 1 (Launch) · Weeks 11–12 · Teams A and B · **Status: approved 18 Dec 
 1. A Rising Builder opens Learn home, continues yesterday's lesson, finishes a catch-up stop, and the trail moves on.
 2. On a fractions item the learner asks Lum AI for help: it asks what they tried, then gives a hint from the lesson; the full answer only after an attempt.
 3. During a topic test Lum AI is unavailable.
+7. A learner photographs a textbook fractions question; Lum AI reads it, links it to the Fractions topic and coaches with a hint; the image is not kept.
 4. A harmful message is blocked, the learner gets a caring reply with helplines, and the parent is alerted.
 5. A Standard learner sees no Lum AI; a Premium learner's 31st message of the day is politely declined.
 6. HQ shows today's AI cost by plan and model; switching provider in HQ takes effect without a deploy.

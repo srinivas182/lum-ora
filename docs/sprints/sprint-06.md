@@ -1,6 +1,6 @@
 # Sprint 6 · Lum AI experience and parents
 
-Phase 1 (Launch) · Weeks 13–14 · Teams A and B · **Status: approved 18 Dec 2026**
+Phase 1 (Launch) · Weeks 13–14 · Teams A and B · **Status: approved 18 Dec 2026; revised 18 Dec 2026 for fully automatic content (S6-5)**
 
 ---
 
@@ -13,7 +13,7 @@ Phase 1 (Launch) · Weeks 13–14 · Teams A and B · **Status: approved 18 Dec 
 
 **Demo:** a parent sees this week's progress and weak topics; a learner asks Lum AI in isiZulu.
 
-**Needed from Lumora:** WhatsApp Business account and templates approval; isiZulu reviewers.
+**Needed from Lumora:** WhatsApp Business account and templates approval. *(Revised: isiZulu reviewers no longer needed, S6-5.)*
 
 **Milestone:** end of Sprint 6 completes the full learning loop (Delivery Plan): grade path, interactive lessons, mastery, Lum AI, parent dashboard.
 
@@ -25,6 +25,7 @@ Phase 1 (Launch) · Weeks 13–14 · Teams A and B · **Status: approved 18 Dec 
 | S6-2 | Quiet hours 20:00–07:00 by default, changeable by the parent; at most 2 learner notifications a day. |
 | S6-3 | Weekly WhatsApp summary on Sunday evening per child, opt-out in one tap, SMS or email fallback. |
 | S6-4 | WhatsApp receipts held back in 2B ship here once their template is approved. |
+| S6-5 | **isiZulu without human review.** The glossary is generated and cross-checked by two models; explanations are back-translated and compared; reported wording is withdrawn and regenerated automatically. |
 
 ---
 
@@ -71,9 +72,9 @@ Phase 1 (Launch) · Weeks 13–14 · Teams A and B · **Status: approved 18 Dec 
 
 - An **Explain this** button on every question and on every wrong answer: explains the learner's own answer step by step (retrieval from the worked solution plus the learner's response).
 - **Language toggle** English ⇄ isiZulu per explanation and per chat. Subject terms stay in English with the isiZulu explanation beside them (e.g. "numerator — inombolo engenhla"), configurable per subject.
-- **Glossary** (`glossary_terms`: term, language, translation, subject, approved_by): prompts include approved terms; outputs are checked so approved terms are used.
-- **Report wording:** learners and parents can flag an explanation; it goes to the isiZulu review queue in the Studio.
-- UI strings in isiZulu move from the reviewed-safe set to full coverage once Lumora's reviewers approve them (`packages/i18n`).
+- **Glossary** (`glossary_terms`: term, language, translation, subject, source, checks): generated per subject and cross-checked by a second model (S6-5); prompts include glossary terms; outputs are checked so those terms are used.
+- **Report wording:** learners and parents can flag an explanation; it is withdrawn and regenerated, and repeated reports on a term update the glossary automatically.
+- UI strings in isiZulu move to full coverage, generated and back-translation-checked (`packages/i18n`).
 
 ### 4.3 Age rules (6C)
 
@@ -145,7 +146,6 @@ Phase 1 (Launch) · Weeks 13–14 · Teams A and B · **Status: approved 18 Dec 
 | Item | Needed by |
 |---|---|
 | WhatsApp Business account, display name approval, message templates (summary, receipts, alerts) | Start of sprint |
-| isiZulu reviewers and glossary sign-off for launch subjects | Start of sprint |
 | Speech-to-text and voice provider choice (device, Azure or Google) | Start of sprint |
 
 ## 9. Risks
@@ -153,6 +153,6 @@ Phase 1 (Launch) · Weeks 13–14 · Teams A and B · **Status: approved 18 Dec 
 | Risk | Mitigation |
 |---|---|
 | WhatsApp template approval delays | Submit in week 1; SMS and email fallback ready |
-| isiZulu quality | Glossary, human review queue, report button |
+| isiZulu quality without human review | Two-model glossary checks, back-translation, report-and-replace |
 | Notification fatigue | Caps, quiet hours, preferences, digest batching |
 | Privacy of teen chats | Age rules enforced on the server; audited access |
