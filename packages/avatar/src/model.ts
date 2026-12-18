@@ -92,7 +92,12 @@ export interface AvatarChoice {
   headwear: string | null;
   accessory: string | null;
   held: string | null;
+  /** Pose (Rising Builders and The Studio): standing, waving or cheering. Optional for older saved avatars. */
+  pose?: Pose;
 }
+
+export const POSES = ['stand', 'wave', 'cheer'] as const;
+export type Pose = (typeof POSES)[number];
 
 export const DEFAULT_CHOICE: AvatarChoice = {
   skin: 6,
@@ -111,6 +116,7 @@ export const DEFAULT_CHOICE: AvatarChoice = {
   headwear: null,
   accessory: null,
   held: null,
+  pose: 'stand',
 };
 
 const ORDER: Record<AvatarWorld, number> = { little: 0, rising: 1, future: 2 };
@@ -139,6 +145,7 @@ export function problems(choice: AvatarChoice, earned: readonly string[], world:
   const mine = new Set(owned(earned, world).map((i) => i.key));
   if (!Number.isInteger(choice.skin) || choice.skin < 0 || choice.skin >= SKIN_TONES.length) out.push({ slot: 'skin', message: 'Unknown skin tone.' });
   if (!(choice.hairColour in HAIR_COLOURS)) out.push({ slot: 'hairColour', message: 'Unknown hair colour.' });
+  if (choice.pose !== undefined && !POSES.includes(choice.pose)) out.push({ slot: 'pose', message: 'Unknown pose.' });
   for (const key of ['fabricColour', 'topColour', 'bottomColour', 'shoesColour'] as const) {
     if (!(choice[key] in CLOTHING_COLOURS)) out.push({ slot: key, message: 'Unknown colour.' });
   }
@@ -189,5 +196,6 @@ export function randomChoice(earned: readonly string[], world: AvatarWorld, rand
     headwear: maybe('headwear'),
     accessory: maybe('accessory'),
     held: maybe('held'),
+    pose: world === 'little' ? 'stand' : pick(POSES),
   };
 }

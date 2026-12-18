@@ -84,15 +84,14 @@ final class PortalAuthController extends Controller
             'remember' => ['sometimes', 'boolean'],
         ]);
 
-        $parentsOnly = fn (?User $u): bool => $u !== null && $this->accounts->canUseCodeSignIn($u) && $u->hasRole(Role::Parent->value);
+        // Parents, and teens with their own login (the website serves every role).
+        $parentsOnly = fn (?User $u): bool => $u !== null && $this->accounts->canUseCodeSignIn($u) && $u->hasAnyRole([Role::Parent->value, Role::Learner->value]);
 
         if (! empty($data['verification_token'])) {
             $verified = $this->otp->redeem($data['verification_token'], OtpPurpose::SignIn);
             $user = $this->accounts->findByDestination($verified->value);
             if (! $parentsOnly($user)) {
-                throw ValidationException::withMessages(['identifier' => $user?->hasRole(Role::Learner->value)
-                    ? 'Teens sign in on the Lumora app.'
-                    : 'We could not sign you in. Check the number or email and try again.']);
+                throw ValidationException::withMessages(['identifier' => 'We could not sign you in. Check the number or email and try again.']);
             }
             $method = $verified->isEmail() ? 'email_code' : 'phone_code';
         } else {
@@ -105,7 +104,7 @@ final class PortalAuthController extends Controller
         $request->session()->regenerate();
         $this->accounts->recordLogin($user, $method, 'web');
 
-        return response()->json(['redirect' => session()->pull('url.intended', '/parent')]);
+        return response()->json(['redirect' => session()->pull('url.intended', $user->hasRole(Role::Parent->value) ? '/parent' : '/learn')]);
     }
 
     /** Create the parent account from a verified code and sign in (sign-up step 3). */

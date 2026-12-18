@@ -44,13 +44,17 @@ it('signs a parent in on the web with a code or a password', function () {
     $this->assertAuthenticated();
 });
 
-it('sends teens to the app instead of the parent portal', function () {
+it('signs teens in on the website to their own world, not the parent portal', function () {
+    $parent = parentUser();
     $teen = User::factory()->create(['phone' => '+27831112222']);
     $teen->assignRole('learner');
+    LearnerProfile::factory()->create(['guardian_user_id' => $parent->id, 'user_id' => $teen->id, 'date_of_birth' => now()->subYears(15)->toDateString()]);
 
     $code = verifiedToken('0831112222', 'sign_in');
-    $this->postJson('/session', ['verification_token' => $code])->assertJsonValidationErrors('identifier');
-    $this->assertGuest();
+    $this->postJson('/session', ['verification_token' => $code])->assertOk()->assertJsonPath('redirect', '/learn');
+    $this->get('/learn')->assertRedirect('/learn/home');
+    $this->get('/learn/home')->assertOk()->assertInertia(fn ($page) => $page->component('learn/Home')->where('ownLogin', true));
+    $this->get('/parent')->assertForbidden();
 });
 
 it('protects parent pages and other families’ children', function () {

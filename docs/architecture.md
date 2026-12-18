@@ -94,6 +94,12 @@ All third-party providers are configured in **HQ → Integrations**, never in se
 - The server stores one choice per learner (`learner_profiles.avatar`), validates it with the same rules (`AvatarService::problems`), and records earned items in `learner_avatar_items`. `avatar_world` remembers which world the avatar was last shown in, for the "grew up" moment.
 - `AvatarItemSeeder` runs on every deploy. Items are never sold.
 
+## 4f. Learner website and child mode (Sprint 2D)
+
+- `/learn` serves the learner experience on the website for every age world, from the same API as the app.
+- A parent opening a child sets `learn.child` in the session. While it is set, `User::canUseAbility()` answers like the child's own token (`learner:{uuid}` only), so family settings and the parent portal are locked; leaving needs the parent PIN (or a fresh code plus a new PIN).
+- Sanctum's cookie requests carry a `TransientToken`; only real personal access tokens use token abilities.
+
 ## 5. API
 
 Versioned under `/api/v1`, JSON, rate-limited to 120 requests per minute per user or IP.

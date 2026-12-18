@@ -1,4 +1,4 @@
-import { CLOTHING_COLOURS, HAIR_COLOURS, SKIN_TONES, randomChoice, type AvatarChoice, type ClothingColour, type HairColour, type Slot } from '@lumora/avatar';
+import { CLOTHING_COLOURS, HAIR_COLOURS, POSES, SKIN_TONES, randomChoice, type AvatarChoice, type ClothingColour, type HairColour, type Slot } from '@lumora/avatar';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -171,7 +171,22 @@ export default function AvatarBuilderScreen() {
           </>
         ) : (
           <>
-            {tab === 'look' && [swatches('Skin tone', SKIN_TONES.map((h, i) => [String(i), h]), String(choice.skin), (k) => change({ skin: Number(k) })), options('Face', 'face'), options('Eyes', 'eyes')]}
+            {tab === 'look' && [
+              swatches('Skin tone', SKIN_TONES.map((h, i) => [String(i), h]), String(choice.skin), (k) => change({ skin: Number(k) })),
+              options('Face', 'face'),
+              options('Eyes', 'eyes'),
+              <View style={styles.group} key="pose">
+                <Text style={[styles.label, { color: c.text }]}>Pose</Text>
+                <View style={styles.grid}>
+                  {POSES.map((p) => (
+                    <Pressable key={p} accessibilityRole="button" accessibilityState={{ selected: (choice.pose ?? 'stand') === p }} onPress={() => change({ pose: p })} style={tile((choice.pose ?? 'stand') === p)}>
+                      <AvatarFigure choice={{ ...choice, pose: p }} world={world.key} size={64} />
+                      <Text style={[styles.tileText, { color: c.text }]}>{{ stand: 'Standing', wave: 'Waving', cheer: 'Cheering' }[p]}</Text>
+                    </Pressable>
+                  ))}
+                </View>
+              </View>,
+            ]}
             {tab === 'hair' && [
               options('Style', 'hair'),
               swatches('Hair colour', Object.entries(HAIR_COLOURS), choice.hairColour, (k) => change({ hairColour: k as HairColour })),

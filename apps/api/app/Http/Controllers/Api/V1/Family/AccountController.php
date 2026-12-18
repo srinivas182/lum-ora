@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\V1\Family;
 
+use App\Domain\Access\Role;
 use App\Domain\Identity\OtpPurpose;
 use App\Domain\Identity\OtpService;
 use App\Domain\Identity\ParentPinService;
+use App\Http\Controllers\Api\V1\Auth\OtpController;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
@@ -38,6 +40,23 @@ final class AccountController extends Controller
         $this->pins->set($user, $data['pin'], $data['current_pin'] ?? null, $recentlyVerified);
 
         return response()->json(['message' => 'Parent PIN saved.']);
+    }
+
+    /**
+     * Forgotten parent PIN: sends a sign-in code to the account's own phone (or
+     * email). Works from a child's session on the family device too, because the
+     * code only reaches the parent. The new PIN is then saved with setPin()
+     * (app) or when leaving the child's world (website).
+     */
+    public function forgotPin(Request $request, OtpService $otp): JsonResponse
+    {
+        $user = $this->user($request);
+        abort_unless($user->hasRole(Role::Parent->value), 403);
+        $destination = $user->phone ?? $user->email;
+        abort_if($destination === null, 422, 'No phone or email on this account.');
+        $challenge = $otp->issue($destination, OtpPurpose::SignIn, $request->ip());
+
+        return response()->json(OtpController::presentChallenge($challenge, $otp), 201);
     }
 
     public function verifyPin(Request $request): JsonResponse

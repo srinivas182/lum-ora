@@ -13,7 +13,7 @@ import { WorldProvider } from '@/theme/world';
 SplashScreen.preventAutoHideAsync();
 
 const authRoutes = new Set(['welcome', 'sign-in', 'sign-up']);
-const pickerRoutes = new Set(['who', 'grown-ups']);
+const pickerRoutes = new Set(['who', 'grown-ups', 'family']);
 
 /** Sends each kind of session to the right place: welcome, "Who's learning?", or the learner's world. */
 function Guard() {

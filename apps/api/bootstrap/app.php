@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\BlockInChildMode;
 use App\Http\Middleware\EnforceIdleTimeout;
 use App\Http\Middleware\EnsureConsent;
 use App\Http\Middleware\EnsureEntitled;
@@ -32,6 +33,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'consent' => EnsureConsent::class,
             'entitled' => EnsureEntitled::class,
             'idle' => EnforceIdleTimeout::class,
+            'child.block' => BlockInChildMode::class,
             'hq' => EnsureHqStaff::class,
             'role' => RoleMiddleware::class,
         ]);

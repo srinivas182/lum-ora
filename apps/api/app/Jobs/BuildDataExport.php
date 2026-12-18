@@ -5,14 +5,18 @@ declare(strict_types=1);
 namespace App\Jobs;
 
 use App\Domain\Consent\ConsentLedger;
+use App\Domain\Learners\DataExportPdf;
 use App\Models\Consent;
 use App\Models\DataExportRequest;
 use App\Models\LearnerProfile;
+use App\Models\Payment;
+use App\Models\Subscription;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Spatie\Activitylog\Models\Activity;
 use Throwable;
@@ -60,6 +64,24 @@ final class BuildDataExport implements ShouldQueue
                     'recorded_at' => $c->recorded_at->toIso8601String(),
                     'channel' => $c->channel,
                 ])->all(),
+                'avatar_items' => DB::table('learner_avatar_items')
+                    ->join('avatar_items', 'avatar_items.id', '=', 'learner_avatar_items.avatar_item_id')
+                    ->where('learner_profile_id', $learner->id)->orderBy('earned_at')
+                    ->get(['avatar_items.name', 'learner_avatar_items.source', 'learner_avatar_items.earned_at'])
+                    ->map(fn ($r): array => ['name' => $r->name, 'source' => $r->source, 'earned_at' => (string) $r->earned_at])->all(),
+                'subscriptions' => Subscription::query()->with(['plan', 'payments'])->where('learner_profile_id', $learner->id)->orderBy('id')->get()
+                    ->map(fn (Subscription $s): array => [
+                        'plan' => $s->plan->name,
+                        'source' => $s->source->value,
+                        'status' => $s->status->value,
+                        'period_end' => $s->current_period_end?->toIso8601String(),
+                        'payments' => $s->payments->map(fn (Payment $p): array => [
+                            'receipt_number' => $p->receipt_number,
+                            'paid_at' => $p->paid_at?->toIso8601String(),
+                            'amount' => 'R'.number_format($p->amount_cents / 100, 2),
+                            'refunded' => 'R'.number_format($p->refunded_cents / 100, 2),
+                        ])->all(),
+                    ])->all(),
                 'activity' => Activity::query()
                     ->where('subject_type', $learner->getMorphClass())
                     ->where('subject_id', $learner->id)
@@ -71,6 +93,8 @@ final class BuildDataExport implements ShouldQueue
 
             $path = "exports/{$export->id}.json";
             Storage::disk('local')->put($path, (string) json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+            // A readable copy for parents (same name, .pdf).
+            Storage::disk('local')->put("exports/{$export->id}.pdf", app(DataExportPdf::class)->render($data));
 
             $export->forceFill(['status' => 'ready', 'file_path' => $path, 'ready_at' => now(), 'expires_at' => now()->addDays(DataExportRequest::KEEP_DAYS)])->save();
         } catch (Throwable $e) {

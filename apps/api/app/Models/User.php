@@ -2,8 +2,8 @@
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Database\Factories\UserFactory;
+// use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -12,6 +12,8 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
 use Laravel\Sanctum\HasApiTokens;
+use Laravel\Sanctum\PersonalAccessToken;
+use Laravel\Sanctum\TransientToken;
 use Spatie\Permission\Traits\HasRoles;
 
 /**
@@ -35,8 +37,13 @@ use Spatie\Permission\Traits\HasRoles;
 #[Hidden(['password', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes', 'parent_pin'])]
 class User extends Authenticatable
 {
+    /** @use HasApiTokens<PersonalAccessToken|TransientToken> */
+    use HasApiTokens;
+
     /** @use HasFactory<UserFactory> */
-    use HasApiTokens, HasFactory, HasRoles, Notifiable;
+    use HasFactory;
+
+    use HasRoles, Notifiable;
 
     /**
      * Get the attributes that should be cast.
@@ -67,9 +74,33 @@ class User extends Authenticatable
      * Token abilities apply to app tokens. A portal session (web guard, no
      * token) has the full scope of the account's roles.
      */
+    /**
+     * Token abilities for the app; a website session has full scope, except
+     * while a child is learning on a parent's browser ("child mode", set by
+     * LearnController): then it acts like that child's own session token.
+     */
     public function canUseAbility(string $ability): bool
     {
-        return $this->accessToken === null || $this->tokenCan($ability);
+        // App tokens carry their own abilities; Sanctum gives website (cookie)
+        // requests a TransientToken, which is the session and follows child mode.
+        if ($this->accessToken instanceof PersonalAccessToken) {
+            return $this->accessToken->can($ability);
+        }
+        $child = self::webChildMode();
+
+        return $child === null || $ability === 'learner:'.$child;
+    }
+
+    /** The learner uuid of the child currently learning on this browser, if any. */
+    public static function webChildMode(): ?string
+    {
+        $request = request();
+        if (! $request->hasSession()) {
+            return null;
+        }
+        $child = $request->session()->get('learn.child');
+
+        return is_string($child) ? $child : null;
     }
 
     /** @return HasMany<LearnerProfile, $this> */

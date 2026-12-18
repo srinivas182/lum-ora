@@ -28,7 +28,12 @@ final class LearnerController extends Controller
         $user = $this->user($request);
         abort_unless($user->canUseAbility('guardian'), 403);
 
-        return LearnerResource::collection($user->learners()->with('grade')->orderBy('date_of_birth')->get());
+        // ?closed=1: profiles closed in the last 30 days, which the parent can still restore.
+        $query = $request->boolean('closed')
+            ? $user->learners()->onlyTrashed()->where('deleted_at', '>', now()->subDays(LearnerProfile::RESTORE_DAYS))
+            : $user->learners();
+
+        return LearnerResource::collection($query->with('grade')->orderBy('date_of_birth')->get());
     }
 
     public function store(Request $request, ParentInvitationService $invitations): JsonResponse

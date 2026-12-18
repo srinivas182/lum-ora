@@ -44,7 +44,10 @@ export default function Home({ account, closed }: { account: Account; closed: Le
             <section aria-labelledby="children-heading" className="space-y-4">
                 <div className="flex items-end justify-between">
                     <h2 id="children-heading" className="font-display text-2xl font-extrabold">Your children</h2>
-                    <Button variant="dark" onClick={() => window.location.assign('/sign-up')}><Plus /> Add a child</Button>
+                    <div className="flex gap-2">
+                        {account.learners.length > 0 && <Button onClick={() => window.location.assign('/learn')}>Open Lumora</Button>}
+                        <Button variant="dark" onClick={() => window.location.assign('/sign-up')}><Plus /> Add a child</Button>
+                    </div>
                 </div>
 
                 {account.learners.length === 0 ? (

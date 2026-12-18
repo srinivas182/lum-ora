@@ -47,6 +47,17 @@ describe('drawing', () => {
     expect(future).toContain(SKIN_TONES[7]);
   });
 
+  it('draws every pose in every world, holding items in the raised hand', () => {
+    for (const world of WORLDS) {
+      for (const pose of ['stand', 'wave', 'cheer'] as const) {
+        const svg = toSvg({ ...DEFAULT_CHOICE, pose, held: 'trophy' }, world);
+        expect(svg).not.toMatch(/NaN|undefined/);
+      }
+      expect(toSvg({ ...DEFAULT_CHOICE, pose: 'cheer' }, world)).not.toBe(toSvg(DEFAULT_CHOICE, world));
+    }
+    expect(problems({ ...DEFAULT_CHOICE, pose: 'dab' as never }, [], 'rising')[0]?.slot).toBe('pose');
+  });
+
   it('uses the chosen colours', () => {
     expect(toSvg({ ...DEFAULT_CHOICE, topColour: 'purple' }, 'rising')).toContain(CLOTHING_COLOURS.purple);
   });
@@ -97,5 +108,6 @@ describe('server copy', () => {
     expect(data.skinTones).toBe(SKIN_TONES.length);
     expect(data.hairColours).toEqual(Object.keys(HAIR_COLOURS));
     expect(data.clothingColours).toEqual(Object.keys(CLOTHING_COLOURS));
+    expect(data.poses).toEqual(['stand', 'wave', 'cheer']);
   });
 });

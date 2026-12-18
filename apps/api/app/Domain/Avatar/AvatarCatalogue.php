@@ -36,12 +36,13 @@ final class AvatarCatalogue
         'headwear' => null,
         'accessory' => null,
         'held' => null,
+        'pose' => 'stand',
     ];
 
-    /** @var array{version: int, skinTones: int, hairColours: list<string>, clothingColours: list<string>, items: list<array{key: string, slot: string, name: string, unlock: string, world?: string, milestone?: string, hint?: string}>}|null */
+    /** @var array{version: int, skinTones: int, hairColours: list<string>, clothingColours: list<string>, poses: list<string>, items: list<array{key: string, slot: string, name: string, unlock: string, world?: string, milestone?: string, hint?: string}>}|null */
     private static ?array $data = null;
 
-    /** @return array{version: int, skinTones: int, hairColours: list<string>, clothingColours: list<string>, items: list<array{key: string, slot: string, name: string, unlock: string, world?: string, milestone?: string, hint?: string}>} */
+    /** @return array{version: int, skinTones: int, hairColours: list<string>, clothingColours: list<string>, poses: list<string>, items: list<array{key: string, slot: string, name: string, unlock: string, world?: string, milestone?: string, hint?: string}>} */
     public static function data(): array
     {
         if (self::$data === null) {
@@ -50,7 +51,7 @@ final class AvatarCatalogue
             if (! is_array($decoded) || ! isset($decoded['items'])) {
                 throw new RuntimeException('Avatar catalogue missing or unreadable.');
             }
-            /** @var array{version: int, skinTones: int, hairColours: list<string>, clothingColours: list<string>, items: list<array{key: string, slot: string, name: string, unlock: string, world?: string, milestone?: string, hint?: string}>} $decoded */
+            /** @var array{version: int, skinTones: int, hairColours: list<string>, clothingColours: list<string>, poses: list<string>, items: list<array{key: string, slot: string, name: string, unlock: string, world?: string, milestone?: string, hint?: string}>} $decoded */
             self::$data = $decoded;
         }
 
