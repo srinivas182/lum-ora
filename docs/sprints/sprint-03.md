@@ -1,6 +1,6 @@
 # Sprint 3 · Onboarding and curriculum
 
-Phase 1 (Launch) · Weeks 7–8 · Teams A and B · **Status: approved 18 Dec 2026; revised 18 Dec 2026 for the AI coaching model and fully automatic content (S3-8 to S3-10)** (roadmap in the [Sprints 3–7 review](https://claude.ai/artifact/UsTNpo7zoyPYVwhfm1RiQq))
+Phase 1 (Launch) · Weeks 7–8 · Teams A and B · **Status: approved 18 Dec 2026; revised 18 Dec 2026 for the AI coaching model and fully automatic content (S3-8 to S3-10); in build: 3A delivered 19 Dec 2026** (roadmap in the [Sprints 3–7 review](https://claude.ai/artifact/UsTNpo7zoyPYVwhfm1RiQq))
 
 ---
 
@@ -56,6 +56,16 @@ Phase 1 (Launch) · Weeks 7–8 · Teams A and B · **Status: approved 18 Dec 20
 Every learner-facing screen ships in both codebases (Inertia web, Expo app) in the same sub-sprint, same design. HQ is web only.
 
 ---
+
+## 3a. What 3A delivered (19 Dec 2026)
+
+- **Shared AI gateway** (`app/Domain/Ai`): Anthropic, OpenAI and Gemini behind one interface, configured only in HQ → Integrations → AI. It uses the primary provider and falls back to the next enabled one. PDFs and images are sent natively to each provider. No sampling parameters are sent (current Gemini models refuse them). Every call is logged in `ai_usage` with purpose, model, tokens and cost; no learner identifiers go to a provider. Default models (editable in HQ): `claude-sonnet-5-5`, `gemini-3.8-flash`, `gpt-6.1-terra`. Each provider is now a live connection test in HQ.
+- **Curriculum Map tables**: `curriculum_versions` (draft, active, retired or failed; source DBE PDF, CSV or manual), topics per version with weeks and weight, `outcomes`, `topic_prerequisites` (across grades, essential or helpful), `learner_subjects`. Subjects gain `caps_code`, `sort`, `colour`, `icon`; each grade–subject link has a `selection` rule.
+- **Choice rules seeded**: fixed subjects; one Home Language; from Grade 1 one First Additional Language in a different language (Grade R takes none); Grades 10–12 choose Mathematics, Mathematical Literacy or Technical Mathematics plus three electives (seven subjects with Life Orientation and the two languages).
+- **Curriculum builder** (S3-8): an uploaded DBE CAPS document or Annual Teaching Plan is read by the AI on the queue into a new version. Automatic checks: every term has topics, no duplicate titles, terms within the grade, total weeks within 60–120% of the school year, a warning for topics without outcomes. A version that passes goes live at once and retires the previous one; a failed one is kept with its reasons. CSV import (with a "check only" dry run) uses the same checks.
+- **HQ → Curriculum** (admins and content editors): grade picker, subjects ordered by how they are chosen with live topic counts, versions with checks and "Make live", topics by term with outcomes, inline editing, and prerequisite search with a loop check. Everything is audited. *Deviation:* the spec's separate curriculum role is covered by the existing `content_editor` role.
+- **Learner API**: `GET/PUT /learners/{uuid}/subjects` (Grades 10–12 are locked after the first choice; only a parent can change them, recorded with `approved_by_user_id`), `GET /learners/{uuid}/subjects/{code}/topics` (live topics of the learner's own grade only), `GET /learners/{uuid}/topics/{uuid}` (own grade or a catch-up item in the plan, from 3D). Shared types in `@lumora/api-client`. The subject-choice screens on web and app ship with onboarding in 3C.
+- **Still needed:** the DBE documents are read once an AI provider account is set up in HQ; until then CSV import works.
 
 ## 4. Team B specification
 

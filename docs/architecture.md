@@ -100,6 +100,12 @@ All third-party providers are configured in **HQ → Integrations**, never in se
 - A parent opening a child sets `learn.child` in the session. While it is set, `User::canUseAbility()` answers like the child's own token (`learner:{uuid}` only), so family settings and the parent portal are locked; leaving needs the parent PIN (or a fresh code plus a new PIN).
 - Sanctum's cookie requests carry a `TransientToken`; only real personal access tokens use token abilities.
 
+## 4g. AI gateway and Curriculum Map (Sprint 3A)
+
+- All AI calls go through `App\Domain\Ai\AiGateway` → the primary enabled provider in HQ → Integrations → AI, then the others in turn. Providers implement `AiProvider` and are also HQ connection testers. Costs per model are in `config('lumora.ai_prices')` and each call is written to `ai_usage`.
+- The Curriculum Map is versioned per grade and subject. Only one version is `active`; `Topic::active()` scopes to it. Learner records point at topic ids, so retiring a version keeps history intact.
+- `LearnerSubjects` applies the grade's choice rules; `CurriculumAccess` decides whether a learner may open a topic (own grade and subjects, or a catch-up plan item).
+
 ## 5. API
 
 Versioned under `/api/v1`, JSON, rate-limited to 120 requests per minute per user or IP.

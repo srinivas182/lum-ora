@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Domain\Access\Role;
+use App\Domain\Ai\AiGateway;
 use App\Domain\Avatar\AvatarService;
 use App\Domain\Billing\Gateways\PayFastGateway;
 use App\Domain\Billing\Gateways\PaystackGateway;
@@ -64,6 +65,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('hq.payments', fn (User $user): bool => $user->hasAnyRole([Role::HqAdmin->value, Role::Support->value]));
         Gate::define('hq.refunds', fn (User $user): bool => $user->hasRole(Role::HqAdmin->value));
         Gate::define('hq.families', fn (User $user): bool => $user->hasAnyRole([Role::HqAdmin->value, Role::Support->value]));
+        Gate::define('hq.curriculum', fn (User $user): bool => $user->hasAnyRole([Role::HqAdmin->value, Role::ContentEditor->value]));
         Gate::define('hq.audit', fn (User $user): bool => $user->hasAnyRole([Role::HqAdmin->value, Role::Support->value]));
 
         // Live connection tests for the messaging providers used from Sprint 1.
@@ -75,6 +77,9 @@ class AppServiceProvider extends ServiceProvider
         // Sprint 2: payments, speech and storage.
         $integrations->registerTester('payfast', PayFastGateway::class);
         $integrations->registerTester('paystack', PaystackGateway::class);
+        foreach (AiGateway::PROVIDERS as $provider => $class) {
+            $integrations->registerTester($provider, $class);
+        }
         foreach (['yoco', 'ozow', 'peach'] as $backup) {
             $integrations->registerTester($backup, BackupGatewayTester::class);
         }

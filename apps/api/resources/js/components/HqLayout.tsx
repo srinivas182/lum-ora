@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Alert, Logo } from './ui';
 
 interface Shared {
-    auth: { name: string; roles: string[]; can: Record<'integrations' | 'staff' | 'settings' | 'families' | 'audit' | 'plans' | 'grants' | 'payments' | 'refunds', boolean> } | null;
+    auth: { name: string; roles: string[]; can: Record<'integrations' | 'staff' | 'settings' | 'families' | 'audit' | 'plans' | 'grants' | 'payments' | 'refunds' | 'curriculum', boolean> } | null;
     flash: { status?: string | null; error?: string | null };
     errors: Record<string, string>;
     [key: string]: unknown;
@@ -26,6 +26,7 @@ export default function HqLayout({ title, children, actions }: { title: string; 
             { href: '/hq', label: 'Dashboard', show: true },
             { href: '/hq/families', label: 'Families', show: !!auth?.can.families },
             { href: '/hq/staff', label: 'Staff', show: !!auth?.can.staff },
+            { href: '/hq/curriculum', label: 'Curriculum', show: !!auth?.can.curriculum },
             { href: '/hq/plans', label: 'Plans', show: !!auth?.can.plans },
             { href: '/hq/payments', label: 'Payments', show: !!auth?.can.payments },
             { href: '/hq/integrations', label: 'Integrations', show: !!auth?.can.integrations },
