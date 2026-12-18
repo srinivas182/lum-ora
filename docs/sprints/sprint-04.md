@@ -1,0 +1,157 @@
+# Sprint 4 · Interactive lessons
+
+Phase 1 (Launch) · Weeks 9–10 · Teams A and B · **Status: approved 18 Dec 2026**
+
+---
+
+## 1. Requirement (locked Delivery Plan)
+
+| Team | Scope |
+|---|---|
+| A · Learner experience | Lesson player: lesson, worked example, practice, feedback · Educational interaction types: drag and drop, match, build, number line, fraction bars, picture choice · Read-aloud and animations inside lessons |
+| B · Platform | Question bank with tagging (grade, topic, skill, difficulty, language) · Assessment engine: topic tests, scoring, explanations, skill-level feedback · Topic mastery model: Not started, Practising, Confident, Mastered |
+
+**Demo:** a learner completes a full interactive lesson and topic test; mastery updates correctly.
+
+**Needed from Lumora:** review of the first 20 generated lessons.
+
+### Decisions (approved 18 Dec 2026)
+
+| # | Decision |
+|---|---|
+| S4-1 | Four mastery levels per topic: not started, practising, confident, mastered. No points, XP, levels or leaderboards. |
+| S4-2 | Mastery can fall back gently after weeks without practice, shown as "Time for a quick review", never as a loss. |
+| S4-3 | Plan limits switch on: Standard 5 lessons a week and short topic checks; Premium and Platinum unlimited lessons and full topic tests (Sprint 2 entitlements). |
+| S4-4 | Read-aloud uses the device voice first; Azure or Google voices are an HQ switch per language. Automatic for Little Builders. |
+
+---
+
+## 2. Market-leader review (USA, UK, South Africa)
+
+| Leader | Does well | Falls short for SA families | Lumora adds |
+|---|---|---|---|
+| DreamBox Math (US) | Virtual manipulatives; adapts within a lesson to how the child solves | Maths only; web and iPad first; no SA content or languages | Six interaction types across subjects, on low-end Android, in SA languages |
+| Khan Academy (US) | Clear mastery levels that move up and down | Mastery points and course percentages feel like scores | Four calm levels; mastery unlocks badges and avatar items, not points |
+| Seneca (UK) | Varied content and question types; auto-marking; adaptive review | XP, leaderboards; UK exam boards | No competition; CAPS-tagged bank; explanations for every answer |
+| Siyavula (SA) | Unlimited CAPS practice | Practice-first, little teaching; two subjects | Teach → example → practice flow in every subject |
+| Paper Video (SA) | CAPS video lessons | Passive video; heavy data | Interactive, small, works offline |
+
+---
+
+## 3. Sub-sprints and PRs
+
+| Sub-sprint | Team | Theme |
+|---|---|---|
+| **4A** | A | Lesson player on web and app: step flow, three world layouts, progress save, offline cache |
+| **4B** | A | Interaction types as shared components (definitions in `packages/core`, renderers per codebase) |
+| **4C** | B | Question bank tagging, test blueprints, assessment engine, marking and feedback |
+| **4D** | B + A | Mastery model, badges and avatar milestones, read-aloud, animations, plan limits |
+
+---
+
+## 4. Team A specification
+
+### 4.1 Lesson player (4A)
+
+- **Flow:** hook → teach → worked example → guided practice (with hints) → independent practice → summary. Steps come from the published lesson body (Sprint 3 schema).
+- **Layouts:**
+  - *Sunny Clay (1–7):* one idea per screen, big picture, Lumi reads every step, tap-only answers, 2–4 minute lessons.
+  - *Sunrise Trail (8–13):* step cards with a progress trail, read-aloud button, 6–10 minute lessons.
+  - *The Studio (14–18):* compact study view, collapsible worked example, keyboard shortcuts on web, 10–15 minute lessons.
+- **Progress:** every step saves (`lesson_attempts`: learner, content_version, step, state JSON, started_at, completed_at). Resume where stopped on any device.
+- **Offline:** the app caches the next two plan lessons with their media (Wi-Fi only in low-data mode); answers queue and sync when online. The website works on slow connections with lazy-loaded media.
+- **Feedback:** immediate, specific to the misconception tagged on the answer; never a buzzer or red screen for Little Builders.
+
+### 4.2 Interaction types (4B)
+
+| Type | Use | Data captured |
+|---|---|---|
+| Drag and drop | Sort, order, label | Final positions and moves |
+| Match | Pairs (word–picture, equation–answer) | Pairs made, order |
+| Build | Make a number, word or shape from parts | Parts used |
+| Number line | Place values, jumps | Position and tolerance |
+| Fraction bars | Shade, compare, add fractions | Shaded parts |
+| Picture choice | Single or multiple choice with images (also text) | Choice(s) |
+
+- **Shared definition:** each type's schema, validation and marking (`mark(item, response) → { correct, partial, misconception? }`) live in `packages/core` with unit tests, so web and app mark identically. Server re-marks every submitted answer.
+- **Renderers:** React DOM (web) and React Native (app) with the same props. Touch, mouse and keyboard; screen-reader labels; 48 px targets (64 px for Little Builders); each renderer under 50 KB.
+- **Authoring:** the Studio (Sprint 3) gains editors for each type with a live preview.
+
+### 4.3 Read-aloud and animations (4D)
+
+- Read-aloud text per step and item; highlight the sentence being read; speed control for Rising and Studio.
+- Voice source per language in HQ: device, Azure or Google (live testers exist from 2B). Server voices are generated once per content version and cached as small audio files.
+- Animations: short (< 600 ms), purposeful (show a jump on the number line, a fraction filling). Off in low-data mode and when the device asks for reduced motion.
+
+---
+
+## 5. Team B specification
+
+### 5.1 Question bank (4C)
+
+- `content_items` of type `practice_item` gain tags: `skills` (list), `difficulty` (1–5), `bloom` (recall, apply, reason), `misconceptions`, `estimated_seconds`, `calculator` (bool).
+- HQ bank view: filter by grade, subject, topic, skill, difficulty, language, type, status; coverage report per topic (how many published items per difficulty).
+- Duplicate check on generation (similar stems flagged).
+
+### 5.2 Assessment engine (4C)
+
+- **Test blueprints** (`test_blueprints`): per topic, number of items per skill and difficulty band, time guide, calculator rule.
+- **Topic check** (Standard): 5 items. **Topic test** (Premium, Platinum): 10–15 items from the blueprint.
+- **Delivery:** items drawn fresh per attempt, no repeats within 3 attempts; answers marked on the server; no hints and no Lum AI during a test (flag `test_in_progress` on the session, enforced again in Sprint 5).
+- **Results:** score per skill, explanation for every item, "what to do next" linking to the exact lesson step for missed skills.
+- **Tables:** `assessment_attempts` (learner, topic, blueprint, kind, started_at, finished_at, score), `assessment_responses` (attempt, content_version, response JSON, correct, partial, ms).
+- **Entitlements:** `entitled:tests.full` on topic tests; Standard gets topic checks only, with an upgrade card shown to the parent, never to the child.
+
+### 5.3 Mastery model (4D)
+
+| Level | Rule (per topic) |
+|---|---|
+| Not started | No evidence |
+| Practising | Any lesson or practice evidence |
+| Confident | ≥ 80% on the last 10 practice items across at least 2 days, or ≥ 70% on a topic check |
+| Mastered | ≥ 85% on a topic test, or Confident plus a later spaced check ≥ 80% at least 7 days apart |
+
+- **Gentle decay:** a Mastered topic not practised for 8 weeks shows "Time for a quick review" and drops to Confident only if the review is below 70%.
+- **Storage:** `topic_mastery` (learner, topic, level, evidence JSON, updated_at) and `mastery_events` (history, for parents and the Strength Map in Sprint 7).
+- **Rewards:** badges for first topic mastered, five topics, a whole term; avatar milestones call `AvatarService::awardMilestone('topic_mastered')` (Sprint 2C).
+- **Plan:** mastered topics are ticked in the plan; catch-up items close when their topic reaches Confident.
+- **Weekly limit** (Standard: 5 lessons a week) counted from Monday 00:00 Africa/Johannesburg, shown kindly to the learner ("You've done 5 lessons this week — great work!").
+
+---
+
+## 6. API summary
+
+| Method and path | Who |
+|---|---|
+| `GET /api/v1/learners/{uuid}/lessons/{content}` (published version, scoped by curriculum access) | child session, teen, parent |
+| `POST …/lessons/{content}/attempts`, `PATCH …/attempts/{id}` (step state), `POST …/attempts/{id}/answers` | child session, teen |
+| `POST /api/v1/learners/{uuid}/topics/{topic}/assessments` (`kind`: check or test), `POST …/assessments/{id}/responses`, `POST …/assessments/{id}/finish` | child session, teen |
+| `GET /api/v1/learners/{uuid}/mastery` | parent, child session, teen |
+| HQ: bank, blueprints, coverage | HQ content roles |
+
+---
+
+## 7. Acceptance and demo
+
+1. A Grade 4 learner completes a Fractions lesson on a low-end Android phone using fraction bars, a number line and drag and drop; leaves halfway and finishes on the website.
+2. The learner takes the topic test (Premium); marks and explanations are shown; mastery moves to Mastered; a badge and the "master your first topic" avatar item unlock.
+3. A Standard learner gets topic checks only and the weekly lesson limit; the parent sees an upgrade card, the child does not.
+4. A 6-year-old completes a lesson entirely by listening and tapping.
+5. Every interaction type marks the same answer the same way on web, app and server (shared tests).
+6. Lumora reviews the first 20 generated lessons in the Studio.
+
+## 8. Needed from Lumora
+
+| Item | Needed by |
+|---|---|
+| Review of the first 20 generated lessons | Mid-sprint |
+| Badge names and wording | Mid-sprint |
+| Voice choice per language (device, Azure or Google) and Azure/Google accounts if used | Start of sprint |
+
+## 9. Risks
+
+| Risk | Mitigation |
+|---|---|
+| Interactions differ between web and app | Shared definitions and marking in `packages/core`; server re-marks |
+| Low-end devices struggle | 50 KB budget per renderer, test on a R1,500 Android phone every sprint |
+| Mastery rules feel unfair | Rules editable in HQ settings; parents see evidence; no visible numbers for children |
