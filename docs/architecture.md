@@ -88,6 +88,12 @@ All third-party providers are configured in **HQ → Integrations**, never in se
 - Receipts are PDFs from `ReceiptPdf` on `SimplePdf`. The daily `billing-sweep` job handles missed renewals, reminders, grace expiry, abandoned checkouts and price-change notices.
 - The app receives plans without prices (`ClientKind::isApp`) and cannot start, change or refund a purchase.
 
+## 4e. Avatars (Sprint 2)
+
+- `packages/avatar` is the single definition: catalogue JSON (copied to `apps/api/database/data/avatar-catalogue.json`, kept identical by a package test), palettes, choice rules and drawing as SVG path data per world.
+- The server stores one choice per learner (`learner_profiles.avatar`), validates it with the same rules (`AvatarService::problems`), and records earned items in `learner_avatar_items`. `avatar_world` remembers which world the avatar was last shown in, for the "grew up" moment.
+- `AvatarItemSeeder` runs on every deploy. Items are never sold.
+
 ## 5. API
 
 Versioned under `/api/v1`, JSON, rate-limited to 120 requests per minute per user or IP.
@@ -107,6 +113,7 @@ Versioned under `/api/v1`, JSON, rate-limited to 120 requests per minute per use
 | `GET /api/v1/consent-texts`, `POST waitlist`, `POST/GET parent-invitations` | Public |
 | `GET/POST /api/v1/webhooks/whatsapp` | Delivery status (signature checked) |
 | `POST /api/v1/webhooks/payfast`, `/paystack` | Payment notices (signature, source and server confirmation checked) |
+| `GET/PUT /api/v1/learners/{uuid}/avatar`, `POST …/avatar/seen` | Avatar choice, items with how to earn them, "grew up" news (parent, child session or teen) |
 | `GET /api/v1/plans` | Plans and what each includes (no prices for the app) |
 | `GET /api/v1/learners/{uuid}/billing` | Plan, renewal, payments and receipts (parent only) |
 | `POST /api/v1/learners/{uuid}/billing/checkout`, `/change`, `/cancel`, `/card`, `/payments/{id}/refund` | Website only |

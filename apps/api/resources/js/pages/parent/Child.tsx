@@ -1,5 +1,6 @@
 import { Link, router } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
+import { AvatarBuilder } from '../../components/avatar';
 import { PlanTab } from '../../components/billing';
 import OwnLoginFlow from '../../components/OwnLoginFlow';
 import { ChildBadge, ChildFields, childProblems, ConsentList, type ChildDraft, type ConsentItem } from '../../components/family';
@@ -31,16 +32,17 @@ interface ExportEntry {
     expires_at: string | null;
 }
 
-type Tab = 'privacy' | 'plan' | 'profile' | 'login' | 'close';
+type Tab = 'privacy' | 'avatar' | 'plan' | 'profile' | 'login' | 'close';
 
 const when = (iso: string) => new Date(iso).toLocaleString('en-ZA', { dateStyle: 'medium', timeStyle: 'short' });
 const sourceLabel: Record<string, string> = { sign_up: 'At sign-up', centre: 'Privacy Centre', re_consent: 'Re-confirmed', close: 'Profile closed', support: 'Via support' };
 
-/** One child: Consent & Privacy Centre, plan and payments, profile, own login (13+), close profile. */
+/** One child: Consent & Privacy Centre, avatar, plan and payments, profile, own login (13+), close profile. */
 export default function Child({ learner, grades, languages }: { learner: Learner; grades: Grade[]; languages: Record<string, string> }) {
-    const [tab, setTab] = useState<Tab>(() => (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('tab') === 'plan' ? 'plan' : 'privacy'));
+    const [tab, setTab] = useState<Tab>(() => (typeof window === 'undefined' ? null : (['plan', 'avatar'] as const).find((t) => t === new URLSearchParams(window.location.search).get('tab'))) ?? 'privacy');
     const tabs: { key: Tab; label: string; show: boolean }[] = [
         { key: 'privacy', label: 'Consent & privacy', show: true },
+        { key: 'avatar', label: 'Avatar', show: true },
         { key: 'plan', label: 'Plan', show: true },
         { key: 'profile', label: 'Profile', show: true },
         { key: 'login', label: 'Own login', show: learner.can_have_own_login || learner.has_own_login },
@@ -51,7 +53,7 @@ export default function Child({ learner, grades, languages }: { learner: Learner
         <ParentLayout title={`${learner.first_name} · Privacy & settings`}>
             <Link href="/parent" className="inline-flex items-center gap-2 text-sm font-bold text-lumora-muted hover:text-lumora-charcoal"><ArrowLeft /> My family</Link>
             <div className="flex flex-wrap items-center gap-4">
-                <ChildBadge name={learner.first_name} world={learner.world.key} size={64} />
+                <ChildBadge name={learner.first_name} world={learner.world.key} size={64} avatar={learner.avatar_set ? learner.avatar : null} />
                 <div>
                     <h1 className="font-display text-3xl font-extrabold tracking-tight">{learner.display_name}</h1>
                     <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-lumora-muted">
@@ -71,6 +73,7 @@ export default function Child({ learner, grades, languages }: { learner: Learner
             </div>
 
             {tab === 'privacy' && <Privacy learner={learner} />}
+            {tab === 'avatar' && <AvatarBuilder learnerUuid={learner.uuid} name={learner.first_name} onSaved={() => router.reload({ only: ['learner'] })} />}
             {tab === 'plan' && <PlanTab learner={learner} />}
             {tab === 'profile' && <Profile learner={learner} grades={grades} languages={languages} />}
             {tab === 'login' && <OwnLoginFlow learner={learner} />}

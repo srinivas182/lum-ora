@@ -44,6 +44,8 @@ export default function Me() {
         </View>
       </View>
 
+      <Button variant="dark" label={learner?.avatar_set ? 'Change my avatar' : 'Make my avatar'} onPress={() => router.push('/avatar')} />
+
       <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border, borderRadius: world.radius.lg, flexDirection: 'column', alignItems: 'stretch' }]}>
         <Text style={[styles.section, { color: c.text }]}>{t('me.lowData')}{enabled ? ' · on' : ''}</Text>
         <Text style={[styles.meta, { color: c.textMuted }]}>{t('me.lowDataAuto')}</Text>

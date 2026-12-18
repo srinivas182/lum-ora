@@ -67,6 +67,7 @@ Route::prefix('hq')->name('hq.')->group(function (): void {
         Route::put('/plans/{plan}', [HqPlansController::class, 'update'])->name('plans.update');
         Route::post('/learners/{learner}/grants', [HqPlansController::class, 'grant'])->name('grants.store');
         Route::delete('/grants/{subscription}', [HqPlansController::class, 'revoke'])->name('grants.revoke');
+        Route::post('/learners/{learner}/avatar-items', [HqPlansController::class, 'awardItem'])->name('avatar-items.award');
 
         Route::get('/payments', [HqPaymentsController::class, 'index'])->name('payments');
         Route::post('/payments/{payment}/refund', [HqPaymentsController::class, 'refund'])->name('payments.refund');

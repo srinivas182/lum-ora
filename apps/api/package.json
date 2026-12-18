@@ -25,6 +25,7 @@
         "@fontsource/manrope": "^5.2.0",
         "@inertiajs/react": "^3.11.0",
         "@lumora/api-client": "workspace:*",
+        "@lumora/avatar": "workspace:*",
         "@lumora/core": "workspace:*",
         "@lumora/i18n": "workspace:*",
         "@lumora/tokens": "workspace:*",

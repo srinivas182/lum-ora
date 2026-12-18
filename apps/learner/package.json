@@ -6,6 +6,7 @@
     "@expo-google-fonts/dm-sans": "^0.4.2",
     "@expo-google-fonts/manrope": "^0.4.3",
     "@lumora/api-client": "workspace:*",
+    "@lumora/avatar": "workspace:*",
     "@lumora/core": "workspace:*",
     "@lumora/i18n": "workspace:*",
     "@lumora/tokens": "workspace:*",

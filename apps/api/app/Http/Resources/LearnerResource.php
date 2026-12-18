@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources;
 
+use App\Domain\Avatar\AvatarService;
 use App\Domain\Billing\EntitlementService;
 use App\Models\LearnerProfile;
 use Illuminate\Http\Request;
@@ -29,7 +30,8 @@ final class LearnerResource extends JsonResource
             'world' => $this->world()->toArray(),
             'grade' => $this->whenLoaded('grade', fn () => $this->grade?->only(['code', 'name'])),
             'home_language' => $this->home_language,
-            'avatar' => $this->avatar,
+            'avatar' => app(AvatarService::class)->choice($this->resource),
+            'avatar_set' => $this->avatar !== null,
             'has_own_login' => $this->user_id !== null,
             'can_have_own_login' => $this->age() >= LearnerProfile::OWN_LOGIN_MIN_AGE,
             'entitlements' => app(EntitlementService::class)->for($this->resource),

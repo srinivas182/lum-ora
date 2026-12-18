@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Domain\Access\Role;
+use App\Domain\Avatar\AvatarService;
 use App\Domain\Billing\Gateways\PayFastGateway;
 use App\Domain\Billing\Gateways\PaystackGateway;
 use App\Domain\Integrations\IntegrationManager;
@@ -29,6 +30,7 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->app->singleton(ProviderCatalog::class);
         $this->app->singleton(IntegrationManager::class);
+        $this->app->scoped(AvatarService::class);
         $this->app->singleton(MessageRouter::class);
     }
 

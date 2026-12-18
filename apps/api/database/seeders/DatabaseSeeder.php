@@ -13,7 +13,7 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        $this->call([RolesSeeder::class, CurriculumSeeder::class, ConsentTextSeeder::class, PlanSeeder::class]);
+        $this->call([RolesSeeder::class, CurriculumSeeder::class, ConsentTextSeeder::class, PlanSeeder::class, AvatarItemSeeder::class]);
 
         $email = config('lumora.hq_admin.email');
         $password = config('lumora.hq_admin.password');

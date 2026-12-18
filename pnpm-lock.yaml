@@ -32,6 +32,9 @@ importers:
       '@lumora/api-client':
         specifier: workspace:*
         version: link:../../packages/api-client
+      '@lumora/avatar':
+        specifier: workspace:*
+        version: link:../../packages/avatar
       '@lumora/core':
         specifier: workspace:*
         version: link:../../packages/core
@@ -90,6 +93,9 @@ importers:
       '@lumora/api-client':
         specifier: workspace:*
         version: link:../../packages/api-client
+      '@lumora/avatar':
+        specifier: workspace:*
+        version: link:../../packages/avatar
       '@lumora/core':
         specifier: workspace:*
         version: link:../../packages/core
@@ -173,7 +179,13 @@ importers:
         specifier: ~6.0.3
         version: 6.0.3
 
-  packages/api-client: {}
+  packages/api-client:
+    dependencies:
+      '@lumora/avatar':
+        specifier: workspace:*
+        version: link:../avatar
+
+  packages/avatar: {}
 
   packages/core:
     dependencies:

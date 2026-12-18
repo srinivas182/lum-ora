@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\V1\Family\ConsentController;
 use App\Http\Controllers\Api\V1\Family\DataExportController;
 use App\Http\Controllers\Api\V1\Family\LearnerController;
 use App\Http\Controllers\Api\V1\Family\OwnLoginController;
+use App\Http\Controllers\Api\V1\Learning\AvatarController;
 use App\Http\Controllers\Api\V1\MetaController;
 use App\Http\Controllers\Api\V1\PlanController;
 use App\Http\Controllers\Api\V1\PublicController;
@@ -70,6 +71,11 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         Route::get('learners/{learner}/data-exports', [DataExportController::class, 'index'])->name('learners.exports.index');
         Route::post('learners/{learner}/data-exports', [DataExportController::class, 'store'])->name('learners.exports.store');
         Route::get('learners/{learner}/data-exports/{export}/download', [DataExportController::class, 'download'])->name('learners.exports.download');
+
+        // Avatar (Sprint 2): the parent, the child's own session or a teen's own login.
+        Route::get('learners/{learner}/avatar', [AvatarController::class, 'show'])->name('learners.avatar.show');
+        Route::put('learners/{learner}/avatar', [AvatarController::class, 'update'])->name('learners.avatar.update');
+        Route::post('learners/{learner}/avatar/seen', [AvatarController::class, 'seen'])->name('learners.avatar.seen');
 
         // Billing (Sprint 2): read on web and app; buy, change and refund on the website.
         Route::get('learners/{learner}/billing', [BillingController::class, 'show'])->name('learners.billing.show');
