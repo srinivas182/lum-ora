@@ -1,7 +1,7 @@
 # Lumora staging on the Docker VPS. Deployed by .github/workflows/deploy-staging.yml.
 # The VPS's existing reverse proxy (with TLS) forwards:
 #   STAGING_API_DOMAIN     -> 127.0.0.1:${API_PORT:-8090}
-#   STAGING_LEARNER_DOMAIN -> 127.0.0.1:${LEARNER_PORT:-8091}
+# The website (every role) is served by the API container; the Android/iOS apps are built with EAS.
 name: lumora-staging
 
 x-api: &api
@@ -29,22 +29,12 @@ services:
 
   queue:
     <<: *api
-    command: ["php", "/var/www/html/artisan", "queue:work", "redis", "--sleep=1", "--tries=3", "--max-time=3600"]
+    command: ["php", "/var/www/html/artisan", "queue:work", "redis", "--queue=messages,default", "--sleep=1", "--tries=3", "--max-time=3600"]
     stop_signal: SIGTERM
 
   scheduler:
     <<: *api
     command: ["php", "/var/www/html/artisan", "schedule:work"]
-
-  learner-web:
-    build:
-      context: ../..
-      dockerfile: deploy/docker/learner-web.Dockerfile
-      args:
-        EXPO_PUBLIC_API_URL: ${EXPO_PUBLIC_API_URL:-}
-    image: lumora-learner-web:staging
-    restart: unless-stopped
-    ports: ["127.0.0.1:${LEARNER_PORT:-8091}:8080"]
 
   postgres:
     image: pgvector/pgvector:pg16

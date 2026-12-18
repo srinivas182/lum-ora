@@ -1,0 +1,255 @@
+# Sprint 2 · Avatars and subscriptions
+
+Phase 1 (Launch) · Weeks 5–6 · Teams A and B · **Status: approved 16 Dec 2026 (D1, D2, D4, D5 as recommended; D3 VAT pending: prices VAT-inclusive, tax-invoice layout behind an HQ setting until confirmed)**
+
+---
+
+## 1. Requirement (locked Delivery Plan)
+
+| Team | Scope |
+|---|---|
+| A · Learner experience | Avatar builder v1 (skin tones, South African hairstyles, clothing, accessories) · Avatar evolution across the three worlds, keeping the learner's choices · Avatar on home, profile and portfolio |
+| B · Platform | Individual subscriptions (Standard, Premium, Platinum) with entitlements enforced on server and app · Payment gateway integration (website checkout, recurring billing, receipts, refunds) · Plans and prices editable in HQ |
+
+**Demo:** A learner builds an avatar; a parent subscribes on the website and the app unlocks the right features.
+
+**Needed from Lumora:** avatar item list sign-off; plan feature matrix sign-off; payment gateway account(s) opened.
+
+### Decisions taken since Sprint 1 that shape this sprint (16 Dec 2026)
+
+- **Two codebases, every feature built in both.** The whole website, for every role including learners, is the web codebase (Laravel + Inertia React). Expo builds only the Android and iOS apps. Every screen ships in both in the same sprint, with the same design.
+- **Release order.** The website goes live first and the apps a few days later.
+- **Same features on web and app** for every role except HQ, which stays web only.
+
+### Carried over from Sprint 1
+
+| Item | Why |
+|---|---|
+| **Learner web** in the web codebase | Sprint 1 served the learner website from Expo's web build. Under the two-codebase rule it moves to Inertia: welcome, "Who's learning?", parent PIN gate, home per world, doors, Me, Lumi with read-aloud, low-data mode. |
+| **Parent features in the app** | Sprint 1 linked the app to the web portal for these. They now get native app screens: Consent & Privacy Centre, own login 13+, data download, devices, profile edit, close/restore, forgot PIN. |
+| **Retire Expo web** | Remove the `learner-web` image and staging service, the CI Expo export job and the learner-app CORS setting. The app uses bearer tokens directly, so CORS is not needed. |
+| **R7 remainder** | A readable PDF of the data export, alongside the JSON. |
+| **Live testers due in Sprint 2** | Payments (all five), speech (Azure, Google), storage (S3, S3-compatible). |
+
+---
+
+## 2. Market-leader review (USA, UK, South Africa)
+
+| Leader | Does well | Falls short | Lumora adds |
+|---|---|---|---|
+| Duolingo (US) | Simple Free / Super tiers; clear "what you get" page; family plan | Streak and gem pressure; avatar is a small extra | Plans sold on learning value; no points or gems; avatar central and earned |
+| Prodigy (US) | Avatars children love; parent pays for membership | Avatar items sold through membership; heavy game focus | Avatar items earned through real milestones, never bought (v1.1 rule) |
+| ABCmouse (US) | Avatar and rewards for young children | Rewards tied to tickets and repetition | Items tied to mastery and projects |
+| IXL / Khan Academy (US) | IXL: per-subject pricing; Khan: free core | IXL gets costly per subject; neither prices for South Africa | Per-learner ZAR pricing with a useful free Standard plan |
+| Seneca / CENTURY (UK) | Free core + Premium; clean upgrade flow | Secondary-focused; avatars absent | One plan covers every grade and world, with an evolving avatar |
+| Siyavula / Paper Video (SA) | Local pricing, CAPS content | Card-only or grade-bound bundles; plain checkout; few local payment methods | PayFast/Paystack checkout with card, Instant EFT and more; self-service receipts, refunds and plan changes |
+
+**Takeaways built in:**
+- A free plan that is genuinely useful.
+- One clear comparison table.
+- Local payment methods.
+- Cancel at any time with access to the end of the period.
+- Avatars that are inclusive and earned.
+
+---
+
+## 3. Decisions needed before building
+
+### D1 · Subscriptions inside the iOS and Android apps
+
+Facts from the store rules, as of December 2026:
+- **Apple:** to unlock subscriptions or premium content inside an iOS app, the app must use in-app purchase. Content bought on the website may be used in the app only if it is also sold as an in-app purchase there (Guidelines 3.1.1 and 3.1.3(b)). The 2025 permission for external purchase links applies only to the US storefront.
+- **Google:** in South Africa, non-game apps may offer an alternative billing system alongside or instead of Google Play billing, with a reduced Google fee.
+
+| Option | What it means | Trade-off |
+|---|---|---|
+| **A (recommended)** | Website checkout (PayFast/Paystack) is the main route. The iOS app sells the same plans with Apple in-app purchase. The Android app offers user-choice billing: PayFast or Google Play. One server-side entitlement service accepts all three sources. | Store fees apply only on in-app purchases; most families pay on the web. More work: store receipt validation and server notifications. |
+| B | Website only. The apps show no prices, no upgrade buttons and no mention of paid plans. | Least work, but high risk of iOS rejection: Apple rejects apps that unlock premium content bought elsewhere unless it is also sold in-app. |
+| C | Store billing only in the apps, website checkout for web users. | Simple app code; a parent who pays in the app pays the store's fee on every renewal. |
+
+**Recommendation: A.**
+- **Sprint 2:** website checkout plus the store-ready entitlement model (sources: `web`, `apple`, `google`).
+- **Sprint 3:** Apple in-app purchase and Google user-choice billing screens, with server notifications. That gives Sprint 3 more work, but the website launches first anyway.
+
+### D2 · Which gateways in Sprint 2
+
+**Recommendation:** build recurring billing on **PayFast** (primary) and **Paystack** (second). Both support tokenised recurring card billing and plans.
+
+Yoco, Ozow and Peach get live connection tests now and once-off checkout later. Ozow (Instant EFT) cannot do recurring billing, so an EFT payer gets a monthly "pay now" link instead.
+
+### D3 · VAT
+
+Is Lumora VAT-registered? This decides whether receipts are tax invoices: VAT number, VAT shown at 15%, prices VAT-inclusive.
+
+**Recommendation:** prices shown VAT-inclusive, with receipt layout switched by an HQ setting.
+
+### D4 · Plan feature matrix (proposed, editable in HQ, needs Lumora sign-off)
+
+| Entitlement key | Standard (free) | Premium (R47.99/month) | Platinum (R96.99/month) |
+|---|---|---|---|
+| `lessons.weekly_limit` | 5 lessons a week | Unlimited | Unlimited |
+| `tests.full` | Topic checks only | All tests | All tests |
+| `lum_ai.daily_messages` | 0 (Sprint 5) | 30 | 100 |
+| `skills.count` | 1 Workbench skill | All launch skills | All skills |
+| `portfolio` | View | Full | Full |
+| `career_tools.full` (Phase 2) | — | Basic | Full |
+| `teacher_credit.monthly` (Phase 2) | — | — | 1 credit |
+
+Onboarding, avatar, Strength Map and consent are always free.
+
+### D5 · Plan changes
+
+**Recommendation:**
+- **Upgrade:** immediate, with the remaining days credited (pro-rated).
+- **Downgrade:** at the next renewal.
+- **Cancel:** at the end of the period; access continues until then.
+- **Refunds:**
+  - Within 7 days of the first payment, a full refund by self-service.
+  - Otherwise by HQ (support), recorded and audited.
+- **Failed renewal:** 7 days of grace with WhatsApp/email reminders, then the learner falls back to Standard. Progress and avatar are never lost.
+
+---
+
+## 4. Sub-sprints and PRs
+
+| Sub-sprint | Team | Theme |
+|---|---|---|
+| **2A** | B | Structure: shared `packages/i18n` and `packages/api-client`; retire Expo web; plans, entitlements and subscriptions model; HQ → Plans |
+| **2B** | B | Billing: PayFast and Paystack checkout, recurring billing, webhooks, receipts (PDF), refunds, dunning; live testers for payments, speech and storage |
+| **2C** | A | Avatars: shared `packages/avatar` (parts, colours, world variants); builder and rendering on web and app; items earned, never bought |
+| **2D** | A | Parity: learner web screens in Inertia; parent features in the app; data export PDF; forgot-PIN screens |
+
+---
+
+## 5. Team B specification
+
+### 5.1 Plans and entitlements (2A)
+
+| Table | Columns |
+|---|---|
+| `plans` | `key` (standard/premium/platinum), `name`, `description`, `price_cents` (ZAR, VAT-inclusive), `interval` (month), `is_free`, `active`, `sort`, store product IDs (`apple_product_id`, `google_product_id`) for D1 |
+| `plan_entitlements` | `plan_id`, `key`, `value` (JSON: bool or number). Matrix in D4. |
+| `subscriptions` | `learner_profile_id`, `payer_user_id`, `plan_id`, `source` (web/apple/google/hq_grant), `gateway`, `gateway_reference`, `status` (trialing, active, past_due, cancelled, expired), `current_period_start/end`, `cancel_at_period_end`, `grace_until` |
+| `payments` | `subscription_id`, `amount_cents`, `vat_cents`, `status`, `gateway`, `gateway_payment_id`, `paid_at`, `receipt_number` (sequential, per HQ format), `refunded_cents` |
+| `billing_events` | Raw, verified webhook payloads with signatures checked and an idempotency key. Kept 2 years. |
+
+- **`EntitlementService::for(LearnerProfile)`** returns the effective plan and its limits. It is cached and invalidated on every billing change.
+- **Middleware `entitled:{key}`** enforces it on the server. `/auth/me` and the learner endpoints return entitlements, so the web and app hide or lock features the same way.
+- **HQ → Plans** (admin only):
+  - Edit names, descriptions, prices and the entitlement matrix.
+  - Price changes apply to new subscriptions immediately and to existing ones at their next renewal, after an email/WhatsApp notice at least 30 days ahead (configurable).
+  - Every change is audited.
+- **HQ grant:** support can give a learner Premium for a set period (for pilots and goodwill). It is audited, with a reason required.
+
+### 5.2 Checkout and billing (2B)
+
+- **Flow (website):**
+  1. Parent → child → "Choose a plan", showing the comparison table with the current plan marked.
+  2. Hosted checkout: PayFast or Paystack.
+  3. Return page shows "Processing…" until the webhook confirms.
+  4. Receipt by email and WhatsApp.
+- **App (Sprint 2):** shows the plan, what is included and "Manage on the website". In-app purchase arrives in Sprint 3 if D1 is A.
+- **PayFast:**
+  - Recurring billing with tokenisation.
+  - ITN webhook validated by signature (passphrase), source IP range, amount match and server-side confirmation.
+  - Cancel, pause and update-card through the subscription API.
+- **Paystack:**
+  - A plan per Lumora plan; subscriptions on card authorisation.
+  - Webhook validated by HMAC-SHA512 signature.
+  - Card replacement link.
+- **Receipts:** PDF generated server-side (DomPDF, added with a dependency note), numbered, with the VAT layout per D3. A "Billing" page lists every receipt for download.
+- **Refunds:** through the gateway refund API, partial or full, reason recorded. The entitlement adjusts and the parent is notified.
+- **Dunning:** reminders on days 1, 3 and 6 of grace, then fall back to Standard (scheduled job).
+- **Safety:**
+  - Payments only by a parent.
+  - No purchase screens in child sessions.
+  - Prices never shown inside a child's world (also an Apple Kids Category requirement: purchases only behind a parental gate).
+
+### 5.3 Live testers (2B)
+
+| Provider(s) | Test |
+|---|---|
+| PayFast, Paystack, Yoco, Ozow, Peach | Authenticated read-only call (for example account or plan list) |
+| Azure Speech, Google Speech | List voices, and report whether zu-ZA is available |
+| S3, S3-compatible | Write, read and delete a 1-byte test object in the bucket |
+
+---
+
+## 6. Team A specification
+
+### 6.1 Avatars (2C)
+
+**Shared `packages/avatar`.** One definition used by both codebases, so an avatar looks identical on web and app:
+- Parts as SVG path data per world variant (child, pre-teen, teen proportions).
+- Palettes: 10 skin tones from light to deep, hair colours, clothing colours.
+- Slots: skin, face shape, hair style, hair colour, eyes, top, bottom, shoes, glasses, headwear, accessory, held item.
+- The web renders the paths with SVG; the app renders them with react-native-svg.
+
+**Starter catalogue (for Lumora sign-off):**
+- At least 16 hairstyles: braids, cornrows, Bantu knots, locs, afro, puffs, fade, twists, headwrap/doek, beanie, hijab, plaits, short crop, ponytail, buzz, curly top.
+- Everyday clothing that reflects local life, including school-uniform styles with neutral colours (no real school names).
+- Accessories: glasses, cap, backpack, headphones.
+
+**Earned items:**
+- `avatar_items` records each item's slot, the world it unlocks from, its unlock rule and its art reference. Unlock rules: starter, a milestone (for example topic mastered from Sprint 4, challenge completed from Sprint 10) or HQ grant.
+- `learner_avatar_items` records what each learner has earned.
+- **No item is ever purchasable.** Tests make sure no billing path touches avatar items.
+
+**Evolution:**
+- Choices are stored once, as slot → item and colour.
+- Each world draws its own variant of the same choice. Braids stay braids, and the same skin tone and colours carry over.
+- On the 8th and 14th birthday, Lumi's welcome shows "Your avatar grew up too" with a before and after.
+
+**Builder:**
+
+| World | How it works |
+|---|---|
+| Little Builders | Big picture choices: skin, hair, favourite colour, hat or backpack. Read aloud. Done in under 2 minutes. |
+| Rising Builders | Tabs per slot, poses. |
+| Future Builders | Full style options, plus career items shown locked with "earn this by…". |
+
+Both builders have random, undo and save. Low-data mode skips the animations.
+
+**Where the avatar appears:** home, Me/profile, "Who's learning?" (replacing the initial), parent portal child cards, and a portfolio placeholder.
+
+**Safety:** no free-text names on avatars. Other learners see avatars only in school-approved class views (Sprint 10).
+
+### 6.2 Parity work (2D)
+
+- **Learner web (Inertia):**
+  - Welcome, "Who's learning?" with the parent gate, home per world, doors, Me, Lumi with read-aloud (Web Speech API), and low-data mode (Network Information API / Save-Data).
+  - Desktop layouts from Design D: Rising side rail with path and panels; Studio top navigation, command bar and widget grid.
+  - A child session on the web uses a short-lived signed cookie limited to that one learner. Leaving needs the PIN.
+- **Parent features in the app:** Consent & Privacy Centre with history, own login 13+, data download (opens the PDF/JSON), devices, profile edit, close and restore, forgot PIN via a sign-in code, and Billing (view plan and receipts).
+- **Data export PDF:** a readable summary of the profile, consent history and activity, alongside the JSON.
+
+---
+
+## 7. Acceptance and demo
+
+1. A 6-year-old builds an avatar on the tablet app. The same avatar shows on the parent's website and in the web learner home. On a test birthday it grows into the Rising variant, keeping its choices.
+2. A parent subscribes Thabo to Premium on the website with the PayFast sandbox:
+   - The receipt PDF is emailed.
+   - The app unlocks Premium features within seconds of the webhook.
+   - The parent cancels; Thabo keeps Premium until the period ends.
+   - A refund within 7 days works and is audited.
+3. HQ changes the Premium price. The change applies to new subscriptions, and existing subscribers are scheduled for notice.
+4. Every screen in this sprint exists in both the web and the app codebase, and the sprint check lists them side by side.
+
+## 8. Needed from Lumora
+
+| Item | Needed by |
+|---|---|
+| D1–D5 decisions (store billing, gateways, VAT status, feature matrix, change/refund rules) | Before building |
+| Avatar item list sign-off (starter catalogue above) | Mid-sprint |
+| PayFast and Paystack merchant accounts (sandbox now, live before launch) | Start of sprint |
+| Apple Developer and Google Play accounts (for D1 in Sprint 3) | Sprint 3 |
+
+## 9. Risks
+
+| Risk | Mitigation |
+|---|---|
+| Two codebases drift | Shared tokens, rules, i18n strings, API client and avatar definitions; the sprint check compares screens side by side |
+| iOS review rejects web-paid unlocks | D1 option A; no prices in the app until in-app purchase ships |
+| Webhook spoofing or replay | Signature, source and amount checks; idempotent event store; server-side confirmation |
+| Sprint size (parity work + avatars + billing) | Four PRs; the parity work in 2D can run in parallel with billing |

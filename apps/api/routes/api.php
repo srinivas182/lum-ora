@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\V1\Family\DataExportController;
 use App\Http\Controllers\Api\V1\Family\LearnerController;
 use App\Http\Controllers\Api\V1\Family\OwnLoginController;
 use App\Http\Controllers\Api\V1\MetaController;
+use App\Http\Controllers\Api\V1\PlanController;
 use App\Http\Controllers\Api\V1\PublicController;
 use App\Http\Controllers\Api\V1\WhatsAppWebhookController;
 use Illuminate\Support\Facades\Route;
@@ -20,6 +21,7 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         Route::get('curriculum/grades/{grade:code}/subjects', [CurriculumController::class, 'subjects'])->name('curriculum.subjects');
         Route::get('parent-invitations/{token}', [PublicController::class, 'invitation'])->name('parent-invitations.show');
         Route::get('consent-texts', [PublicController::class, 'consentTexts'])->name('consent-texts');
+        Route::get('plans', [PlanController::class, 'index'])->name('plans');
     });
 
     // Sign-up, sign-in and public forms (Sprint 1A/1B): tighter per-IP limit.

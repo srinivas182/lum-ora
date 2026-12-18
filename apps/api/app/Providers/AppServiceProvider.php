@@ -51,6 +51,8 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('hq.integrations', $admin);
         Gate::define('hq.staff', $admin);
         Gate::define('hq.settings', $admin);
+        Gate::define('hq.plans', $admin);
+        Gate::define('hq.grants', fn (User $user): bool => $user->hasAnyRole([Role::HqAdmin->value, Role::Support->value]));
         Gate::define('hq.families', fn (User $user): bool => $user->hasAnyRole([Role::HqAdmin->value, Role::Support->value]));
         Gate::define('hq.audit', fn (User $user): bool => $user->hasAnyRole([Role::HqAdmin->value, Role::Support->value]));
 

@@ -15,7 +15,7 @@ Baseline documents (locked 15 December 2026): Design D v2.1 *Three Age Worlds*, 
 ```
 apps/
   api/        Laravel 13 API + Inertia React portals (Parent, School Hub, Teacher/Mentor, HQ)
-  learner/    Expo (React Native) learner app: Android, iOS and web
+  learner/    Expo (React Native) mobile app: Android and iOS (the website is apps/api)
 packages/
   tokens/     Design tokens for the three age worlds (shared by web and app)
   core/       Shared domain rules (age worlds), mirrored in apps/api/app/Domain
@@ -38,7 +38,7 @@ php artisan migrate --seed
 php artisan serve            # http://localhost:8000
 pnpm dev                     # Vite, in a second terminal
 
-pnpm --filter @lumora/learner web   # learner app in the browser
+pnpm --filter @lumora/learner start # mobile app in Expo Go / a simulator
 ```
 
 ## Checks (run before pushing)

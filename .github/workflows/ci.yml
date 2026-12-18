@@ -116,7 +116,7 @@ jobs:
       - name: Build portals (Vite)
         if: github.event.pull_request.draft != true
         run: pnpm --filter @lumora/api run build
-      - name: Build learner app for web (Expo export)
+      - name: Bundle the mobile app (Expo export, Android)
         if: github.event.pull_request.draft != true
         run: pnpm --filter @lumora/learner run build
         env: { CI: '1' }
@@ -132,6 +132,3 @@ jobs:
       - name: Build API image
         uses: docker/build-push-action@v6
         with: { context: ., file: deploy/docker/api.Dockerfile, push: false, cache-from: type=gha, cache-to: 'type=gha,mode=max' }
-      - name: Build learner web image
-        uses: docker/build-push-action@v6
-        with: { context: ., file: deploy/docker/learner-web.Dockerfile, push: false, cache-from: type=gha, cache-to: 'type=gha,mode=max' }

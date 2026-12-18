@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Alert, Logo } from './ui';
 
 interface Shared {
-    auth: { name: string; roles: string[]; can: Record<'integrations' | 'staff' | 'settings' | 'families' | 'audit', boolean> } | null;
+    auth: { name: string; roles: string[]; can: Record<'integrations' | 'staff' | 'settings' | 'families' | 'audit' | 'plans' | 'grants', boolean> } | null;
     flash: { status?: string | null; error?: string | null };
     errors: Record<string, string>;
     [key: string]: unknown;
@@ -26,6 +26,7 @@ export default function HqLayout({ title, children, actions }: { title: string; 
             { href: '/hq', label: 'Dashboard', show: true },
             { href: '/hq/families', label: 'Families', show: !!auth?.can.families },
             { href: '/hq/staff', label: 'Staff', show: !!auth?.can.staff },
+            { href: '/hq/plans', label: 'Plans', show: !!auth?.can.plans },
             { href: '/hq/integrations', label: 'Integrations', show: !!auth?.can.integrations },
             { href: '/hq/audit', label: 'Audit log', show: !!auth?.can.audit },
             { href: '/hq/settings', label: 'Settings', show: !!auth?.can.settings },

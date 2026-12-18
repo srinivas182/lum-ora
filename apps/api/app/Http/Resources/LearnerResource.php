@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources;
 
+use App\Domain\Billing\EntitlementService;
 use App\Models\LearnerProfile;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -31,6 +32,7 @@ final class LearnerResource extends JsonResource
             'avatar' => $this->avatar,
             'has_own_login' => $this->user_id !== null,
             'can_have_own_login' => $this->age() >= LearnerProfile::OWN_LOGIN_MIN_AGE,
+            'entitlements' => app(EntitlementService::class)->for($this->resource),
         ];
     }
 }

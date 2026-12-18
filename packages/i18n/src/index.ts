@@ -1,6 +1,13 @@
 import { en, type Strings } from './en';
 import { zu } from './zu';
 
+export { en, zu };
+export type { Strings };
+
+/** UI languages available now. Mirrors config('lumora.ui_locales'). */
+export const uiLocales = ['en', 'zu'] as const;
+export type UiLocale = (typeof uiLocales)[number];
+
 /**
  * App strings. English is complete; isiZulu keys are scaffolded and
  * filled by Lumora's language reviewers (full isiZulu UI at launch).

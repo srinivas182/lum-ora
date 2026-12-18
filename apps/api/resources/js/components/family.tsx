@@ -1,7 +1,7 @@
 import { ageOn, dateOfBirthProblem, parseDate, worldForBirthDate } from '@lumora/core';
 import { worlds } from '@lumora/tokens';
 import { useState } from 'react';
-import type { Grade } from '../lib/api';
+import type { ConsentItem, Grade } from '../lib/api';
 import { Field, Select, TextInput, Toggle, WorldChip } from './ui';
 
 export interface ChildDraft {
@@ -19,7 +19,7 @@ export function suggestedGrade(dob: string, grades: Grade[]): string {
     if (!date) return '';
     // CAPS years start in January, so use the age on 1 January this year.
     const age = ageOn(date, new Date(new Date().getFullYear(), 0, 1));
-    const match = [...grades].reverse().find((g) => g.typical_age <= age);
+    const match = [...grades].reverse().find((g) => (g.typical_age ?? 0) <= age);
     return match?.code ?? '';
 }
 
@@ -103,15 +103,7 @@ export function ChildFields({ child, onChange, grades, languages, errors, index 
     );
 }
 
-export interface ConsentItem {
-    purpose: string;
-    required: boolean;
-    title: string;
-    body: string;
-    is_draft: boolean;
-    granted?: boolean;
-    changed_at?: string | null;
-}
+export type { ConsentItem } from '../lib/api';
 
 /** Each purpose with a toggle and a plain-language "what this means". The required purpose comes first. */
 export function ConsentList({ items, value, onChange, busy }: { items: ConsentItem[]; value: Record<string, boolean>; onChange: (purpose: string, granted: boolean) => void; busy?: string | null }) {

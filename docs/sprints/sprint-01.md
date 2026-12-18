@@ -1,6 +1,6 @@
 # Sprint 1 · Accounts and app shell
 
-Phase 1 (Launch) · Weeks 3–4 · Teams A and B · **Status: approved 16 Dec 2026 (D1–D5 as recommended, R1–R8 included); built, waiting for push and CI**
+Phase 1 (Launch) · Weeks 3–4 · Teams A and B · **Status: merged 18 Dec 2026 (PR #2, CI green). Staging deploy skipped until the VPS secrets are set.**
 
 ---
 

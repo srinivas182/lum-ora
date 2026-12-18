@@ -21,12 +21,6 @@
       },
       "predictiveBackGestureEnabled": false
     },
-    "web": {
-      "output": "static",
-      "favicon": "./assets/images/favicon.png",
-      "name": "Lumora",
-      "themeColor": "#F5C84B"
-    },
     "plugins": [
       "expo-router",
       [
@@ -42,6 +36,10 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "platforms": [
+      "ios",
+      "android"
+    ]
   }
 }
