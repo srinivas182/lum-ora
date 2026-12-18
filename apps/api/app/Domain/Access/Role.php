@@ -18,6 +18,24 @@ enum Role: string
     case SchoolAdmin = 'school_admin';
     case SchoolEducator = 'school_educator';
 
+    /** Lumora HQ team roles: web console only, password + mandatory 2FA, never phone codes. */
+    public function isStaff(): bool
+    {
+        return in_array($this, self::staff(), true);
+    }
+
+    /** @return list<self> */
+    public static function staff(): array
+    {
+        return [self::HqAdmin, self::ContentEditor, self::ContentReviewer, self::Support];
+    }
+
+    /** @return list<string> */
+    public static function staffValues(): array
+    {
+        return array_map(fn (self $role): string => $role->value, self::staff());
+    }
+
     public function label(): string
     {
         return ucwords(str_replace('_', ' ', $this->value));

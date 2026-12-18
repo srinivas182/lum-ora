@@ -1,0 +1,172 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Web\Hq;
+
+use App\Domain\Access\Role;
+use App\Domain\Identity\OtpService;
+use App\Domain\Learners\AgeWorld;
+use App\Domain\Messaging\MessageStatus;
+use App\Domain\Platform\PlatformSettings;
+use App\Http\Controllers\Controller;
+use App\Models\LearnerProfile;
+use App\Models\MessageLog;
+use App\Models\User;
+use App\Support\PhoneNumber;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+use Inertia\Inertia;
+use Inertia\Response;
+use Spatie\Activitylog\Models\Activity;
+
+/** HQ dashboard, family lookup (support), audit log and settings. */
+final class HqConsoleController extends Controller
+{
+    public function dashboard(): Response
+    {
+        $today = now()->startOfDay();
+        $learners = LearnerProfile::query()->get(['date_of_birth']);
+        $byWorld = ['little' => 0, 'rising' => 0, 'future' => 0];
+        foreach ($learners as $learner) {
+            $byWorld[AgeWorld::forBirthDate($learner->date_of_birth)->value]++;
+        }
+
+        $messages = MessageLog::query()->where('created_at', '>=', now()->subDay());
+        $total = (clone $messages)->count();
+        $failed = (clone $messages)->where('status', MessageStatus::Failed->value)->count();
+
+        return Inertia::render('hq/Dashboard', [
+            'stats' => [
+                'parents_today' => User::role(Role::Parent->value)->where('created_at', '>=', $today)->count(),
+                'parents_total' => User::role(Role::Parent->value)->count(),
+                'learners_total' => $learners->count(),
+                'learners_by_world' => $byWorld,
+                'messages_24h' => $total,
+                'delivery_rate' => $total > 0 ? round(100 * ($total - $failed) / $total, 1) : null,
+            ],
+        ]);
+    }
+
+    /** Support lookup by phone or email. Every lookup is audited. */
+    public function families(Request $request): Response
+    {
+        Gate::authorize('hq.families');
+        $query = trim((string) $request->query('q', ''));
+        $result = null;
+
+        if ($query !== '') {
+            $destination = OtpService::normaliseDestination($query);
+            $parent = $destination !== null
+                ? User::role(Role::Parent->value)->where(str_contains($destination, '@') ? 'email' : 'phone', $destination)->first()
+                : null;
+
+            activity('support')->causedBy($request->user())->performedOn($parent)
+                ->withProperties(['query' => PhoneNumber::maskAny($destination ?? $query), 'found' => $parent !== null])
+                ->event('family_lookup')->log('Support looked up a family');
+
+            $result = $parent === null ? ['found' => false] : [
+                'found' => true,
+                'parent' => [
+                    'name' => $parent->name,
+                    'email' => $parent->email !== null ? PhoneNumber::maskEmail($parent->email) : null,
+                    'phone' => $parent->phone !== null ? PhoneNumber::mask($parent->phone) : null,
+                    'joined' => $parent->created_at?->toDateString(),
+                    'last_login' => $parent->last_login_at?->toIso8601String(),
+                    'status' => $parent->status,
+                ],
+                'learners' => $parent->learners()->withTrashed()->get()->map(fn (LearnerProfile $l): array => [
+                    'first_name' => $l->first_name,
+                    'age' => $l->age(),
+                    'world' => $l->world()->worldName(),
+                    'has_own_login' => $l->user_id !== null,
+                    'closed' => $l->trashed(),
+                ])->all(),
+            ];
+        }
+
+        return Inertia::render('hq/Families', ['q' => $query, 'result' => $result]);
+    }
+
+    public function audit(Request $request): Response
+    {
+        Gate::authorize('hq.audit');
+        /** @var User $user */
+        $user = $request->user();
+        $filters = $request->validate([
+            'area' => ['nullable', 'string', 'max:32'],
+            'event' => ['nullable', 'string', 'max:40'],
+            'user' => ['nullable', 'string', 'max:120'],
+            'from' => ['nullable', 'date'],
+            'to' => ['nullable', 'date'],
+        ]);
+
+        $query = Activity::query()->with('causer')->latest('id');
+        // Support staff see only their own actions.
+        if (! $user->hasRole(Role::HqAdmin->value)) {
+            $query->where('causer_type', $user->getMorphClass())->where('causer_id', $user->id);
+        }
+        if (! empty($filters['area'])) {
+            $query->where('log_name', $filters['area']);
+        }
+        if (! empty($filters['event'])) {
+            $query->where('event', $filters['event']);
+        }
+        if (! empty($filters['user'])) {
+            $ids = User::query()->where('name', 'ilike', '%'.$filters['user'].'%')->orWhere('email', 'ilike', '%'.$filters['user'].'%')->pluck('id');
+            $query->where('causer_type', $user->getMorphClass())->whereIn('causer_id', $ids);
+        }
+        if (! empty($filters['from'])) {
+            $query->where('created_at', '>=', $filters['from']);
+        }
+        if (! empty($filters['to'])) {
+            $query->where('created_at', '<', now()->parse($filters['to'])->addDay());
+        }
+
+        $page = $query->paginate(50)->withQueryString()->through(fn (Activity $a): array => [
+            'id' => $a->id,
+            'when' => $a->created_at?->toIso8601String(),
+            'area' => $a->log_name,
+            'event' => $a->event,
+            'description' => $a->description,
+            'by' => $a->causer instanceof User ? $a->causer->name : 'System',
+            'properties' => collect($a->properties?->toArray() ?? [])->except(['user_agent_hash'])->all(),
+        ]);
+
+        return Inertia::render('hq/Audit', [
+            'entries' => $page,
+            'filters' => $filters,
+            'areas' => Activity::query()->distinct()->orderBy('log_name')->pluck('log_name'),
+        ]);
+    }
+
+    public function settings(PlatformSettings $settings): Response
+    {
+        Gate::authorize('hq.settings');
+
+        return Inertia::render('hq/Settings', [
+            'settings' => collect(PlatformSettings::DEFINITIONS)->map(fn (array $d, string $key): array => $d + ['key' => $key, 'value' => $settings->int($key)])->values(),
+        ]);
+    }
+
+    public function updateSettings(Request $request, PlatformSettings $settings): RedirectResponse
+    {
+        Gate::authorize('hq.settings');
+        $rules = [];
+        foreach (PlatformSettings::DEFINITIONS as $key => $d) {
+            $rules[$key] = ['required', 'integer', "min:{$d['min']}", "max:{$d['max']}"];
+        }
+        $data = $request->validate($rules);
+        /** @var User $user */
+        $user = $request->user();
+
+        foreach ($data as $key => $value) {
+            if ($settings->int($key) !== (int) $value) {
+                $settings->set($key, (int) $value, $user);
+            }
+        }
+
+        return back()->with('status', 'Settings saved.');
+    }
+}

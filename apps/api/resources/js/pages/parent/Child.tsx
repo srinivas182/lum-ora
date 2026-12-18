@@ -1,0 +1,261 @@
+import { Link, router } from '@inertiajs/react';
+import { useEffect, useState } from 'react';
+import OwnLoginFlow from '../../components/OwnLoginFlow';
+import { ChildBadge, ChildFields, childProblems, ConsentList, type ChildDraft, type ConsentItem } from '../../components/family';
+import ParentLayout from '../../components/ParentLayout';
+import { Alert, ArrowLeft, Button, Card, Field, TextInput, WorldChip } from '../../components/ui';
+import { api, messageOf, type Grade, type Learner } from '../../lib/api';
+
+interface ConsentState {
+    policy_version: string;
+    needs_reconsent: boolean;
+    purposes: (ConsentItem & { granted: boolean })[];
+}
+
+interface HistoryEntry {
+    purpose: string;
+    title: string;
+    granted: boolean;
+    policy_version: string;
+    recorded_at: string;
+    channel: string;
+    source: string;
+    changed_by: string | null;
+}
+
+interface ExportEntry {
+    id: string;
+    status: 'queued' | 'ready' | 'expired' | 'failed';
+    requested_at: string;
+    expires_at: string | null;
+}
+
+type Tab = 'privacy' | 'profile' | 'login' | 'close';
+
+const when = (iso: string) => new Date(iso).toLocaleString('en-ZA', { dateStyle: 'medium', timeStyle: 'short' });
+const sourceLabel: Record<string, string> = { sign_up: 'At sign-up', centre: 'Privacy Centre', re_consent: 'Re-confirmed', close: 'Profile closed', support: 'Via support' };
+
+/** One child: Consent & Privacy Centre, profile, own login (13+), close profile. */
+export default function Child({ learner, grades, languages }: { learner: Learner; grades: Grade[]; languages: Record<string, string> }) {
+    const [tab, setTab] = useState<Tab>('privacy');
+    const tabs: { key: Tab; label: string; show: boolean }[] = [
+        { key: 'privacy', label: 'Consent & privacy', show: true },
+        { key: 'profile', label: 'Profile', show: true },
+        { key: 'login', label: 'Own login', show: learner.can_have_own_login || learner.has_own_login },
+        { key: 'close', label: 'Close profile', show: true },
+    ];
+
+    return (
+        <ParentLayout title={`${learner.first_name} · Privacy & settings`}>
+            <Link href="/parent" className="inline-flex items-center gap-2 text-sm font-bold text-lumora-muted hover:text-lumora-charcoal"><ArrowLeft /> My family</Link>
+            <div className="flex flex-wrap items-center gap-4">
+                <ChildBadge name={learner.first_name} world={learner.world.key} size={64} />
+                <div>
+                    <h1 className="font-display text-3xl font-extrabold tracking-tight">{learner.display_name}</h1>
+                    <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-lumora-muted">
+                        <span>Age {learner.age}{learner.grade ? ` · ${learner.grade.name}` : ''}</span>
+                        <WorldChip world={learner.world.key} />
+                    </div>
+                </div>
+            </div>
+
+            <div className="flex gap-1 overflow-x-auto rounded-2xl bg-white p-1 ring-1 ring-lumora-line" role="tablist">
+                {tabs.filter((t) => t.show).map((t) => (
+                    <button key={t.key} role="tab" aria-selected={tab === t.key} type="button" onClick={() => setTab(t.key)}
+                        className={`shrink-0 rounded-xl px-4 py-2.5 font-display text-sm font-extrabold ${tab === t.key ? 'bg-lumora-charcoal text-white' : 'text-lumora-muted hover:text-lumora-charcoal'}`}>
+                        {t.label}
+                    </button>
+                ))}
+            </div>
+
+            {tab === 'privacy' && <Privacy learner={learner} />}
+            {tab === 'profile' && <Profile learner={learner} grades={grades} languages={languages} />}
+            {tab === 'login' && <OwnLoginFlow learner={learner} />}
+            {tab === 'close' && <CloseProfile learner={learner} />}
+        </ParentLayout>
+    );
+}
+
+function Privacy({ learner }: { learner: Learner }) {
+    const [state, setState] = useState<ConsentState | null>(null);
+    const [history, setHistory] = useState<HistoryEntry[]>([]);
+    const [exports, setExports] = useState<ExportEntry[]>([]);
+    const [busy, setBusy] = useState<string | null>(null);
+    const [confirm, setConfirm] = useState<{ purpose: string; granted: boolean } | null>(null);
+    const [error, setError] = useState<string>();
+    const base = `/api/v1/learners/${learner.uuid}`;
+
+    async function load() {
+        try {
+            const [c, h, x] = await Promise.all([
+                api<ConsentState>('GET', `${base}/consents`),
+                api<{ data: HistoryEntry[] }>('GET', `${base}/consents/history`),
+                api<{ data: ExportEntry[] }>('GET', `${base}/data-exports`),
+            ]);
+            setState(c);
+            setHistory(h.data);
+            setExports(x.data);
+        } catch (e) {
+            setError(messageOf(e));
+        }
+    }
+
+    useEffect(() => { void load(); }, []);
+
+    async function change(purpose: string, granted: boolean, reconsent = false) {
+        setBusy(purpose);
+        setError(undefined);
+        try {
+            setState(await api<ConsentState>('POST', `${base}/consents`, { purpose, granted, reconsent }));
+            const h = await api<{ data: HistoryEntry[] }>('GET', `${base}/consents/history`);
+            setHistory(h.data);
+        } catch (e) {
+            setError(messageOf(e));
+        } finally {
+            setBusy(null);
+            setConfirm(null);
+        }
+    }
+
+    async function requestExport() {
+        setError(undefined);
+        try {
+            await api('POST', `${base}/data-exports`);
+            await load();
+        } catch (e) {
+            setError(messageOf(e));
+        }
+    }
+
+    if (!state) return <Card>{error ? <Alert tone="error">{error}</Alert> : <p className="text-lumora-muted">Loading…</p>}</Card>;
+
+    const values = Object.fromEntries(state.purposes.map((p) => [p.purpose, p.granted]));
+    const confirmItem = confirm ? state.purposes.find((p) => p.purpose === confirm.purpose) : null;
+
+    return (
+        <div className="grid gap-6 lg:grid-cols-[3fr_2fr]">
+            <div className="space-y-4">
+                {state.needs_reconsent && (
+                    <Alert tone="warning">
+                        Our privacy policy has changed (version {state.policy_version}). Please review and confirm {learner.first_name}’s choices below.
+                        <div className="mt-2"><Button variant="dark" onClick={() => state.purposes.filter((p) => p.granted && !p.required).forEach((p) => void change(p.purpose, true, true))}>Confirm current choices</Button></div>
+                    </Alert>
+                )}
+                {error && <Alert tone="error">{error}</Alert>}
+                <ConsentList items={state.purposes} value={values} busy={busy} onChange={(purpose, granted) => setConfirm({ purpose, granted })} />
+                {confirm && confirmItem && (
+                    <div role="dialog" aria-modal="true" aria-labelledby="confirm-title" className="fixed inset-0 z-20 flex items-end justify-center bg-lumora-charcoal/50 p-4 sm:items-center">
+                        <div className="w-full max-w-md space-y-4 rounded-3xl bg-white p-6 shadow-2xl">
+                            <h3 id="confirm-title" className="font-display text-xl font-extrabold">{confirm.granted ? 'Allow' : 'Stop'}: {confirmItem.title}</h3>
+                            <p className="text-sm text-lumora-muted">{confirmItem.body}</p>
+                            <p className="text-sm font-bold">{confirm.granted ? `${learner.first_name} can use this from now on.` : `${learner.first_name} will not be able to use this until you allow it again.`} We keep a record of this change.</p>
+                            <div className="flex gap-2">
+                                <Button variant="dark" loading={busy === confirm.purpose} onClick={() => change(confirm.purpose, confirm.granted)}>{confirm.granted ? 'Allow' : 'Stop'}</Button>
+                                <Button variant="ghost" onClick={() => setConfirm(null)}>Cancel</Button>
+                            </div>
+                        </div>
+                    </div>
+                )}
+            </div>
+
+            <div className="space-y-6">
+                <Card>
+                    <h3 className="font-display text-lg font-extrabold">History</h3>
+                    <p className="mt-1 text-sm text-lumora-muted">Every choice is kept and cannot be changed afterwards.</p>
+                    <ol className="mt-4 space-y-3">
+                        {history.slice(0, 20).map((h, i) => (
+                            <li key={i} className="flex gap-3 text-sm">
+                                <span className={`mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ${h.granted ? 'bg-[#12B76A]' : 'bg-[#98A2B3]'}`} aria-hidden />
+                                <div>
+                                    <p className="font-bold">{h.granted ? 'Allowed' : 'Not allowed'}: {h.title}</p>
+                                    <p className="text-lumora-muted">{when(h.recorded_at)} · {sourceLabel[h.source] ?? h.source} · {h.channel === 'app' ? 'app' : 'web'}{h.changed_by ? ` · ${h.changed_by}` : ''} · policy {h.policy_version}</p>
+                                </div>
+                            </li>
+                        ))}
+                    </ol>
+                </Card>
+                <Card>
+                    <h3 className="font-display text-lg font-extrabold">Download {learner.first_name}’s data</h3>
+                    <p className="mt-1 text-sm text-lumora-muted">Everything Lumora holds about {learner.first_name}, as a file you can keep. Ready in a minute, kept for 7 days.</p>
+                    <div className="mt-4 space-y-2">
+                        {exports.map((x) => (
+                            <div key={x.id} className="flex items-center justify-between rounded-xl bg-lumora-canvas px-3 py-2 text-sm">
+                                <span>{when(x.requested_at)}</span>
+                                {x.status === 'ready' ? (
+                                    <a className="font-bold underline decoration-lumora-yellow decoration-2 underline-offset-4" href={`/api/v1/learners/${learner.uuid}/data-exports/${x.id}/download`}>Download</a>
+                                ) : (
+                                    <span className="font-bold text-lumora-muted">{x.status === 'queued' ? 'Preparing…' : x.status === 'expired' ? 'Expired' : 'Failed'}</span>
+                                )}
+                            </div>
+                        ))}
+                    </div>
+                    <Button variant="ghost" className="mt-4" onClick={requestExport}>Prepare a download</Button>
+                </Card>
+            </div>
+        </div>
+    );
+}
+
+function Profile({ learner, grades, languages }: { learner: Learner; grades: Grade[]; languages: Record<string, string> }) {
+    const [child, setChild] = useState<ChildDraft>({ first_name: learner.first_name, date_of_birth: learner.date_of_birth, grade_code: learner.grade?.code ?? '', home_language: learner.home_language });
+    const [display, setDisplay] = useState(learner.display_name === learner.first_name ? '' : learner.display_name);
+    const [errors, setErrors] = useState<Partial<Record<keyof ChildDraft, string>>>({});
+    const [message, setMessage] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
+    const [busy, setBusy] = useState(false);
+
+    async function save() {
+        const problems = childProblems(child);
+        setErrors(problems);
+        if (Object.keys(problems).length) return;
+        setBusy(true);
+        try {
+            await api('PATCH', `/api/v1/learners/${learner.uuid}`, { ...child, grade_code: child.grade_code || null, display_name: display.trim() || null });
+            setMessage({ tone: 'success', text: 'Saved.' });
+            router.reload({ only: ['learner'] });
+        } catch (e) {
+            setMessage({ tone: 'error', text: messageOf(e) });
+        } finally {
+            setBusy(false);
+        }
+    }
+
+    return (
+        <Card className="max-w-2xl space-y-5">
+            <ChildFields index={0} child={child} onChange={setChild} grades={grades} languages={languages} errors={errors} />
+            <Field label="Name shown in the app (optional)" htmlFor="display" hint="A nickname. Other learners never see free-text names.">
+                <TextInput id="display" value={display} onChange={(e) => setDisplay(e.target.value)} />
+            </Field>
+            {message && <Alert tone={message.tone}>{message.text}</Alert>}
+            <Button loading={busy} onClick={save}>Save changes</Button>
+        </Card>
+    );
+}
+
+function CloseProfile({ learner }: { learner: Learner }) {
+    const [name, setName] = useState('');
+    const [error, setError] = useState<string>();
+    const [busy, setBusy] = useState(false);
+
+    async function close() {
+        setBusy(true);
+        setError(undefined);
+        try {
+            await api('DELETE', `/api/v1/learners/${learner.uuid}`, { confirm_name: name });
+            window.location.assign('/parent');
+        } catch (e) {
+            setError(messageOf(e, 'confirm_name'));
+            setBusy(false);
+        }
+    }
+
+    return (
+        <Card className="max-w-2xl space-y-4">
+            <h3 className="font-display text-xl font-extrabold">Close {learner.first_name}’s profile</h3>
+            <p className="text-lumora-muted">This withdraws your consent for {learner.first_name}’s account. {learner.first_name} is signed out everywhere. You can restore the profile for 30 days; after that all of {learner.first_name}’s information is deleted for good.</p>
+            <Field label={`Type “${learner.first_name}” to confirm`} htmlFor="confirm-name" error={error}>
+                <TextInput id="confirm-name" value={name} onChange={(e) => setName(e.target.value)} invalid={!!error} />
+            </Field>
+            <Button variant="danger" loading={busy} disabled={name !== learner.first_name} onClick={close}>Close profile</Button>
+        </Card>
+    );
+}

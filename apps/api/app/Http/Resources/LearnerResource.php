@@ -1,0 +1,36 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Resources;
+
+use App\Models\LearnerProfile;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
+
+/**
+ * A learner as the apps see it. The world is always computed from the date
+ * of birth, so the birthday switch needs no stored state.
+ *
+ * @mixin LearnerProfile
+ */
+final class LearnerResource extends JsonResource
+{
+    /** @return array<string, mixed> */
+    public function toArray(Request $request): array
+    {
+        return [
+            'uuid' => $this->uuid,
+            'first_name' => $this->first_name,
+            'display_name' => $this->display_name ?? $this->first_name,
+            'date_of_birth' => $this->date_of_birth->toDateString(),
+            'age' => $this->age(),
+            'world' => $this->world()->toArray(),
+            'grade' => $this->whenLoaded('grade', fn () => $this->grade?->only(['code', 'name'])),
+            'home_language' => $this->home_language,
+            'avatar' => $this->avatar,
+            'has_own_login' => $this->user_id !== null,
+            'can_have_own_login' => $this->age() >= LearnerProfile::OWN_LOGIN_MIN_AGE,
+        ];
+    }
+}

@@ -1,6 +1,6 @@
 # Lumora architecture
 
-Status: Sprint 0 (foundations). Updated every sprint.
+Status: Sprint 1 (accounts and app shell). Updated every sprint.
 
 ## 1. Shape of the system
 
@@ -11,7 +11,7 @@ One monorepo, two applications, shared packages.
 | `apps/api` | Laravel 13, PHP 8.3, PostgreSQL 16 (+ pgvector), Redis, Meilisearch | REST API (`/api/v1`), web portals via Inertia React |
 | `apps/learner` | Expo SDK 58, React Native 0.88, Expo Router | Learner app on Android, iOS and the web |
 | `packages/tokens` | TypeScript | Colours, radii, touch targets, type scale and mastery colours for each age world |
-| `packages/core` | TypeScript | Shared rules (age world from date of birth) |
+| `packages/core` | TypeScript | Shared rules: age world from date of birth, ages 1–18, phone normalising, code input, parent PIN gate, low-data mode (mirrors the PHP rules) |
 
 **Why one repo:** a change that touches the API and both front ends lands in one pull request with one CI run, and the design tokens cannot drift between web and app.
 
@@ -23,7 +23,7 @@ Each world is a **theme of the same components**, not a separate app. Adding or 
 
 Accessibility is built into the tokens. Tests fail if any text/background pair is below WCAG AA (4.5:1), and touch targets shrink with age: 64px, then 52px, then 44px.
 
-## 3. Data model (Sprint 0)
+## 3. Data model (Sprints 0–1)
 
 | Area | Tables | Notes |
 |---|---|---|
@@ -35,6 +35,10 @@ Accessibility is built into the tokens. Tests fail if any text/background pair i
 | Careers | `careers`, `institutions`, `programmes`, `programme_subject_requirements`, `career_programme`, `bursaries`, `opportunities` | South African career data from public sources (Phase 2) |
 | Integrations | `integration_settings` | Encrypted provider credentials managed from HQ |
 | Platform | `features` (Pennant), `activity_log`, `personal_access_tokens`, jobs, cache, sessions | |
+| Identity (S1) | `otp_challenges`, `users` 2FA/PIN columns, `staff_invitations` | Codes and tokens stored only as keyed hashes; destination encrypted; challenges pruned after 30 days |
+| Messaging (S1) | `message_logs` | Delivery status per message, masked destination, no body; pruned after 180 days |
+| Privacy (S1) | `consent_texts`, `consents` (+ who/channel/source), `data_export_requests`, `parent_invitations` | Wording per policy version in the database; ledger still append-only |
+| Settings (S1) | `platform_settings`, `waitlist_entries` | HQ-editable limits (learners per parent, re-consent grace, idle timeouts) |
 
 Reference data (roles, curriculum structure) is seeded idempotently on every deploy.
 
@@ -46,6 +50,35 @@ All third-party providers are configured in **HQ → Integrations**, never in se
 - `IntegrationManager` saves settings and encrypts credentials with the app key. Leaving a secret field blank keeps the stored secret. It tests connections and returns the primary enabled provider for each category.
 - Until a provider's live test ships, **Test connection** checks that all required settings are filled in. Each provider's live test is registered in the sprint that first uses it (`liveTestSprint`).
 
+## 4a. Identity and sign-in (Sprint 1)
+
+| Who | How they sign in | Where |
+|---|---|---|
+| Parents | WhatsApp code (SMS fallback after 30 s, SA numbers), email code, or email/phone + password | App (`/api/v1/auth/*`, Sanctum token) and parent portal (`/session`, web session) |
+| Learners 13+ | Own login linked to the parent (code or password) | App only |
+| Learners under 13 | No login; a parent opens a child session (`learner:{uuid}` token) on their device behind the parent PIN | App |
+| HQ staff | Email + password, then mandatory authenticator code (RFC 6238); invitation only | `/hq` (web session) |
+
+- `OtpService`: 6-digit codes, 10 minutes, 5 attempts, resend 30/60/120 s, 5 per number and 10 per IP an hour, silent challenges for unknown sign-ins (no enumeration).
+- `MessageRouter` sends through the primary provider per channel (WhatsApp Cloud, Clickatell, BulkSMS, SMSPortal, Twilio, Brevo, SES (SigV4, no SDK), Mailgun, SMTP) using encrypted queue jobs; each sender also checks credentials for HQ "Test connection".
+- Token abilities: `guardian`, `learner:{uuid}`, `learner-self`. Portal sessions have the full scope of the account's roles (`User::canUseAbility`). Tokens unused for 30 days are pruned.
+- Passwords: 10+ characters, checked against breached-password lists (k-anonymity). Five failures lock an identifier for 15 minutes.
+- Parent PIN: 4 digits (obvious PINs refused), 5 tries then 15 minutes locked, server-verified.
+
+## 4b. Consent and privacy (Sprint 1)
+
+- Every purpose is recorded separately per child at sign-up; the required `account` purpose can only be withdrawn by closing the profile (restorable for 30 days, then purged by a scheduled job).
+- Consent wording lives in `consent_texts` per policy version (draft until legal sign-off). After a new version is published, optional consents under the old one stay valid for the HQ grace period (default 90 days) and the parent sees a re-consent banner.
+- `consent:{purpose}` middleware blocks learner routes until the purpose is allowed (used from Sprint 5).
+- Parents can download a child's data (JSON, kept 7 days).
+
+## 4c. Portals and the learner app (Sprint 1)
+
+- Inertia pages call the same `/api/v1` endpoints as the app with the session cookie (Sanctum SPA mode). Each page is its own JavaScript chunk.
+- HQ console: dashboard, families (support lookup, audited), staff, integrations, audit log, settings. Navigation and routes are gated by role (`hq.*` gates).
+- Learner app: welcome, sign-in, stepped sign-up, "Who's learning?", Grown-ups (behind the PIN), home and doors per world, Me. The world comes from the learner's date of birth, re-checked on foreground and at midnight. Navigation: pictures (Little), bottom bar (Rising), floating dock (Future). Lumi has moods and device read-aloud (automatic for Little Builders). Low-data mode follows the connection or a manual setting. Strings go through i18n (English complete, isiZulu scaffolded).
+- Tokens on Android/iOS are kept in the OS keystore; the web build keeps them in sessionStorage only.
+
 ## 5. API
 
 Versioned under `/api/v1`, JSON, rate-limited to 120 requests per minute per user or IP.
@@ -56,6 +89,14 @@ Versioned under `/api/v1`, JSON, rate-limited to 120 requests per minute per use
 | `GET /api/v1/curriculum/phases` | Phases and grades (cached for 1 hour) |
 | `GET /api/v1/curriculum/grades/{code}/subjects` | Subjects for a grade |
 | `GET /up` | Health check |
+| `POST /api/v1/auth/otp/request` · `resend` · `verify` | One-time codes (stricter `auth` throttle: 10/min per IP) |
+| `POST /api/v1/auth/register` · `login` · `password/reset` · `logout`, `GET auth/me` | Accounts (app tokens) |
+| `GET/POST/PATCH/DELETE /api/v1/learners`, `…/restore`, `…/session` | Children, child sessions |
+| `…/learners/{uuid}/login` (+ `/confirm`) | Own login for 13+ |
+| `…/learners/{uuid}/consents` (+ `/history`), `…/data-exports` | Consent & Privacy Centre |
+| `POST /api/v1/me/pin` · `me/pin/verify`, `GET/DELETE me/devices` | Parent PIN, devices |
+| `GET /api/v1/consent-texts`, `POST waitlist`, `POST/GET parent-invitations` | Public |
+| `GET/POST /api/v1/webhooks/whatsapp` | Delivery status (signature checked) |
 
 ## 6. Security baseline
 
@@ -64,6 +105,9 @@ Versioned under `/api/v1`, JSON, rate-limited to 120 requests per minute per use
 - The consent ledger is append-only.
 - Fonts are self-hosted, so there is no third-party font CDN and no tracking.
 - Learners are addressed by UUID, never by sequential ID.
+- Codes, PINs, passwords and provider secrets never appear in logs, audit entries, message logs or browser props (tested).
+- CORS for the learner web app is limited to `LUMORA_CORS_ORIGINS`; the app uses bearer tokens, not cookies.
+- Portal idle timeouts: 2 hours for parents, 30 minutes for HQ (HQ → Settings). New-device sign-ins to HQ send an email alert.
 
 ## 7. Environments and deployment
 

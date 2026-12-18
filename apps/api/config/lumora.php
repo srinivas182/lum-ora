@@ -7,6 +7,29 @@ return [
      * First HQ administrator, created by the seeder when both values are set.
      * Set them once on a new server, run the seeder, then remove them.
      */
+    /*
+     * Reject passwords found in public breaches (k-anonymity range query to
+     * Have I Been Pwned; only the first five characters of a SHA-1 hash leave
+     * the server). Turned off in automated tests.
+     */
+    'check_breached_passwords' => (bool) env('LUMORA_CHECK_BREACHED_PASSWORDS', true),
+
+    /*
+     * South Africa's 12 official languages (home language of a learner).
+     * English and isiZulu are the launch UI languages; the others follow.
+     */
+    'languages' => [
+        'en' => 'English', 'zu' => 'isiZulu', 'xh' => 'isiXhosa', 'af' => 'Afrikaans',
+        'nso' => 'Sepedi', 'st' => 'Sesotho', 'tn' => 'Setswana', 'ss' => 'siSwati',
+        've' => 'Tshivenda', 'ts' => 'Xitsonga', 'nr' => 'isiNdebele', 'sasl' => 'South African Sign Language',
+    ],
+
+    /** Where "Open Lumora" sends families: the learner web app (Expo web build). */
+    'learner_app_url' => env('LUMORA_LEARNER_APP_URL', 'http://localhost:8081'),
+
+    /** UI languages available now. */
+    'ui_locales' => ['en', 'zu'],
+
     'hq_admin' => [
         'email' => env('LUMORA_HQ_ADMIN_EMAIL'),
         'password' => env('LUMORA_HQ_ADMIN_PASSWORD'),

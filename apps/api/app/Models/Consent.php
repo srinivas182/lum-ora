@@ -25,7 +25,7 @@ class Consent extends Model
 {
     public $timestamps = false;
 
-    protected $fillable = ['learner_profile_id', 'guardian_user_id', 'purpose', 'policy_version', 'granted', 'ip_address', 'user_agent', 'recorded_at'];
+    protected $fillable = ['learner_profile_id', 'guardian_user_id', 'changed_by_user_id', 'purpose', 'policy_version', 'granted', 'channel', 'source', 'ip_address', 'user_agent', 'recorded_at'];
 
     protected static function booted(): void
     {
@@ -43,6 +43,12 @@ class Consent extends Model
             'granted' => 'boolean',
             'recorded_at' => 'datetime',
         ];
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function changedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'changed_by_user_id');
     }
 
     /** @return BelongsTo<LearnerProfile, $this> */

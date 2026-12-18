@@ -1,0 +1,63 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Domain\Platform;
+
+use App\Models\User;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
+
+/**
+ * Settings HQ edits in HQ → Settings. Every setting is declared here with its
+ * default, bounds and label, so the HQ page is generated from this list.
+ */
+final class PlatformSettings
+{
+    /** @var array<string, array{label: string, help: string, default: int, min: int, max: int}> */
+    public const DEFINITIONS = [
+        'max_learners_per_guardian' => ['label' => 'Learners per parent', 'help' => 'Most children one parent account can add.', 'default' => 8, 'min' => 1, 'max' => 20],
+        'reconsent_grace_days' => ['label' => 'Re-consent grace period (days)', 'help' => 'After a new privacy policy is published, optional consents under the old version stay valid this long.', 'default' => 90, 'min' => 0, 'max' => 365],
+        'parent_session_idle_minutes' => ['label' => 'Parent portal idle timeout (minutes)', 'help' => 'Parents are signed out of the web portal after this long without activity.', 'default' => 120, 'min' => 15, 'max' => 720],
+        'staff_session_idle_minutes' => ['label' => 'HQ idle timeout (minutes)', 'help' => 'HQ staff are signed out after this long without activity.', 'default' => 30, 'min' => 5, 'max' => 120],
+    ];
+
+    private const CACHE_KEY = 'platform_settings';
+
+    public function int(string $key): int
+    {
+        $definition = self::DEFINITIONS[$key] ?? throw new InvalidArgumentException("Unknown setting [{$key}].");
+        $stored = $this->all()[$key] ?? null;
+
+        return is_int($stored) ? $stored : $definition['default'];
+    }
+
+    public function set(string $key, int $value, ?User $by = null): void
+    {
+        $definition = self::DEFINITIONS[$key] ?? throw new InvalidArgumentException("Unknown setting [{$key}].");
+        if ($value < $definition['min'] || $value > $definition['max']) {
+            throw new InvalidArgumentException("{$definition['label']} must be between {$definition['min']} and {$definition['max']}.");
+        }
+
+        $old = $this->int($key);
+        DB::table('platform_settings')->updateOrInsert(
+            ['key' => $key],
+            ['value' => json_encode($value), 'updated_by' => $by?->id, 'updated_at' => now(), 'created_at' => now()],
+        );
+        Cache::forget(self::CACHE_KEY);
+
+        activity('settings')->causedBy($by)->withProperties(['key' => $key, 'old' => $old, 'new' => $value])
+            ->event('updated')->log("Setting changed: {$definition['label']}");
+    }
+
+    /** @return array<string, mixed> */
+    private function all(): array
+    {
+        /** @var array<string, mixed> */
+        return Cache::remember(self::CACHE_KEY, 300, fn (): array => DB::table('platform_settings')
+            ->pluck('value', 'key')
+            ->map(fn ($value): mixed => json_decode((string) $value, true))
+            ->all());
+    }
+}

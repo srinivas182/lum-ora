@@ -1,7 +1,71 @@
 <?php
 
 use App\Http\Controllers\DesignSystemController;
+use App\Http\Controllers\Web\Hq\HqAuthController;
+use App\Http\Controllers\Web\Hq\HqConsoleController;
+use App\Http\Controllers\Web\Hq\HqIntegrationsController;
+use App\Http\Controllers\Web\Hq\HqStaffController;
+use App\Http\Controllers\Web\ParentPortalController;
+use App\Http\Controllers\Web\PortalAuthController;
 use Illuminate\Support\Facades\Route;
 
-// Sprint 0: design-system reference. Replaced by the public website and portal sign-in in later sprints.
+// Families can preview the three worlds (Design D: "Families can preview"). Replaced by the public website later.
 Route::get('/', DesignSystemController::class)->name('design-system');
+
+/*
+| Parent portal (Sprint 1B)
+*/
+Route::middleware('guest')->group(function (): void {
+    Route::get('/sign-in', [PortalAuthController::class, 'signIn'])->name('login');
+    Route::get('/forgot-password', [PortalAuthController::class, 'forgotPassword'])->name('password.forgot');
+});
+Route::get('/sign-up', [PortalAuthController::class, 'signUp'])->name('sign-up');
+Route::get('/join/{token}', [PortalAuthController::class, 'join'])->name('join');
+Route::middleware('throttle:auth')->group(function (): void {
+    Route::post('/session', [PortalAuthController::class, 'store'])->name('session.store');
+    Route::post('/session/register', [PortalAuthController::class, 'register'])->name('session.register');
+});
+Route::post('/sign-out', [PortalAuthController::class, 'destroy'])->middleware('auth')->name('sign-out');
+
+Route::middleware(['auth', 'role:parent', 'idle:parent'])->prefix('parent')->name('parent.')->group(function (): void {
+    Route::get('/', [ParentPortalController::class, 'home'])->name('home');
+    Route::get('/children/{learner}', [ParentPortalController::class, 'child'])->name('child');
+    Route::get('/account', [ParentPortalController::class, 'account'])->name('account');
+});
+
+/*
+| HQ console (Sprint 1C): staff only, password + mandatory two-factor.
+*/
+Route::prefix('hq')->name('hq.')->group(function (): void {
+    Route::middleware('throttle:auth')->group(function (): void {
+        Route::get('/sign-in', [HqAuthController::class, 'signIn'])->name('sign-in');
+        Route::post('/sign-in', [HqAuthController::class, 'store'])->name('sign-in.store');
+        Route::get('/two-factor', [HqAuthController::class, 'challenge'])->name('two-factor');
+        Route::post('/two-factor', [HqAuthController::class, 'verify'])->name('two-factor.verify');
+        Route::get('/two-factor/setup', [HqAuthController::class, 'setup'])->name('two-factor.setup');
+        Route::post('/two-factor/setup', [HqAuthController::class, 'confirmSetup'])->name('two-factor.confirm');
+        Route::get('/invite/{token}', [HqAuthController::class, 'invitation'])->name('invite');
+        Route::post('/invite/{token}', [HqAuthController::class, 'acceptInvitation'])->name('invite.accept');
+    });
+
+    Route::middleware(['hq', 'idle:staff'])->group(function (): void {
+        Route::post('/sign-out', [HqAuthController::class, 'destroy'])->name('sign-out');
+        Route::get('/', [HqConsoleController::class, 'dashboard'])->name('dashboard');
+        Route::get('/families', [HqConsoleController::class, 'families'])->name('families');
+        Route::get('/audit', [HqConsoleController::class, 'audit'])->name('audit');
+        Route::get('/settings', [HqConsoleController::class, 'settings'])->name('settings');
+        Route::put('/settings', [HqConsoleController::class, 'updateSettings'])->name('settings.update');
+
+        Route::get('/staff', [HqStaffController::class, 'index'])->name('staff');
+        Route::post('/staff/invitations', [HqStaffController::class, 'invite'])->name('staff.invite');
+        Route::delete('/staff/invitations/{invitation}', [HqStaffController::class, 'revokeInvitation'])->name('staff.invitations.revoke');
+        Route::patch('/staff/{staff}', [HqStaffController::class, 'update'])->whereNumber('staff')->name('staff.update');
+
+        Route::get('/integrations', [HqIntegrationsController::class, 'index'])->name('integrations');
+        Route::put('/integrations/{provider}', [HqIntegrationsController::class, 'update'])->name('integrations.update');
+        Route::post('/integrations/{provider}/test', [HqIntegrationsController::class, 'test'])->name('integrations.test');
+        Route::post('/integrations/{provider}/primary', [HqIntegrationsController::class, 'primary'])->name('integrations.primary');
+        Route::post('/integrations/{provider}/send-test', [HqIntegrationsController::class, 'sendTest'])->middleware('throttle:auth')->name('integrations.send-test');
+        Route::get('/integrations/messages/{log}', [HqIntegrationsController::class, 'messageStatus'])->name('integrations.message');
+    });
+});

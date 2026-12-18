@@ -55,7 +55,7 @@ it('reports missing settings and stores the test result', function () {
     expect($result->ok)->toBeFalse()->and($result->message)->toContain('merchant_key');
 
     $manager->save('payfast', ['merchant_key' => 'k', 'passphrase' => 'p'], true);
-    expect($manager->test('payfast')->message)->toContain('Sprint 9');
+    expect($manager->test('payfast')->message)->toContain('Sprint 2');
     expect(IntegrationSetting::where('provider', 'payfast')->first()->last_test_ok)->toBeTrue();
 });
 

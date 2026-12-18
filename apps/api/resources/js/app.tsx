@@ -7,14 +7,15 @@ import { createInertiaApp } from '@inertiajs/react';
 import type { ComponentType } from 'react';
 import { createRoot } from 'react-dom/client';
 
-const pages = import.meta.glob<{ default: ComponentType }>('./pages/**/*.tsx', { eager: true });
+// Each page is its own chunk, so a parent on mobile data downloads only the screen they open.
+const pages = import.meta.glob<{ default: ComponentType }>('./pages/**/*.tsx');
 
 void createInertiaApp({
     title: (title) => (title ? `${title} · Lumora` : 'Lumora'),
-    resolve: (name) => {
-        const page = pages[`./pages/${name}.tsx`];
-        if (!page) throw new Error(`Unknown Inertia page: ${name}`);
-        return page;
+    resolve: async (name) => {
+        const load = pages[`./pages/${name}.tsx`];
+        if (!load) throw new Error(`Unknown Inertia page: ${name}`);
+        return (await load()).default;
     },
     setup({ el, App, props }) {
         createRoot(el).render(<App {...props} />);
