@@ -32,6 +32,20 @@ final class LearnerProfilePolicy
         return $user->hasAnyRole([Role::HqAdmin->value, Role::Support->value]);
     }
 
+    /**
+     * Personal things the learner may change themselves (their avatar): the
+     * parent, the child's own session on the family device, or a teen with
+     * their own login. Not HQ.
+     */
+    public function personalise(User $user, LearnerProfile $learner): bool
+    {
+        if ($learner->guardian_user_id === $user->id) {
+            return $user->canUseAbility('guardian') || $user->canUseAbility('learner:'.$learner->uuid);
+        }
+
+        return $learner->user_id !== null && $learner->user_id === $user->id;
+    }
+
     public function manage(User $user, LearnerProfile $learner): bool
     {
         return $learner->guardian_user_id === $user->id

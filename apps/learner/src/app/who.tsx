@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { AvatarBadge } from '@/components/avatar';
 import { Lumi } from '@/components/lumi';
 import { PinGate } from '@/components/pin-gate';
 import { Notice } from '@/components/ui';
@@ -45,9 +46,13 @@ export default function Who() {
             return (
               <Pressable key={child.uuid} accessibilityRole="button" accessibilityLabel={`${child.display_name}, ${w.band}`} onPress={() => open(child)} disabled={!!opening}
                 style={({ pressed }) => [styles.child, { transform: [{ scale: pressed ? 0.96 : 1 }], opacity: opening && opening !== child.uuid ? 0.5 : 1 }]}>
-                <View style={[styles.avatar, { backgroundColor: w.colors.accentSoft, borderColor: w.colors.accent }]}>
-                  <Text style={[styles.initial, { color: w.colors.text }]}>{child.first_name.charAt(0).toUpperCase()}</Text>
-                </View>
+                {child.avatar_set ? (
+                  <AvatarBadge choice={child.avatar} world={child.world.key} size={96} />
+                ) : (
+                  <View style={[styles.avatar, { backgroundColor: w.colors.accentSoft, borderColor: w.colors.accent }]}>
+                    <Text style={[styles.initial, { color: w.colors.text }]}>{child.first_name.charAt(0).toUpperCase()}</Text>
+                  </View>
+                )}
                 <Text style={styles.name}>{child.display_name}</Text>
                 <Text style={[styles.world, { color: w.colors.accentText }]}>{w.name}</Text>
               </Pressable>

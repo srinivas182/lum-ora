@@ -1,31 +1,36 @@
-import Svg, { Circle, Path, Rect } from 'react-native-svg';
+import { DEFAULT_CHOICE, VIEW_BOX, draw, portraitViewBox, type AvatarChoice, type AvatarWorld } from '@lumora/avatar';
+import { worlds } from '@lumora/tokens';
+import { memo, useMemo } from 'react';
+import { View } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
+import { useSession } from '@/session/session';
+import { useWorld } from '@/theme/world';
 
-/**
- * Learner avatar. Sprint 0 ships the base character; the avatar builder
- * (skin, hair, clothes, earned items) arrives in Sprint 2.
- */
-export function Avatar({ size = 48, skin = '#8D5A3B', hair = '#2A1A12', shirt = '#EF5B37', cap = true }: {
-  size?: number;
-  skin?: string;
-  hair?: string;
-  shirt?: string;
-  cap?: boolean;
-}) {
+/** Draws an avatar with react-native-svg — the same shapes the website draws with <svg>. */
+export const AvatarFigure = memo(function AvatarFigure({ choice, world, size = 160, portrait = false, label }: { choice: AvatarChoice; world: AvatarWorld; size?: number; portrait?: boolean; label?: string }) {
+  const shapes = useMemo(() => draw(choice, world), [choice, world]);
   return (
-    <Svg width={size} height={size} viewBox="0 0 80 80" accessibilityLabel="Your avatar">
-      <Circle cx="40" cy="40" r="40" fill="#FFE7DA" />
-      <Path d="M14 80 C16 60 28 54 40 54 C52 54 64 60 66 80Z" fill={shirt} />
-      <Circle cx="40" cy="36" r="17" fill={skin} />
-      <Path d="M22 30 C22 16 58 16 58 30 C58 26 50 22 40 22 C30 22 22 26 22 30Z" fill={hair} />
-      {cap && (
-        <>
-          <Path d="M20 30 C20 18 60 18 60 30 L62 31 C62 33 18 33 18 31Z" fill="#F5C84B" />
-          <Rect x="36" y="16" width="8" height="5" rx="2" fill="#F5C84B" />
-        </>
-      )}
-      <Circle cx="34" cy="38" r="2.2" fill="#17202D" />
-      <Circle cx="46" cy="38" r="2.2" fill="#17202D" />
-      <Path d="M34 45 Q40 49 46 45" stroke="#17202D" strokeWidth={2.2} fill="none" strokeLinecap="round" />
+    <Svg width={size} height={portrait ? size : (size * 260) / 200} viewBox={portrait ? portraitViewBox(world) : VIEW_BOX} accessibilityLabel={label} accessible={!!label}>
+      {shapes.map((s, i) => (
+        <Path key={i} d={s.d} fill={s.fill ?? 'none'} stroke={s.stroke} strokeWidth={s.strokeWidth} strokeLinecap="round" strokeLinejoin="round" opacity={s.opacity} />
+      ))}
     </Svg>
   );
+});
+
+/** Round badge of an avatar in its world's colours. */
+export function AvatarBadge({ choice, world, size = 56 }: { choice: AvatarChoice; world: AvatarWorld; size?: number }) {
+  const w = worlds[world];
+  return (
+    <View style={{ width: size, height: size, borderRadius: size / 2, overflow: 'hidden', backgroundColor: w.colors.accentSoft, borderWidth: 3, borderColor: w.colors.accent }}>
+      <AvatarFigure choice={choice} world={world} size={size - 6} portrait />
+    </View>
+  );
+}
+
+/** The signed-in learner's own avatar (home and Me). */
+export function Avatar({ size = 48 }: { size?: number }) {
+  const { learner } = useSession();
+  const { world } = useWorld();
+  return <AvatarBadge choice={learner?.avatar ?? DEFAULT_CHOICE} world={world.key} size={size} />;
 }

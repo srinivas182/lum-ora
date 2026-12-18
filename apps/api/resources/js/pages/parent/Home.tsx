@@ -60,7 +60,7 @@ export default function Home({ account, closed }: { account: Account; closed: Le
                                 <Link key={l.uuid} href={`/parent/children/${l.uuid}`} className="group overflow-hidden rounded-3xl bg-white ring-1 ring-lumora-line transition hover:-translate-y-0.5 hover:shadow-[0_14px_34px_rgba(23,32,45,0.08)]">
                                     <div className="h-2" style={{ background: w.colors.accent }} />
                                     <div className="flex items-start gap-4 p-5">
-                                        <ChildBadge name={l.first_name} world={l.world.key} size={56} />
+                                        <ChildBadge name={l.first_name} world={l.world.key} size={56} avatar={l.avatar_set ? l.avatar : null} />
                                         <div className="min-w-0 flex-1">
                                             <p className="font-display text-xl font-extrabold">{l.display_name}</p>
                                             <p className="text-sm text-lumora-muted">Age {l.age}{l.grade ? ` · ${l.grade.name}` : ''}</p>

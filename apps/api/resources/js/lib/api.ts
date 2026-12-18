@@ -1,7 +1,7 @@
 import { createClient, type OtpChallenge, type OtpPurpose } from '@lumora/api-client';
 
 export { ApiError, messageOf } from '@lumora/api-client';
-export type { Account, Billing, BillingPayment, CheckoutRedirect, ConsentItem, Entitlements, Grade, Learner, OtpChallenge, OtpPurpose, Plan } from '@lumora/api-client';
+export type { Account, AvatarItemState, AvatarState, Billing, BillingPayment, CheckoutRedirect, ConsentItem, Entitlements, Grade, Learner, OtpChallenge, OtpPurpose, Plan } from '@lumora/api-client';
 
 /**
  * Calls the Lumora API from the web portals with the session cookie

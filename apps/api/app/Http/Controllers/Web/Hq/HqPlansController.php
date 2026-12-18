@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Web\Hq;
 
+use App\Domain\Avatar\AvatarService;
 use App\Domain\Billing\EntitlementCatalog;
 use App\Domain\Billing\PlanService;
 use App\Domain\Billing\SubscriptionSource;
 use App\Domain\Billing\SubscriptionStatus;
 use App\Http\Controllers\Controller;
+use App\Models\AvatarItem;
 use App\Models\LearnerProfile;
 use App\Models\Plan;
 use App\Models\Subscription;
@@ -87,6 +89,21 @@ final class HqPlansController extends Controller
         $this->plans->grant($learner, $plan, (int) $data['days'], $data['reason'], $this->user($request));
 
         return back()->with('status', "{$learner->first_name} has {$plan->name} for {$data['days']} days.");
+    }
+
+    /** Award an avatar item (a prize, a pilot thank-you). Never sold. */
+    public function awardItem(Request $request, LearnerProfile $learner, AvatarService $avatars): RedirectResponse
+    {
+        Gate::authorize('hq.grants');
+        $data = $request->validate([
+            'item' => ['required', Rule::exists('avatar_items', 'key')->where('active', true)->whereNot('unlock_rule', 'starter')],
+            'reason' => ['required', 'string', 'min:5', 'max:160'],
+        ]);
+        $item = AvatarItem::query()->where('key', $data['item'])->firstOrFail();
+
+        return $avatars->grant($learner, $item, $this->user($request), $data['reason'])
+            ? back()->with('status', "{$learner->first_name} now has the {$item->name}.")
+            : back()->with('status', "{$learner->first_name} already has the {$item->name}.");
     }
 
     public function revoke(Request $request, Subscription $subscription): RedirectResponse

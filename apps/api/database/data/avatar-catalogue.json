@@ -1,0 +1,412 @@
+{
+  "version": 1,
+  "skinTones": 10,
+  "hairColours": [
+    "black",
+    "dark-brown",
+    "brown",
+    "auburn",
+    "blonde",
+    "grey",
+    "burgundy",
+    "blue",
+    "pink"
+  ],
+  "clothingColours": [
+    "coral",
+    "yellow",
+    "sky",
+    "green",
+    "navy",
+    "grey",
+    "white",
+    "maroon",
+    "purple",
+    "black"
+  ],
+  "items": [
+    {
+      "key": "face-round",
+      "slot": "face",
+      "name": "Round",
+      "unlock": "starter"
+    },
+    {
+      "key": "face-oval",
+      "slot": "face",
+      "name": "Oval",
+      "unlock": "starter"
+    },
+    {
+      "key": "face-square",
+      "slot": "face",
+      "name": "Soft square",
+      "unlock": "starter"
+    },
+    {
+      "key": "eyes-bright",
+      "slot": "eyes",
+      "name": "Bright eyes",
+      "unlock": "starter"
+    },
+    {
+      "key": "eyes-smile",
+      "slot": "eyes",
+      "name": "Smiling eyes",
+      "unlock": "starter"
+    },
+    {
+      "key": "eyes-sparkle",
+      "slot": "eyes",
+      "name": "Sparkly eyes",
+      "unlock": "starter"
+    },
+    {
+      "key": "eyes-calm",
+      "slot": "eyes",
+      "name": "Calm eyes",
+      "unlock": "starter"
+    },
+    {
+      "key": "braids",
+      "slot": "hair",
+      "name": "Braids",
+      "unlock": "starter"
+    },
+    {
+      "key": "cornrows",
+      "slot": "hair",
+      "name": "Cornrows",
+      "unlock": "starter"
+    },
+    {
+      "key": "bantu-knots",
+      "slot": "hair",
+      "name": "Bantu knots",
+      "unlock": "starter"
+    },
+    {
+      "key": "locs",
+      "slot": "hair",
+      "name": "Locs",
+      "unlock": "starter"
+    },
+    {
+      "key": "afro",
+      "slot": "hair",
+      "name": "Afro",
+      "unlock": "starter"
+    },
+    {
+      "key": "puffs",
+      "slot": "hair",
+      "name": "Puffs",
+      "unlock": "starter"
+    },
+    {
+      "key": "fade",
+      "slot": "hair",
+      "name": "Fade",
+      "unlock": "starter"
+    },
+    {
+      "key": "twists",
+      "slot": "hair",
+      "name": "Twists",
+      "unlock": "starter"
+    },
+    {
+      "key": "doek",
+      "slot": "hair",
+      "name": "Doek",
+      "unlock": "starter"
+    },
+    {
+      "key": "beanie",
+      "slot": "hair",
+      "name": "Beanie",
+      "unlock": "starter"
+    },
+    {
+      "key": "hijab",
+      "slot": "hair",
+      "name": "Hijab",
+      "unlock": "starter"
+    },
+    {
+      "key": "plaits",
+      "slot": "hair",
+      "name": "Plaits",
+      "unlock": "starter"
+    },
+    {
+      "key": "short-crop",
+      "slot": "hair",
+      "name": "Short crop",
+      "unlock": "starter"
+    },
+    {
+      "key": "ponytail",
+      "slot": "hair",
+      "name": "Ponytail",
+      "unlock": "starter"
+    },
+    {
+      "key": "buzz",
+      "slot": "hair",
+      "name": "Buzz cut",
+      "unlock": "starter"
+    },
+    {
+      "key": "curly-top",
+      "slot": "hair",
+      "name": "Curly top",
+      "unlock": "starter"
+    },
+    {
+      "key": "tshirt",
+      "slot": "top",
+      "name": "T-shirt",
+      "unlock": "starter"
+    },
+    {
+      "key": "hoodie",
+      "slot": "top",
+      "name": "Hoodie",
+      "unlock": "starter"
+    },
+    {
+      "key": "school-shirt",
+      "slot": "top",
+      "name": "School shirt and tie",
+      "unlock": "starter"
+    },
+    {
+      "key": "school-jersey",
+      "slot": "top",
+      "name": "School jersey",
+      "unlock": "starter"
+    },
+    {
+      "key": "pinafore",
+      "slot": "top",
+      "name": "School pinafore",
+      "unlock": "starter"
+    },
+    {
+      "key": "sports-vest",
+      "slot": "top",
+      "name": "Sports vest",
+      "unlock": "starter"
+    },
+    {
+      "key": "lab-coat",
+      "slot": "top",
+      "name": "Lab coat",
+      "unlock": "milestone",
+      "world": "future",
+      "milestone": "career_explored",
+      "hint": "Explore a science career in Careers"
+    },
+    {
+      "key": "chef-jacket",
+      "slot": "top",
+      "name": "Chef jacket",
+      "unlock": "milestone",
+      "world": "future",
+      "milestone": "career_explored",
+      "hint": "Explore a food career in Careers"
+    },
+    {
+      "key": "hi-vis",
+      "slot": "top",
+      "name": "Hi-vis vest",
+      "unlock": "milestone",
+      "world": "future",
+      "milestone": "career_explored",
+      "hint": "Explore an engineering career in Careers"
+    },
+    {
+      "key": "star-jersey",
+      "slot": "top",
+      "name": "Star jersey",
+      "unlock": "milestone",
+      "milestone": "topic_mastered",
+      "hint": "Master your first topic"
+    },
+    {
+      "key": "shorts",
+      "slot": "bottom",
+      "name": "Shorts",
+      "unlock": "starter"
+    },
+    {
+      "key": "trousers",
+      "slot": "bottom",
+      "name": "Trousers",
+      "unlock": "starter"
+    },
+    {
+      "key": "skirt",
+      "slot": "bottom",
+      "name": "Skirt",
+      "unlock": "starter"
+    },
+    {
+      "key": "track-pants",
+      "slot": "bottom",
+      "name": "Track pants",
+      "unlock": "starter"
+    },
+    {
+      "key": "sneakers",
+      "slot": "shoes",
+      "name": "Sneakers",
+      "unlock": "starter"
+    },
+    {
+      "key": "school-shoes",
+      "slot": "shoes",
+      "name": "School shoes",
+      "unlock": "starter"
+    },
+    {
+      "key": "sandals",
+      "slot": "shoes",
+      "name": "Sandals",
+      "unlock": "starter"
+    },
+    {
+      "key": "boots",
+      "slot": "shoes",
+      "name": "Boots",
+      "unlock": "starter"
+    },
+    {
+      "key": "round-frames",
+      "slot": "glasses",
+      "name": "Round glasses",
+      "unlock": "starter"
+    },
+    {
+      "key": "square-frames",
+      "slot": "glasses",
+      "name": "Square glasses",
+      "unlock": "starter"
+    },
+    {
+      "key": "sunnies",
+      "slot": "glasses",
+      "name": "Sunglasses",
+      "unlock": "milestone",
+      "milestone": "challenge_completed",
+      "hint": "Finish a weekly challenge"
+    },
+    {
+      "key": "cap",
+      "slot": "headwear",
+      "name": "Cap",
+      "unlock": "starter"
+    },
+    {
+      "key": "bucket-hat",
+      "slot": "headwear",
+      "name": "Bucket hat",
+      "unlock": "starter"
+    },
+    {
+      "key": "hard-hat",
+      "slot": "headwear",
+      "name": "Hard hat",
+      "unlock": "milestone",
+      "world": "future",
+      "milestone": "career_explored",
+      "hint": "Explore an engineering career in Careers"
+    },
+    {
+      "key": "chef-hat",
+      "slot": "headwear",
+      "name": "Chef hat",
+      "unlock": "milestone",
+      "world": "future",
+      "milestone": "career_explored",
+      "hint": "Explore a food career in Careers"
+    },
+    {
+      "key": "grad-cap",
+      "slot": "headwear",
+      "name": "Graduation cap",
+      "unlock": "milestone",
+      "milestone": "topic_mastered",
+      "hint": "Master five topics"
+    },
+    {
+      "key": "crown",
+      "slot": "headwear",
+      "name": "Learning crown",
+      "unlock": "hq_grant",
+      "hint": "A special award from Lumora"
+    },
+    {
+      "key": "backpack",
+      "slot": "accessory",
+      "name": "Backpack",
+      "unlock": "starter"
+    },
+    {
+      "key": "headphones",
+      "slot": "accessory",
+      "name": "Headphones",
+      "unlock": "starter"
+    },
+    {
+      "key": "scarf",
+      "slot": "accessory",
+      "name": "Scarf",
+      "unlock": "starter"
+    },
+    {
+      "key": "book",
+      "slot": "held",
+      "name": "Book",
+      "unlock": "starter"
+    },
+    {
+      "key": "ball",
+      "slot": "held",
+      "name": "Soccer ball",
+      "unlock": "starter"
+    },
+    {
+      "key": "tablet",
+      "slot": "held",
+      "name": "Tablet",
+      "unlock": "starter"
+    },
+    {
+      "key": "paintbrush",
+      "slot": "held",
+      "name": "Paintbrush",
+      "unlock": "milestone",
+      "milestone": "challenge_completed",
+      "hint": "Finish a creative challenge"
+    },
+    {
+      "key": "microscope",
+      "slot": "held",
+      "name": "Microscope",
+      "unlock": "milestone",
+      "world": "future",
+      "milestone": "career_explored",
+      "hint": "Explore a science career in Careers"
+    },
+    {
+      "key": "trophy",
+      "slot": "held",
+      "name": "Trophy",
+      "unlock": "milestone",
+      "milestone": "challenge_completed",
+      "hint": "Finish three weekly challenges"
+    }
+  ]
+}

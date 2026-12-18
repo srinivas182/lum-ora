@@ -12,6 +12,7 @@ use App\Domain\Learners\AgeWorld;
 use App\Domain\Messaging\MessageStatus;
 use App\Domain\Platform\PlatformSettings;
 use App\Http\Controllers\Controller;
+use App\Models\AvatarItem;
 use App\Models\LearnerProfile;
 use App\Models\MessageLog;
 use App\Models\Plan;
@@ -95,7 +96,9 @@ final class HqConsoleController extends Controller
             ];
         }
 
-        return Inertia::render('hq/Families', ['q' => $query, 'result' => $result, 'paidPlans' => Plan::query()->where('is_free', false)->where('active', true)->orderBy('sort')->get(['key', 'name'])]);
+        return Inertia::render('hq/Families', ['q' => $query, 'result' => $result, 'paidPlans' => Plan::query()->where('is_free', false)->where('active', true)->orderBy('sort')->get(['key', 'name']),
+            'awardItems' => AvatarItem::query()->where('active', true)->where('unlock_rule', '!=', 'starter')->orderBy('sort')->get(['key', 'name']),
+        ]);
     }
 
     public function audit(Request $request): Response

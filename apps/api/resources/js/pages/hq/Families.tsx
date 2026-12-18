@@ -14,7 +14,7 @@ interface Result {
 }
 
 /** Support lookup by the parent's phone or email. Every lookup is audited. */
-export default function Families({ q, result, paidPlans }: { q: string; result: Result | null; paidPlans: { key: string; name: string }[] }) {
+export default function Families({ q, result, paidPlans, awardItems = [] }: { q: string; result: Result | null; paidPlans: { key: string; name: string }[]; awardItems?: { key: string; name: string }[] }) {
     const [query, setQuery] = useState(q);
     return (
         <HqLayout title="Families">
@@ -55,7 +55,7 @@ export default function Families({ q, result, paidPlans }: { q: string; result: 
                             ))}
                         </tbody>
                     </table>
-                    {result.learners?.filter((l) => !l.closed).map((l) => <GrantRow key={l.uuid} learner={l} plans={paidPlans} />)}
+                    {result.learners?.filter((l) => !l.closed).map((l) => <GrantRow key={l.uuid} learner={l} plans={paidPlans} items={awardItems} />)}
                 </Card>
             )}
         </HqLayout>
@@ -63,8 +63,9 @@ export default function Families({ q, result, paidPlans }: { q: string; result: 
 }
 
 /** Give a learner a paid plan for a set time (pilots, goodwill). Audited with the reason. */
-function GrantRow({ learner, plans }: { learner: NonNullable<Result['learners']>[number]; plans: { key: string; name: string }[] }) {
+function GrantRow({ learner, plans, items }: { learner: NonNullable<Result['learners']>[number]; plans: { key: string; name: string }[]; items: { key: string; name: string }[] }) {
     const form = useForm({ plan: plans[0]?.key ?? 'premium', days: '30', reason: '' });
+    const award = useForm({ item: items[0]?.key ?? '', reason: '' });
     return (
         <div className="space-y-3 rounded-2xl bg-lumora-canvas p-4">
             <p className="text-sm font-bold">Grant a plan to {learner.first_name}</p>
@@ -82,6 +83,16 @@ function GrantRow({ learner, plans }: { learner: NonNullable<Result['learners']>
                 <input aria-label="Reason" placeholder="Reason (e.g. school pilot)" className="min-w-48 flex-1 rounded-xl bg-white px-3 py-2 ring-1 ring-lumora-line" value={form.data.reason} onChange={(e) => form.setData('reason', e.target.value)} />
                 <Button type="submit" variant="dark" loading={form.processing}>Grant</Button>
             </form>
+            {items.length > 0 && (
+                <form className="flex flex-wrap gap-2 border-t border-lumora-line pt-3" onSubmit={(e) => { e.preventDefault(); award.post(`/hq/learners/${learner.uuid}/avatar-items`, { preserveScroll: true, preserveState: true, onSuccess: () => award.reset('reason') }); }}>
+                    <span className="w-full text-sm font-bold">Award an avatar item</span>
+                    <select aria-label="Avatar item" className="rounded-xl bg-white px-3 py-2 ring-1 ring-lumora-line" value={award.data.item} onChange={(e) => award.setData('item', e.target.value)}>
+                        {items.map((i) => <option key={i.key} value={i.key}>{i.name}</option>)}
+                    </select>
+                    <input aria-label="Award reason" placeholder="Reason (e.g. maths week winner)" className="min-w-48 flex-1 rounded-xl bg-white px-3 py-2 ring-1 ring-lumora-line" value={award.data.reason} onChange={(e) => award.setData('reason', e.target.value)} />
+                    <Button type="submit" variant="dark" loading={award.processing}>Award</Button>
+                </form>
+            )}
         </div>
     );
 }

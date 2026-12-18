@@ -25,6 +25,8 @@ use Illuminate\Support\Carbon;
  * @property int|null $grade_id
  * @property string $home_language
  * @property array<string, mixed>|null $avatar
+ * @property string|null $avatar_world
+ * @property Carbon|null $avatar_updated_at
  */
 class LearnerProfile extends Model
 {
@@ -64,6 +66,7 @@ class LearnerProfile extends Model
         return [
             'date_of_birth' => 'date',
             'avatar' => 'array',
+            'avatar_updated_at' => 'datetime',
             'onboarded_at' => 'datetime',
         ];
     }

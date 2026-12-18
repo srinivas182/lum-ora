@@ -1,7 +1,9 @@
 import { ageOn, dateOfBirthProblem, parseDate, worldForBirthDate } from '@lumora/core';
+import type { AvatarChoice } from '@lumora/avatar';
 import { worlds } from '@lumora/tokens';
 import { useState } from 'react';
 import type { ConsentItem, Grade } from '../lib/api';
+import { AvatarBadge } from './avatar';
 import { Field, Select, TextInput, Toggle, WorldChip } from './ui';
 
 export interface ChildDraft {
@@ -137,7 +139,8 @@ export function ConsentList({ items, value, onChange, busy }: { items: ConsentIt
 }
 
 /** Initial of a child's name in their world's colours (until the avatar builder in Sprint 2). */
-export function ChildBadge({ name, world, size = 48 }: { name: string; world: 'little' | 'rising' | 'future'; size?: number }) {
+export function ChildBadge({ name, world, size = 48, avatar }: { name: string; world: 'little' | 'rising' | 'future'; size?: number; avatar?: AvatarChoice | null }) {
+    if (avatar) return <AvatarBadge choice={avatar} world={world} size={size} />;
     const w = worlds[world];
     return (
         <span className="inline-flex shrink-0 items-center justify-center rounded-full font-display font-extrabold" style={{ width: size, height: size, background: w.colors.accentSoft, color: w.colors.text, boxShadow: `inset 0 0 0 3px ${w.colors.accent}`, fontSize: size * 0.42 }} aria-hidden>

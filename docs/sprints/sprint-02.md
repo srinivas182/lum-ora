@@ -236,6 +236,26 @@ Both builders have random, undo and save. Low-data mode skips the animations.
 
 **Safety:** no free-text names on avatars. Other learners see avatars only in school-approved class views (Sprint 10).
 
+### 6.1a What 2C delivered (19 Dec 2026)
+
+| Spec item | Delivered |
+|---|---|
+| Shared `packages/avatar` | Catalogue and palettes in one JSON file, choice rules (`problems`, `normalise`, `randomChoice`) and drawing (`draw` → SVG path shapes in a 200 × 260 box). The website draws them with `<svg>`, the app with react-native-svg. |
+| Parts per world | Every part is computed from the world's proportions: big head and short body for Little Builders, teen proportions for The Studio. |
+| Palettes | 10 skin tones (light to deep), 9 hair colours, 10 clothing colours. |
+| Starter catalogue (for Lumora sign-off) | 59 items: 16 hairstyles (braids, cornrows, Bantu knots, locs, afro, puffs, fade, twists, doek, beanie, hijab, plaits, short crop, ponytail, buzz cut, curly top); 3 face shapes and 4 eye styles; tops including a school shirt and tie, school jersey and pinafore in neutral colours with no school names; glasses, cap, bucket hat, backpack, headphones, scarf; book, ball, tablet. |
+| Earned items | `avatar_items` (slot, minimum world, unlock rule, milestone, hint) and `learner_avatar_items`. Milestone items (first topic mastered, challenges, careers) and an HQ award (Learning crown). `AvatarService::awardMilestone()` is ready for Sprints 4, 10 and 14. HQ → Families can award items, with a reason. |
+| Never bought | No price column. Tests check that no billing code touches avatar items and that no plan feature mentions avatars. |
+| Evolution | One stored choice; each world draws its own version of it. After the 8th or 14th birthday the app home shows "Your avatar grew up too" with before and after, once. |
+| Builders | Little Builders: four big picture steps (skin, hair, favourite colour, hat or backpack), read aloud. Rising Builders: tabs for skin and face, hair, clothes, extras. Future Builders: the same, with career items. Locked items show how to earn them. Surprise me, undo and save everywhere. |
+| Where it appears | App: home (tap to change), Me, Who's learning. Website: parent portal child cards and child page. The builder is on the child page under the Avatar tab (parent and child together) until the learner website arrives in 2D. |
+| Safety | No free-text names on avatars. Only the parent, the child's own session or a teen's own login can change it; HQ cannot. |
+
+Not yet done:
+
+- **Poses (Rising Builders):** moved to 2D.
+- **Portfolio placeholder:** arrives with the learner website in 2D.
+
 ### 6.2 Parity work (2D)
 
 - **Learner web (Inertia):**

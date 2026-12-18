@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { Avatar } from '@/components/avatar';
 import { DoorCard } from '@/components/door-card';
+import { GrewUp } from '@/components/grew-up';
 import { LumiSays } from '@/components/lumi';
 import { PinGate } from '@/components/pin-gate';
 import { Notice, WorldScreen } from '@/components/ui';
@@ -35,7 +36,9 @@ export default function Home() {
     <WorldScreen footer={<WorldNav />}>
       <View style={styles.top}>
         <View style={styles.who}>
-          <Avatar size={world.key === 'little' ? 56 : 48} />
+          <Pressable accessibilityRole="button" accessibilityLabel="Change my avatar" onPress={() => router.push('/avatar')}>
+            <Avatar size={world.key === 'little' ? 56 : 48} />
+          </Pressable>
           <View>
             <Text style={[styles.greet, { color: c.textMuted }]}>{t(`home.${partOfDay()}`)}</Text>
             <Text style={[styles.name, { color: c.text, fontSize: 26 * world.typeScale }]}>{name}</Text>
@@ -50,6 +53,12 @@ export default function Home() {
 
       {lowData && <Text style={[styles.chip, { color: c.textMuted, borderColor: c.border }]}>{t('lowData.chip')}</Text>}
 
+      <GrewUp />
+      {learner && !learner.avatar_set && (
+        <Pressable accessibilityRole="button" onPress={() => router.push('/avatar')}>
+          <Notice tone="info">{world.key === 'little' ? 'Tap here to make your avatar!' : 'Make your avatar: choose your hair, clothes and style.'}</Notice>
+        </Pressable>
+      )}
       {justArrived && learner && (
         <Pressable onPress={dismissArrival} accessibilityRole="button" accessibilityLabel="Close">
           <Notice tone="success">{t('birthday.welcome', { world: world.name })} {t('birthday.body', { name })}</Notice>

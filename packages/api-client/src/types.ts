@@ -1,3 +1,5 @@
+import type { AvatarChoice, AvatarWorld, Slot } from '@lumora/avatar';
+
 /** Response shapes of /api/v1, mirroring the Laravel resources. */
 
 export type WorldKey = 'little' | 'rising' | 'future';
@@ -30,7 +32,10 @@ export interface Learner {
   world: LearnerWorld;
   grade: { code: string; name: string } | null;
   home_language: string;
-  avatar: Record<string, unknown> | null;
+  /** The avatar choice, already checked by the server (defaults filled in). */
+  avatar: AvatarChoice;
+  /** False until the learner (or parent) saves an avatar for the first time. */
+  avatar_set: boolean;
   has_own_login: boolean;
   can_have_own_login: boolean;
   entitlements?: Entitlements;
@@ -134,4 +139,25 @@ export interface CheckoutRedirect {
   url: string;
   method: 'GET' | 'POST';
   fields: Record<string, string>;
+}
+
+export interface AvatarItemState {
+  key: string;
+  slot: Slot;
+  name: string;
+  unlock: 'starter' | 'milestone' | 'hq_grant';
+  owned: boolean;
+  /** False for items meant for an older world (career items before The Studio). */
+  wearable_now: boolean;
+  /** "Earn this by…" for locked items, or which world it unlocks in. */
+  hint: string | null;
+}
+
+/** GET /learners/{uuid}/avatar */
+export interface AvatarState {
+  choice: AvatarChoice;
+  is_set: boolean;
+  world: AvatarWorld;
+  grew_up: { from: AvatarWorld; to: AvatarWorld } | null;
+  items: AvatarItemState[];
 }
