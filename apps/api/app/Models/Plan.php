@@ -58,15 +58,20 @@ class Plan extends Model
         return $this->is_free || $cents === 0 ? 'Free' : 'R'.number_format($cents / 100, 2, '.', ' ');
     }
 
-    /** @return array<string, mixed> */
-    public function toPublicArray(): array
+    /**
+     * Public description of the plan. The mobile app gets no prices: plans are
+     * not sold in the app until in-app purchase arrives (Sprint 2 spec, D1).
+     *
+     * @return array<string, mixed>
+     */
+    public function toPublicArray(bool $withPrice = true): array
     {
         return [
             'key' => $this->key,
             'name' => $this->name,
             'description' => $this->description,
-            'price_cents' => $this->price_cents,
-            'price_display' => $this->priceDisplay(),
+            'price_cents' => $withPrice ? $this->price_cents : null,
+            'price_display' => $withPrice ? $this->priceDisplay() : null,
             'interval' => $this->interval,
             'is_free' => $this->is_free,
             'features' => array_map(fn (string $key): array => [

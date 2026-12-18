@@ -156,6 +156,7 @@ final class HqConsoleController extends Controller
 
         return Inertia::render('hq/Settings', [
             'settings' => collect(PlatformSettings::DEFINITIONS)->map(fn (array $d, string $key): array => $d + ['key' => $key, 'value' => $settings->int($key)])->values(),
+            'business' => collect(PlatformSettings::TEXT)->map(fn (array $d, string $key): array => $d + ['key' => $key, 'value' => $settings->text($key)])->values(),
         ]);
     }
 
@@ -166,9 +167,22 @@ final class HqConsoleController extends Controller
         foreach (PlatformSettings::DEFINITIONS as $key => $d) {
             $rules[$key] = ['required', 'integer', "min:{$d['min']}", "max:{$d['max']}"];
         }
+        foreach (PlatformSettings::TEXT as $key => $d) {
+            $rules[$key] = ['nullable', 'string', "max:{$d['max']}"];
+        }
+        $rules['vat_number'][] = 'regex:/^4\d{9}$/';
+        $rules['support_email'][] = 'email';
         $data = $request->validate($rules);
         /** @var User $user */
         $user = $request->user();
+
+        foreach (PlatformSettings::TEXT as $key => $d) {
+            $value = trim((string) ($data[$key] ?? ''));
+            unset($data[$key]);
+            if ($settings->text($key) !== $value) {
+                $settings->setText($key, $value, $user);
+            }
+        }
 
         foreach ($data as $key => $value) {
             if ($settings->int($key) !== (int) $value) {

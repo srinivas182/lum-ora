@@ -30,6 +30,12 @@ return [
     /** UI languages available now. */
     'ui_locales' => ['en', 'zu'],
 
+    /*
+     * Check that PayFast payment notices come from PayFast's own servers
+     * (DNS lookup of their ITN hosts). Turned off in automated tests only.
+     */
+    'payfast_verify_source' => (bool) env('LUMORA_PAYFAST_VERIFY_SOURCE', true),
+
     'hq_admin' => [
         'email' => env('LUMORA_HQ_ADMIN_EMAIL'),
         'password' => env('LUMORA_HQ_ADMIN_PASSWORD'),

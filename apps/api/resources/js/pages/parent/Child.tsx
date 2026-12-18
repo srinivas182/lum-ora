@@ -1,5 +1,6 @@
 import { Link, router } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
+import { PlanTab } from '../../components/billing';
 import OwnLoginFlow from '../../components/OwnLoginFlow';
 import { ChildBadge, ChildFields, childProblems, ConsentList, type ChildDraft, type ConsentItem } from '../../components/family';
 import ParentLayout from '../../components/ParentLayout';
@@ -30,16 +31,17 @@ interface ExportEntry {
     expires_at: string | null;
 }
 
-type Tab = 'privacy' | 'profile' | 'login' | 'close';
+type Tab = 'privacy' | 'plan' | 'profile' | 'login' | 'close';
 
 const when = (iso: string) => new Date(iso).toLocaleString('en-ZA', { dateStyle: 'medium', timeStyle: 'short' });
 const sourceLabel: Record<string, string> = { sign_up: 'At sign-up', centre: 'Privacy Centre', re_consent: 'Re-confirmed', close: 'Profile closed', support: 'Via support' };
 
-/** One child: Consent & Privacy Centre, profile, own login (13+), close profile. */
+/** One child: Consent & Privacy Centre, plan and payments, profile, own login (13+), close profile. */
 export default function Child({ learner, grades, languages }: { learner: Learner; grades: Grade[]; languages: Record<string, string> }) {
-    const [tab, setTab] = useState<Tab>('privacy');
+    const [tab, setTab] = useState<Tab>(() => (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('tab') === 'plan' ? 'plan' : 'privacy'));
     const tabs: { key: Tab; label: string; show: boolean }[] = [
         { key: 'privacy', label: 'Consent & privacy', show: true },
+        { key: 'plan', label: 'Plan', show: true },
         { key: 'profile', label: 'Profile', show: true },
         { key: 'login', label: 'Own login', show: learner.can_have_own_login || learner.has_own_login },
         { key: 'close', label: 'Close profile', show: true },
@@ -69,6 +71,7 @@ export default function Child({ learner, grades, languages }: { learner: Learner
             </div>
 
             {tab === 'privacy' && <Privacy learner={learner} />}
+            {tab === 'plan' && <PlanTab learner={learner} />}
             {tab === 'profile' && <Profile learner={learner} grades={grades} languages={languages} />}
             {tab === 'login' && <OwnLoginFlow learner={learner} />}
             {tab === 'close' && <CloseProfile learner={learner} />}

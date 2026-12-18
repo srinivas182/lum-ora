@@ -4,6 +4,7 @@ use App\Http\Controllers\DesignSystemController;
 use App\Http\Controllers\Web\Hq\HqAuthController;
 use App\Http\Controllers\Web\Hq\HqConsoleController;
 use App\Http\Controllers\Web\Hq\HqIntegrationsController;
+use App\Http\Controllers\Web\Hq\HqPaymentsController;
 use App\Http\Controllers\Web\Hq\HqPlansController;
 use App\Http\Controllers\Web\Hq\HqStaffController;
 use App\Http\Controllers\Web\ParentPortalController;
@@ -66,6 +67,10 @@ Route::prefix('hq')->name('hq.')->group(function (): void {
         Route::put('/plans/{plan}', [HqPlansController::class, 'update'])->name('plans.update');
         Route::post('/learners/{learner}/grants', [HqPlansController::class, 'grant'])->name('grants.store');
         Route::delete('/grants/{subscription}', [HqPlansController::class, 'revoke'])->name('grants.revoke');
+
+        Route::get('/payments', [HqPaymentsController::class, 'index'])->name('payments');
+        Route::post('/payments/{payment}/refund', [HqPaymentsController::class, 'refund'])->name('payments.refund');
+        Route::get('/payments/{payment}/receipt', [HqPaymentsController::class, 'receipt'])->name('payments.receipt');
 
         Route::get('/integrations', [HqIntegrationsController::class, 'index'])->name('integrations');
         Route::put('/integrations/{provider}', [HqIntegrationsController::class, 'update'])->name('integrations.update');

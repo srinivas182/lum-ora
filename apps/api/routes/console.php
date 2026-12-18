@@ -1,6 +1,7 @@
 <?php
 
 use App\Domain\Access\Role;
+use App\Domain\Billing\BillingService;
 use App\Domain\Identity\TokenIssuer;
 use App\Models\LearnerProfile;
 use App\Models\MessageLog;
@@ -35,6 +36,10 @@ Schedule::call(function (): void {
             $learner->forceDelete();
         });
 })->name('purge-closed-learners')->daily()->at('02:30');
+
+// Billing: missed renewals, payment reminders, end of grace, price-change notices.
+Schedule::call(fn () => app(BillingService::class)->sweep())
+    ->name('billing-sweep')->dailyAt('07:15')->withoutOverlapping();
 
 /*
 | First HQ admin. Run on the server only: php artisan lumora:hq-admin you@lumora.co.za

@@ -8,6 +8,7 @@ use App\Domain\Integrations\ProviderCatalog;
 use App\Domain\Integrations\ProviderDefinition;
 use App\Models\IntegrationSetting;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 
 it('lists providers for every category, including the main South African gateways', function () {
     $catalog = app(ProviderCatalog::class);
@@ -54,9 +55,10 @@ it('reports missing settings and stores the test result', function () {
     $result = $manager->test('payfast');
     expect($result->ok)->toBeFalse()->and($result->message)->toContain('merchant_key');
 
-    $manager->save('payfast', ['merchant_key' => 'k', 'passphrase' => 'p'], true);
-    expect($manager->test('payfast')->message)->toContain('Sprint 2');
-    expect(IntegrationSetting::where('provider', 'payfast')->first()->last_test_ok)->toBeTrue();
+    Http::fake(['payments.yoco.com/api/webhooks' => Http::response(['webhooks' => []])]);
+    $manager->save('yoco', ['public_key' => 'pk', 'secret_key' => 'sk'], true);
+    expect($manager->test('yoco')->message)->toContain('Connected to Yoco');
+    expect(IntegrationSetting::where('provider', 'yoco')->first()->last_test_ok)->toBeTrue();
 });
 
 it('uses a registered live tester when one exists', function () {

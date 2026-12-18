@@ -2,6 +2,8 @@
 
 use App\Http\Controllers\Api\V1\Auth\OtpController;
 use App\Http\Controllers\Api\V1\Auth\SessionController;
+use App\Http\Controllers\Api\V1\Billing\BillingController;
+use App\Http\Controllers\Api\V1\Billing\PaymentWebhookController;
 use App\Http\Controllers\Api\V1\CurriculumController;
 use App\Http\Controllers\Api\V1\Family\AccountController;
 use App\Http\Controllers\Api\V1\Family\ConsentController;
@@ -68,10 +70,20 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         Route::get('learners/{learner}/data-exports', [DataExportController::class, 'index'])->name('learners.exports.index');
         Route::post('learners/{learner}/data-exports', [DataExportController::class, 'store'])->name('learners.exports.store');
         Route::get('learners/{learner}/data-exports/{export}/download', [DataExportController::class, 'download'])->name('learners.exports.download');
+
+        // Billing (Sprint 2): read on web and app; buy, change and refund on the website.
+        Route::get('learners/{learner}/billing', [BillingController::class, 'show'])->name('learners.billing.show');
+        Route::post('learners/{learner}/billing/checkout', [BillingController::class, 'checkout'])->middleware('throttle:auth')->name('learners.billing.checkout');
+        Route::post('learners/{learner}/billing/change', [BillingController::class, 'change'])->name('learners.billing.change');
+        Route::post('learners/{learner}/billing/cancel', [BillingController::class, 'cancel'])->name('learners.billing.cancel');
+        Route::post('learners/{learner}/billing/card', [BillingController::class, 'card'])->name('learners.billing.card');
+        Route::post('learners/{learner}/billing/payments/{payment}/refund', [BillingController::class, 'refund'])->name('learners.billing.refund');
+        Route::get('learners/{learner}/billing/payments/{payment}/receipt', [BillingController::class, 'receipt'])->name('learners.billing.receipt');
     });
 
     Route::middleware('throttle:webhooks')->group(function (): void {
         Route::get('webhooks/whatsapp', [WhatsAppWebhookController::class, 'verify'])->name('webhooks.whatsapp.verify');
         Route::post('webhooks/whatsapp', [WhatsAppWebhookController::class, 'receive'])->name('webhooks.whatsapp');
+        Route::post('webhooks/{gateway}', PaymentWebhookController::class)->whereIn('gateway', ['payfast', 'paystack'])->name('webhooks.payments');
     });
 });

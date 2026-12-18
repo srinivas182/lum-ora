@@ -3,8 +3,14 @@
 namespace App\Providers;
 
 use App\Domain\Access\Role;
+use App\Domain\Billing\Gateways\PayFastGateway;
+use App\Domain\Billing\Gateways\PaystackGateway;
 use App\Domain\Integrations\IntegrationManager;
 use App\Domain\Integrations\ProviderCatalog;
+use App\Domain\Integrations\Testers\AzureSpeechTester;
+use App\Domain\Integrations\Testers\BackupGatewayTester;
+use App\Domain\Integrations\Testers\GoogleSpeechTester;
+use App\Domain\Integrations\Testers\S3Tester;
 use App\Domain\Messaging\MessageRouter;
 use App\Models\User;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -53,6 +59,8 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('hq.settings', $admin);
         Gate::define('hq.plans', $admin);
         Gate::define('hq.grants', fn (User $user): bool => $user->hasAnyRole([Role::HqAdmin->value, Role::Support->value]));
+        Gate::define('hq.payments', fn (User $user): bool => $user->hasAnyRole([Role::HqAdmin->value, Role::Support->value]));
+        Gate::define('hq.refunds', fn (User $user): bool => $user->hasRole(Role::HqAdmin->value));
         Gate::define('hq.families', fn (User $user): bool => $user->hasAnyRole([Role::HqAdmin->value, Role::Support->value]));
         Gate::define('hq.audit', fn (User $user): bool => $user->hasAnyRole([Role::HqAdmin->value, Role::Support->value]));
 
@@ -61,5 +69,16 @@ class AppServiceProvider extends ServiceProvider
         foreach (MessageRouter::SENDERS as $provider => $sender) {
             $integrations->registerTester($provider, $sender);
         }
+
+        // Sprint 2: payments, speech and storage.
+        $integrations->registerTester('payfast', PayFastGateway::class);
+        $integrations->registerTester('paystack', PaystackGateway::class);
+        foreach (['yoco', 'ozow', 'peach'] as $backup) {
+            $integrations->registerTester($backup, BackupGatewayTester::class);
+        }
+        $integrations->registerTester('azure_speech', AzureSpeechTester::class);
+        $integrations->registerTester('google_speech', GoogleSpeechTester::class);
+        $integrations->registerTester('s3', S3Tester::class);
+        $integrations->registerTester('s3_compatible', S3Tester::class);
     }
 }

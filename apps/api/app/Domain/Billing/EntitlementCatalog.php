@@ -62,12 +62,14 @@ final class EntitlementCatalog
             return '';
         }
         if ($feature['type'] === 'bool') {
-            return $value ? 'Included' : '—';
+            return $value ? 'Included' : 'Not included';
         }
 
         return match (true) {
             $value === null => 'Unlimited',
-            $value === 0 || $value === false => '—',
+            $value === 0 || $value === false => 'Not included',
+            // "1 skill", "1 credit", "5 lessons".
+            $value === 1 => trim('1 '.rtrim($feature['unit'], 's')),
             default => trim($value.' '.$feature['unit']),
         };
     }
