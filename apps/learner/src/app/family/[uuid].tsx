@@ -13,6 +13,7 @@ import { ParentStrengthCard, SparkCards } from '@/components/strength-map';
 import { gatePassedRecently } from '@/session/gate-pass';
 import { useSession } from '@/session/session';
 import { fontFamily } from '@/theme/world';
+import { tr } from '@/i18n/tr';
 
 interface Purpose { purpose: string; required: boolean; granted: boolean; title: string; body: string; changed_at: string | null }
 interface HistoryEntry { purpose: string; granted: boolean; recorded_at: string; source: string }
@@ -59,7 +60,7 @@ export default function ChildSettings() {
   useEffect(() => { void load(); }, [load]);
 
   if (!allowed) return <Redirect href="/who" />;
-  if (!learner) return <GrownUpScreen title="Loading…">{notice && <Notice tone="error">{notice.text}</Notice>}</GrownUpScreen>;
+  if (!learner) return <GrownUpScreen title={tr('ui.loading')}>{notice && <Notice tone="error">{notice.text}</Notice>}</GrownUpScreen>;
 
   async function run(action: () => Promise<unknown>, success?: string) {
     setNotice(null);
@@ -73,13 +74,13 @@ export default function ChildSettings() {
   }
 
   const change = (p: Purpose, granted: boolean) => {
-    const go = () => void run(() => call('POST', `${base}/consents`, { purpose: p.purpose, granted }), granted ? 'Consent given.' : 'Consent withdrawn.');
+    const go = () => void run(() => call('POST', `${base}/consents`, { purpose: p.purpose, granted }), granted ? tr('ui.consent-given') : tr('ui.consent-withdrawn'));
     if (granted) return go();
-    Alert.alert(`Turn off “${p.title}”?`, 'You can turn it back on at any time.', [{ text: 'Cancel', style: 'cancel' }, { text: 'Turn off', style: 'destructive', onPress: go }]);
+    Alert.alert(`Turn off “${p.title}”?`, tr('ui.you-can-turn-it-back-on'), [{ text: tr('common.cancel'), style: 'cancel' }, { text: tr('ui.turn-off'), style: 'destructive', onPress: go }]);
   };
 
   return (
-    <GrownUpScreen title={learner.display_name} sub={`Age ${learner.age}${learner.grade ? ` · ${learner.grade.name}` : ''} · ${learner.world.band}`}>
+    <GrownUpScreen title={learner.display_name} sub={`${tr('ui.age', { age: learner.age })}${learner.grade ? ` · ${learner.grade.name}` : ''} · ${learner.world.band}`}>
       <View style={{ alignItems: 'flex-start' }}><AvatarBadge choice={learner.avatar} world={learner.world.key} size={72} /></View>
       {notice && <Notice tone={notice.tone}>{notice.text}</Notice>}
 
@@ -88,39 +89,39 @@ export default function ChildSettings() {
       <ParentStrengthCard learnerUuid={learner.uuid} name={learner.first_name} token={guardianToken} />
       <LearningCard learner={learner} token={guardianToken} />
 
-      <Card title="Consent & privacy" body="What Lumora may do for this child. Required items keep the account working.">
+      <Card title={tr('ui.consent-privacy')} body={tr('ui.what-lumora-may-do-for-this')}>
         {purposes.map((p) => (
           <Row key={p.purpose} label={p.title} detail={p.required ? `${p.body} (required)` : p.body}
             right={<Toggle label={p.title} value={p.granted} disabled={p.required} onChange={(v) => change(p, v)} />} />
         ))}
       </Card>
 
-      <Card title="Consent history">
-        {history.length === 0 && <Text style={{ fontFamily: fontFamily.body, color: '#647084' }}>No changes yet.</Text>}
-        {history.slice(0, 20).map((h, i) => <Row key={i} label={`${h.granted ? 'Given' : 'Withdrawn'}: ${purposes.find((p) => p.purpose === h.purpose)?.title ?? h.purpose}`} detail={when(h.recorded_at)} />)}
+      <Card title={tr('ui.consent-history')}>
+        {history.length === 0 && <Text style={{ fontFamily: fontFamily.body, color: '#647084' }}>{tr('ui.no-changes-yet')}</Text>}
+        {history.slice(0, 20).map((h, i) => <Row key={i} label={`${h.granted ? 'Given' : tr('ui.withdrawn')}: ${purposes.find((p) => p.purpose === h.purpose)?.title ?? h.purpose}`} detail={when(h.recorded_at)} />)}
       </Card>
 
-      <Card title="Download this child's data" body="A readable PDF and a JSON file of everything Lumora holds about this child. Links last 7 days.">
+      <Card title={tr('ui.download-this-childs-data')} body={tr('ui.a-readable-pdf-and-a-json')}>
         {exports.map((x) => (
-          <Row key={x.id} label={`Requested ${when(x.requested_at)}`} detail={x.status === 'ready' ? 'Ready' : x.status === 'expired' ? 'Expired' : 'Preparing…'}
-            right={x.status === 'ready' ? <Button variant="link" label="Open PDF" onPress={() => void call<{ url: string }>('POST', `${base}/data-exports/${x.id}/link`, { format: 'pdf' }).then((r) => Linking.openURL(r.url)).catch((e) => setNotice({ tone: 'error', text: messageOf(e) }))} /> : undefined} />
+          <Row key={x.id} label={`Requested ${when(x.requested_at)}`} detail={x.status === 'ready' ? 'Ready' : x.status === 'expired' ? tr('ui.expired') : tr('ui.preparing')}
+            right={x.status === 'ready' ? <Button variant="link" label={tr('ui.open-pdf')} onPress={() => void call<{ url: string }>('POST', `${base}/data-exports/${x.id}/link`, { format: 'pdf' }).then((r) => Linking.openURL(r.url)).catch((e) => setNotice({ tone: 'error', text: messageOf(e) }))} /> : undefined} />
         ))}
-        <Button variant="ghost" label="Prepare a download" onPress={() => void run(() => call('POST', `${base}/data-exports`), 'We are preparing the download. Check back in a minute.')} />
+        <Button variant="ghost" label={tr('ui.prepare-a-download')} onPress={() => void run(() => call('POST', `${base}/data-exports`), tr('ui.we-are-preparing-the-download-check'))} />
       </Card>
 
-      <Card title="Profile">
-        <Field label="Name shown in Lumora"><Input value={name} onChangeText={setName} maxLength={40} /></Field>
-        <Button variant="dark" label="Save" onPress={() => void run(() => call('PATCH', base, { display_name: name }).then(refresh), 'Saved.')} />
+      <Card title={tr('ui.profile')}>
+        <Field label={tr('ui.name-shown-in-lumora')}><Input value={name} onChangeText={setName} maxLength={40} /></Field>
+        <Button variant="dark" label={tr('ui.save')} onPress={() => void run(() => call('PATCH', base, { display_name: name }).then(refresh), tr('ui.saved'))} />
       </Card>
 
       {(learner.can_have_own_login || learner.has_own_login) && <OwnLogin learner={learner} base={base} call={call} onChanged={() => void load()} />}
 
-      <Card title="Close profile" body="Closing hides the profile at once. You can restore it within 30 days; after that it is deleted for good.">
-        <Field label={`Type ${learner.first_name} to confirm`}><Input value={confirmName} onChangeText={setConfirmName} autoCapitalize="words" /></Field>
-        <Button variant="ghost" label={`Close ${learner.first_name}'s profile`} disabled={confirmName.trim() !== learner.first_name}
+      <Card title={tr('ui.close-profile')} body={tr('ui.closing-hides-the-profile-at-once')}>
+        <Field label={tr('ui.type-name-to-confirm', { name: learner.first_name })}><Input value={confirmName} onChangeText={setConfirmName} autoCapitalize="words" /></Field>
+        <Button variant="ghost" label={tr('ui.close-profile-of', { name: learner.first_name })} disabled={confirmName.trim() !== learner.first_name}
           onPress={() => void call('DELETE', base, { confirm_name: confirmName.trim() }).then(refresh).then(() => router.replace('/grown-ups')).catch((e) => setNotice({ tone: 'error', text: messageOf(e) }))} />
       </Card>
-      <Button variant="ghost" label="Back" onPress={() => router.back()} />
+      <Button variant="ghost" label={tr('common.back')} onPress={() => router.back()} />
     </GrownUpScreen>
   );
 }
@@ -143,25 +144,25 @@ function OwnLogin({ learner, base, call, onChanged }: { learner: Learner; base: 
 
   if (learner.has_own_login) {
     return (
-      <Card title="Own login" body={`${learner.first_name} signs in with their own number or email.`}>
-        <Button variant="ghost" label="Remove own login" onPress={() => void call('DELETE', `${base}/login`).then(onChanged)} />
+      <Card title={tr('ui.own-login')} body={`${learner.first_name} signs in with their own number or email.`}>
+        <Button variant="ghost" label={tr('ui.remove-own-login')} onPress={() => void call('DELETE', `${base}/login`).then(onChanged)} />
       </Card>
     );
   }
   if (challenge) {
     return (
-      <Card title="Own login" body={`Ask ${learner.first_name} for the code sent to ${challenge.destination_masked}.`}>
-        <CodeBoxes value={code} onChange={setCode} label="Code" onComplete={(v) => confirm(v)} invalid={!!error} />
+      <Card title={tr('ui.own-login')} body={`Ask ${learner.first_name} for the code sent to ${challenge.destination_masked}.`}>
+        <CodeBoxes value={code} onChange={setCode} label={tr('ui.code')} onComplete={(v) => confirm(v)} invalid={!!error} />
         {error && <Notice tone="error">{error}</Notice>}
-        <Button label="Confirm" disabled={code.length < 6} onPress={() => confirm(code)} />
-        <Button variant="link" label="Back" onPress={() => { setChallenge(null); setCode(''); }} />
+        <Button label={tr('ui.confirm')} disabled={code.length < 6} onPress={() => confirm(code)} />
+        <Button variant="link" label={tr('common.back')} onPress={() => { setChallenge(null); setCode(''); }} />
       </Card>
     );
   }
   return (
-    <Card title="Own login (13+)" body={`Let ${learner.first_name} sign in on their own phone. They will get a code to confirm.`}>
+    <Card title={tr('ui.own-login-13')} body={`Let ${learner.first_name} sign in on their own phone. They will get a code to confirm.`}>
       <ContactField method={method} onMethod={setMethod} value={value} onChange={setValue} error={error} />
-      <Button variant="dark" label="Send code" onPress={() => {
+      <Button variant="dark" label={tr('ui.send-code')} onPress={() => {
         const c = contactValue(method, value);
         if (!c.value) return setError(c.error);
         void call<{ challenge_id: string; destination_masked: string }>('POST', `${base}/login`, { destination: c.value })
@@ -189,18 +190,18 @@ function LearningCard({ learner, token }: { learner: Learner; token: string | nu
     ]).then(([p, r, t, m]) => { setPlan(p.data); setResults(r.data); setTests(t.data); setMastery(m.data); }).catch(() => undefined);
   }, [learner.uuid, token]);
 
-  if (!learner.onboarded) return <Card title="Learning" body={`${learner.first_name} hasn’t finished getting started. Open their world to choose a grade, languages and goals.`} />;
-  if (!plan || !plan.available) return <Card title="Learning" body={plan ? 'Children under Grade R play and explore; there is no school plan.' : 'Loading…'} />;
+  if (!learner.onboarded) return <Card title={tr('ui.learning')} body={`${learner.first_name} hasn’t finished getting started. Open their world to choose a grade, languages and goals.`} />;
+  if (!plan || !plan.available) return <Card title={tr('ui.learning')} body={plan ? tr('ui.children-under-grade-r-play-and') : tr('ui.loading')} />;
 
   return (
     <Card title={`Learning plan · Term ${plan.term}`}>
       {tests?.tests_included === false && (
-        <Text style={styles.result}>Full topic tests and Lum AI are part of Premium and Platinum. {learner.first_name} can take a short 5-question check on each topic now; Premium adds full tests and Lum AI, where {learner.first_name} can ask Lumi for hints by typing, talking or taking a photo of a question. {learner.first_name} never sees this message.</Text>
+        <Text style={styles.result}>{tr('ui.full-topic-tests-and-lum-ai')}. {tr('ui.premium-explainer', { name: learner.first_name })}</Text>
       )}
       <DailyTarget learner={learner} token={token} />
       <ParentWeek learner={learner} token={token} />
       <LumChats learner={learner} token={token} />
-      <NotificationSettings token={token} learnerUuid={learner.uuid} title={`Reminders for ${learner.first_name}`} />
+      <NotificationSettings token={token} learnerUuid={learner.uuid} title={tr('ui.reminders-for', { name: learner.first_name })} />
       {mastery && (
         <Text style={styles.result}>
           Mastery: {(['mastered', 'confident', 'practising'] as const).map((l) => `${mastery.topics.filter((t) => t.level === l).length} ${MASTERY_LABEL[l].toLowerCase()}`).join(' · ')}
@@ -222,7 +223,7 @@ function LearningCard({ learner, token }: { learner: Learner; token: string | nu
               <Text style={styles.item}>{i.status === 'done' ? '✓' : '○'} {i.title}{i.kind === 'catch_up' ? ` · Catch-up (${i.grade})` : ''}</Text>
               {i.kind === 'catch_up' && (
                 <Text accessibilityRole="button" onPress={() => setWhy(why === i.topic ? null : i.topic)} style={styles.why}>
-                  {why === i.topic ? `${i.reason}. The placement check showed this earlier topic needs another look first.` : 'Why this?'}
+                  {why === i.topic ? `${i.reason}. The placement check showed this earlier topic needs another look first.` : tr('strengths.why')}
                 </Text>
               )}
             </View>
@@ -245,18 +246,18 @@ function LumChats({ learner, token }: { learner: Learner; token: string | null }
   }, [learner.uuid, token]);
   if (privateNow) return (
     <Text style={[styles.item, { marginBottom: 8 }]}>
-      Lum AI: {privateNow.messages_this_week} questions this week{privateNow.safety_alerts > 0 ? `, ${privateNow.safety_alerts} safety alerts in 30 days` : ''}. From 14, {learner.first_name}’s Lumi chats are private; you are still told if something suggests they may need support.
+      Lum AI: {tr('ui.questions-this-week', { n: privateNow.messages_this_week })}{privateNow.safety_alerts > 0 ? ` · ${tr('ui.safety-alerts-30-days', { n: privateNow.safety_alerts })}` : '.'} From 14, {learner.first_name}’s Lumi chats are private; you are still told if something suggests they may need support.
     </Text>
   );
   if (!chats) return null;
   return (
     <View style={{ gap: 4, marginBottom: 8 }}>
-      <Text style={styles.subject}>Lum AI chats</Text>
+      <Text style={styles.subject}>{tr('ui.lum-ai-chats')}</Text>
       {chats.length === 0 && <Text style={styles.item}>{learner.first_name} hasn’t asked Lumi anything yet.</Text>}
       {chats.slice(0, 8).map((c) => (
         <View key={c.uuid}>
           <Text accessibilityRole="button" style={styles.item} onPress={() => (open?.uuid === c.uuid ? setOpen(null) : void request<{ data: { messages: LumMessage[] } }>('GET', `/learners/${learner.uuid}/lum/conversations/${c.uuid}`, undefined, token).then((r) => setOpen({ uuid: c.uuid, messages: r.data.messages })))}>
-            {c.flagged ? '⚑ ' : '› '}{c.first ?? 'Photo question'}{c.topic ? ` · ${c.topic}` : ''}
+            {c.flagged ? '⚑ ' : '› '}{c.first ?? tr('ui.photo-question')}{c.topic ? ` · ${c.topic}` : ''}
           </Text>
           {open?.uuid === c.uuid && open.messages.map((m) => <Text key={m.uuid} style={[styles.why, { textDecorationLine: 'none' }]}>{m.role === 'lumi' ? 'Lumi' : learner.first_name}: {m.text}</Text>)}
         </View>
@@ -274,7 +275,7 @@ function ParentWeek({ learner, token }: { learner: Learner; token: string | null
   if (!data) return null;
   return (
     <View style={{ gap: 6, marginBottom: 8 }}>
-      <Text style={styles.subject}>Learning days</Text>
+      <Text style={styles.subject}>{tr('ui.learning-days')}</Text>
       <Text style={styles.item}>{learner.first_name} learned on {data.week.days.length} of a goal of {data.week.goal} days this week, and {data.days.length} days this month. No streaks; a missed day costs nothing.</Text>
       <GoalPicker learnerUuid={learner.uuid} goal={data.week.goal} token={token} onSaved={(wk) => setData({ ...data, week: wk })} />
     </View>
@@ -291,7 +292,7 @@ function DailyTarget({ learner, token }: { learner: Learner; token: string | nul
   const pick = (n: number) => { setValue(n); void request('PUT', `/learners/${learner.uuid}/home`, { daily_target: n }, token).catch(() => undefined); };
   return (
     <View style={{ gap: 6, marginBottom: 8 }}>
-      <Text style={styles.subject}>Topics a day</Text>
+      <Text style={styles.subject}>{tr('ui.topics-a-day')}</Text>
       <View style={{ flexDirection: 'row', gap: 6 }} accessibilityRole="radiogroup">
         {[1, 2, 3, 4, 5, 6].map((n) => (
           <Text key={n} accessibilityRole="radio" accessibilityState={{ checked: value === n }} onPress={() => pick(n)}

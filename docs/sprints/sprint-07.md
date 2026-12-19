@@ -1,6 +1,6 @@
 # Sprint 7 · Strength Map
 
-Phase 1 (Launch) · Weeks 15–16 · Teams A and B · **Status: approved 18 Dec 2026; revised 19 Dec 2026 for fully automatic content (S7-5) and the isiZulu screen text (S7-6); in build** (six strength area wording pending from Lumora)
+Phase 1 (Launch) · Weeks 15–16 · Teams A and B · **Status: approved 18 Dec 2026; revised 19 Dec 2026 for fully automatic content (S7-5) and the isiZulu screen text (S7-6); delivered 19 Dec 2026 (7A–7E, PRs #26–#31)** (six strength area wording pending from Lumora)
 
 ---
 
@@ -169,6 +169,19 @@ Phase 1 (Launch) · Weeks 15–16 · Teams A and B · **Status: approved 18 Dec 
 - **Still English on purpose**: subject and topic names (official CAPS names), world names (brand names) and the badge names and descriptions (these wait for Lumora's badge wording).
 - **Part 2** moves the parent screens: the dashboard, notifications and the child's page.
 - Checks: Pest passed 364 of 364, typecheck and all JS tests passed, and the Vite build and Expo Android export both completed. The learner screens were checked in a browser in isiZulu.
+
+## 3f. What 7E delivered, part 2: parent screens (19 Dec 2026)
+
+- **The parent screens from Sprints 3–6 now show isiZulu** for parents whose account language is isiZulu, on the website and in the app:
+  - the family dashboard, approvals and controls;
+  - the child's page (all tabs: learning, consent and privacy, avatar, subscription, profile, own login);
+  - notification settings and quiet hours, the parent menu and grown-ups;
+  - the avatar builder, which children use too.
+- That includes the sentences with the child's name and numbers: "Lapho Thabo adinga khona usizo", the week line, Lum AI use, age, the long explanations for privacy changes, downloads, closing a profile, Premium and teen privacy.
+- About 175 more dictionary keys, shared by web and app. Five more lists built at load time became functions, so they switch language too.
+- **Fixed during the build**: the text-swapping script treated a TypeScript type (`=> Promise<…>`) as screen text in one file. The typecheck caught it, and it was reverted and removed from the dictionary.
+- **Still English on purpose**: brand names (Lumora, Lum AI, WhatsApp, Premium), file types, CAPS subject and topic names, and badge wording (waiting for Lumora).
+- Checks: Pest passed 364 of 364, typecheck and all JS tests passed, and the Vite build and Expo Android export both completed. The parent's child page was checked in a browser in isiZulu.
 
 ## 4. Specification
 

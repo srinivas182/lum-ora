@@ -11,6 +11,7 @@ import { gatePassedRecently } from '@/session/gate-pass';
 import { useSession } from '@/session/session';
 import { useLowData } from '@/theme/low-data';
 import { fontFamily } from '@/theme/world';
+import { tr } from '@/i18n/tr';
 
 /** Grown-ups (behind the parent PIN): parent portal, each child's plan (read-only), low-data mode, sign out. */
 export default function GrownUps() {
@@ -32,25 +33,25 @@ export default function GrownUps() {
   return (
     <SafeAreaView style={styles.safe}>
       <ScrollView contentContainerStyle={styles.wrap}>
-        <Text style={styles.title} accessibilityRole="header">Grown-ups</Text>
+        <Text style={styles.title} accessibilityRole="header">{tr('who.grownUps')}</Text>
         <Text style={styles.sub}>Signed in as {account?.name}</Text>
 
         <View style={styles.card}>
-          <Text style={styles.cardTitle}>Family and privacy</Text>
-          <Text style={styles.body}>Everything here is also on the Lumora website, plus adding children and plans.</Text>
-          <Button variant="dark" label="Open the parent portal" onPress={() => void Linking.openURL(`${API_URL}/parent`)} />
+          <Text style={styles.cardTitle}>{tr('ui.family-and-privacy')}</Text>
+          <Text style={styles.body}>{tr('ui.everything-here-is-also-on-the')}</Text>
+          <Button variant="dark" label={tr('ui.open-the-parent-portal')} onPress={() => void Linking.openURL(`${API_URL}/parent`)} />
         </View>
 
         {!ownLogin && <FamilyOverview token={guardianToken} />}
         {!ownLogin && (
           <View style={styles.card}>
-            <Text style={styles.cardTitle}>Your children</Text>
+            <Text style={styles.cardTitle}>{tr('ui.your-children')}</Text>
             {account?.learners.map((l) => (
               <Pressable key={l.uuid} accessibilityRole="button" onPress={() => router.push(`/family/${l.uuid}`)} style={styles.childRow}>
                 <AvatarBadge choice={l.avatar} world={l.world.key} size={44} />
                 <View style={{ flex: 1 }}>
                   <Text style={styles.childName}>{l.display_name}</Text>
-                  <Text style={styles.body}>Privacy, data, profile, own login</Text>
+                  <Text style={styles.body}>{tr('ui.privacy-data-profile-own-login')}</Text>
                 </View>
                 <Text style={styles.chev}>›</Text>
               </Pressable>
@@ -58,10 +59,10 @@ export default function GrownUps() {
             {closed.map((l) => (
               <View key={l.uuid} style={styles.childRow}>
                 <Text style={[styles.body, { flex: 1 }]}>{l.display_name} (closed, can be restored)</Text>
-                <Button variant="link" label="Restore" onPress={() => void request('POST', `/learners/${l.uuid}/restore`, undefined, guardianToken).then(refresh).then(loadClosed)} />
+                <Button variant="link" label={tr('ui.restore')} onPress={() => void request('POST', `/learners/${l.uuid}/restore`, undefined, guardianToken).then(refresh).then(loadClosed)} />
               </View>
             ))}
-            <Button variant="ghost" label="Account & security" onPress={() => router.push('/family/account')} />
+            <Button variant="ghost" label={tr('ui.account-security')} onPress={() => router.push('/family/account')} />
           </View>
         )}
 
@@ -69,18 +70,18 @@ export default function GrownUps() {
 
         <View style={styles.card}>
           <Text style={styles.cardTitle}>Low-data mode {enabled ? '· on' : ''}</Text>
-          <Text style={styles.body}>Turns off moving animations, loads smaller pictures and skips downloads in advance.</Text>
+          <Text style={styles.body}>{tr('ui.turns-off-moving-animations-loads-smaller')}</Text>
           <View style={styles.segment} accessibilityRole="radiogroup">
             {(['auto', 'on', 'off'] as const).map((p) => (
               <Pressable key={p} accessibilityRole="radio" accessibilityState={{ checked: preference === p }} onPress={() => setPreference(p)} style={[styles.option, preference === p && styles.optionOn]}>
-                <Text style={[styles.optionText, preference === p && { color: '#FFFFFF' }]}>{p === 'auto' ? 'Automatic' : p === 'on' ? 'Always on' : 'Off'}</Text>
+                <Text style={[styles.optionText, preference === p && { color: '#FFFFFF' }]}>{p === 'auto' ? tr('ui.automatic') : p === 'on' ? tr('ui.always-on') : 'Off'}</Text>
               </Pressable>
             ))}
           </View>
         </View>
 
-        <Button variant="ghost" label="Back to Who’s learning?" onPress={() => router.replace('/who')} />
-        <Button variant="link" label="Sign out of this device" onPress={() => void signOut().then(() => router.replace('/welcome'))} />
+        <Button variant="ghost" label={tr('ui.back-to-whos-learning')} onPress={() => router.replace('/who')} />
+        <Button variant="link" label={tr('ui.sign-out-of-this-device')} onPress={() => void signOut().then(() => router.replace('/welcome'))} />
       </ScrollView>
     </SafeAreaView>
   );
