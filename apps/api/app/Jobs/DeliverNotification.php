@@ -86,7 +86,7 @@ final class DeliverNotification implements ShouldQueue
         $template = ((array) json_decode((string) ($type->templates ?? 'null'), true))[$language] ?? null;
         if ($user?->phone !== null && is_array($template) && ($template['status'] ?? '') === 'APPROVED' && $router->available(IntegrationCategory::WhatsApp)) {
             $router->send(new OutboundMessage(IntegrationCategory::WhatsApp, $user->phone, (string) $n->body, $n->type,
-                template: ['name' => (string) $template['name'], 'language' => (string) ($template['code'] ?? $language), 'params' => array_map('strval', (array) ($data['params'] ?? []))]));
+                template: ['name' => (string) $template['name'], 'language' => (string) ($template['code'] ?? $language), 'params' => array_map('strval', (array) ($data['params'] ?? [])), 'buttons' => array_map('strval', (array) ($data['buttons'] ?? []))]));
 
             return ['sent', null];
         }

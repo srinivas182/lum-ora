@@ -9,7 +9,7 @@ import { Alert, ArrowLeft, Button, Card, Field, TextInput, WorldChip } from '../
 import { api, MASTERY_LABEL, messageOf, type Grade, type Learner, type LearnerPlan, type MasteryView, type PlacementResult, type CalendarView, type LumMessage, ApiError } from '../../lib/api';
 import { GoalPicker } from '../../components/LearningCalendar';
 import { ChildOverview } from '../../components/ParentDashboard';
-import { ParentStrengthCard } from '../../components/StrengthMap';
+import { ParentStrengthCard, SparkCards } from '../../components/StrengthMap';
 import { NotificationSettings } from '../../components/NotificationSettings';
 
 interface ConsentState {
@@ -302,6 +302,7 @@ function LearningTab({ learner }: { learner: Learner }) {
     if (!plan.available) return (
         <div className="space-y-5">
             <ChildOverview learnerUuid={learner.uuid} name={learner.first_name} />
+            <SparkCards learnerUuid={learner.uuid} name={learner.first_name} />
             <ParentStrengthCard learnerUuid={learner.uuid} name={learner.first_name} world={learner.world.key} />
             <Card><p className="font-bold">No plan yet.</p><p className="mt-1 text-sm text-lumora-muted">Children under Grade R play and explore; there is no school plan.</p></Card>
         </div>
@@ -317,6 +318,7 @@ function LearningTab({ learner }: { learner: Learner }) {
                 </Card>
             )}
             <ChildOverview learnerUuid={learner.uuid} name={learner.first_name} />
+            <SparkCards learnerUuid={learner.uuid} name={learner.first_name} />
             <ParentStrengthCard learnerUuid={learner.uuid} name={learner.first_name} world={learner.world.key} />
             <DailyTarget learnerUuid={learner.uuid} name={learner.first_name} />
             <ParentWeek learnerUuid={learner.uuid} name={learner.first_name} />

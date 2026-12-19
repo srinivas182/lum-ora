@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Domain\Integrations\IntegrationManager;
 use App\Domain\Messaging\MessageStatus;
+use App\Domain\Strengths\SparkCards;
 use App\Http\Controllers\Controller;
 use App\Models\MessageLog;
 use App\Models\User;
@@ -47,6 +48,13 @@ final class WhatsAppWebhookController extends Controller
         foreach ($entries as $entry) {
             foreach ((array) data_get($entry, 'changes', []) as $change) {
                 foreach ((array) data_get($change, 'value.messages', []) as $incoming) {
+                    // Sprint 7D: a Spark Card quick reply (template button, or an interactive reply).
+                    $payload = (string) (data_get($incoming, 'button.payload') ?? data_get($incoming, 'interactive.button_reply.id') ?? '');
+                    if ($payload !== '') {
+                        app(SparkCards::class)->fromWhatsApp((string) data_get($incoming, 'from'), $payload);
+
+                        continue;
+                    }
                     $this->incoming((string) data_get($incoming, 'from'), mb_strtolower(trim((string) data_get($incoming, 'text.body', ''))));
                 }
                 foreach ((array) data_get($change, 'value.statuses', []) as $status) {

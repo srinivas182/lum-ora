@@ -33,7 +33,12 @@ final class WhatsAppCloudSender extends ProviderSender
             $payload += ['type' => 'template', 'template' => [
                 'name' => (string) $message->template['name'],
                 'language' => ['code' => (string) ($message->template['language'] ?? 'en')],
-                'components' => [['type' => 'body', 'parameters' => array_map(fn ($v): array => ['type' => 'text', 'text' => mb_substr((string) $v, 0, 1000)], $message->template['params'] ?? [])]],
+                'components' => [
+                    ['type' => 'body', 'parameters' => array_map(fn ($v): array => ['type' => 'text', 'text' => mb_substr((string) $v, 0, 1000)], $message->template['params'] ?? [])],
+                    // Sprint 7D: quick-reply buttons carry a payload that comes back on the webhook.
+                    ...array_map(fn ($payload, $i): array => ['type' => 'button', 'sub_type' => 'quick_reply', 'index' => (string) $i, 'parameters' => [['type' => 'payload', 'payload' => mb_substr((string) $payload, 0, 128)]]],
+                        $message->template['buttons'] ?? [], array_keys($message->template['buttons'] ?? [])),
+                ],
             ]];
         } elseif ($message->isTest()) {
             $payload += ['type' => 'template', 'template' => ['name' => 'hello_world', 'language' => ['code' => 'en_US']]];

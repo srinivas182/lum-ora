@@ -159,6 +159,10 @@ All third-party providers are configured in **HQ → Integrations**, never in se
 
 - `App\Domain\Discovery`: `DiscoveryBody` (one validated format for an activity, saved with a version each time), `DiscoveryPlayer` (list, weekly suggestion, play; answers go to `StrengthMap::record`), `DiscoveryGenerator` (write → shape → moderation → second-model review → publish; `topUp` keeps each world stocked), `DiscoveryImages` and `ImageGenerator` (picture providers from the `images` integration category; balance by tags; vision check). Pictures are stored on the `public` disk under `discovery/`. HQ → Discovery is `HqDiscoveryController`.
 
+## 4t. Spark Cards (Sprint 7D)
+
+- `App\Domain\Strengths\SparkCards` (weekly cards per child, answers to `StrengthMap::record` with source `spark_card`, "noticed", the Sunday question, and WhatsApp quick replies via `fromWhatsApp`, which only accepts the guardian's own number) and `SparkCardGenerator` (write → moderation → second review). Quick-reply payloads travel in the notification's `data.buttons` to `DeliverNotification` and `WhatsAppCloudSender`.
+
 ## 5. API
 
 Versioned under `/api/v1`, JSON, rate-limited to 120 requests per minute per user or IP.

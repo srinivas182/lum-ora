@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Web\Hq;
 
+use App\Domain\Strengths\SparkCardGenerator;
 use App\Http\Controllers\Controller;
+use App\Models\SparkCard;
 use App\Models\Subject;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -35,6 +38,11 @@ final class HqStrengthsController extends Controller
                 'id' => $s->id, 'code' => $s->code, 'name' => $s->name,
                 'weights' => $map->get($s->id, collect())->mapWithKeys(fn (object $r): array => [(int) $r->strength_area_id => (float) $r->weight])->all(),
             ])->values(),
+            // Sprint 7D: Spark Cards, written automatically; HQ can edit, withdraw or add.
+            'sparkCards' => SparkCard::query()->orderBy('area')->orderByRaw("case status when 'published' then 0 when 'rejected' then 1 else 2 end")->orderBy('id')->get()
+                ->map(fn (SparkCard $c): array => ['uuid' => $c->uuid, 'area' => $c->area, 'icon' => $c->icon, 'prompt' => $c->prompt, 'noticed' => $c->noticed, 'status' => $c->status, 'source' => $c->source, 'checks' => $c->checks,
+                    'yes' => (int) DB::table('spark_answers')->where('spark_card_id', $c->id)->where('answer', 'yes')->count(), 'asked' => (int) DB::table('spark_answers')->where('spark_card_id', $c->id)->whereNotNull('answer')->count()])->values(),
+            'ai' => app(SparkCardGenerator::class)->available(),
             'evidence' => [
                 'learners' => DB::table('strength_evidence')->distinct()->count('learner_profile_id'),
                 'pieces' => DB::table('strength_evidence')->count(),
@@ -62,6 +70,36 @@ final class HqStrengthsController extends Controller
         activity('strengths')->causedBy($request->user())->withProperties(['area' => $area])->event('area_saved')->log('Strength area saved');
 
         return back()->with('status', 'Area saved.');
+    }
+
+    /** Create (no uuid) or edit a Spark Card. */
+    public function saveCard(Request $request, ?SparkCard $card = null): RedirectResponse
+    {
+        Gate::authorize('hq.content.edit');
+        $text = ['required', 'array:en,zu', 'size:2'];
+        $data = $request->validate([
+            'area' => ['required', Rule::exists('strength_areas', 'key')], 'icon' => ['required', 'string', 'max:8'],
+            'prompt' => $text, 'prompt.*' => ['required', 'string', 'max:200', 'regex:/\{name\}/'],
+            'noticed' => $text, 'noticed.*' => ['required', 'string', 'max:120'],
+            'status' => ['required', Rule::in(['published', 'withdrawn'])],
+        ], ['prompt.*.regex' => 'Use {name} where the child’s name goes.']);
+        $card = $card ?? new SparkCard(['source' => 'hq']);
+        $card->fill($data)->save();
+        activity('strengths')->causedBy($request->user())->withProperties(['card' => $card->uuid, 'status' => $card->status])->event('spark_card_saved')->log('Spark Card saved');
+
+        return back()->with('status', 'Spark Card saved.');
+    }
+
+    public function generateCards(Request $request, SparkCardGenerator $generator): RedirectResponse
+    {
+        Gate::authorize('hq.content.edit');
+        $area = $request->validate(['area' => ['required', Rule::exists('strength_areas', 'key')]])['area'];
+        if (! $generator->available()) {
+            return back()->with('error', 'Connect an AI provider in Integrations first.');
+        }
+        $n = $generator->generate((string) $area, 2);
+
+        return back()->with('status', $n > 0 ? "{$n} new Spark Card(s) written and checked." : 'No card passed the checks this time; see the rejected ones below.');
     }
 
     public function updateSubject(Request $request, Subject $subject): RedirectResponse

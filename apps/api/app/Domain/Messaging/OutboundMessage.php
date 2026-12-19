@@ -17,7 +17,7 @@ use InvalidArgumentException;
 final readonly class OutboundMessage
 {
     /**
-     * @param  array{name: string, language?: string, params?: list<string>}|null  $template  WhatsApp template (Sprint 6C), for messages outside the 24-hour window
+     * @param  array{name: string, language?: string, params?: list<string>, buttons?: list<string>}|null  $template  WhatsApp template (Sprint 6C), for messages outside the 24-hour window
      */
     public function __construct(
         public IntegrationCategory $channel,

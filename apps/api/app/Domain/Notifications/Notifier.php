@@ -27,7 +27,7 @@ final class Notifier
     public const CHANNELS = ['in_app', 'push', 'whatsapp', 'email', 'sms'];
 
     /**
-     * @param  array{title: string, body: string, title_zu?: string, body_zu?: string, url?: string, params?: list<string>, params_zu?: list<string>}  $message
+     * @param  array{title: string, body: string, title_zu?: string, body_zu?: string, url?: string, params?: list<string>, params_zu?: list<string>, buttons?: list<string>}  $message
      * @return list<string> uuids of the notifications created
      */
     public function send(User|LearnerProfile $to, string $type, array $message): array
@@ -59,7 +59,8 @@ final class Notifier
                 'uuid' => $uuid, 'user_id' => $isLearner ? null : $to->id, 'learner_profile_id' => $isLearner ? $to->id : null,
                 'type' => $type, 'channel' => $channel, 'title' => mb_substr($title, 0, 120), 'body' => $body,
                 'data' => json_encode(array_filter(['url' => $message['url'] ?? null, 'language' => $language,
-                    'params' => $language === 'zu' && isset($message['params_zu']) ? $message['params_zu'] : ($message['params'] ?? null)])),
+                    'params' => $language === 'zu' && isset($message['params_zu']) ? $message['params_zu'] : ($message['params'] ?? null),
+                    'buttons' => $message['buttons'] ?? null])), // Sprint 7D: WhatsApp quick-reply payloads
                 'status' => $channel === 'in_app' ? 'sent' : $status, 'reason' => $reason,
                 'send_after' => $status === 'held' ? $quietUntil : null, 'sent_at' => $channel === 'in_app' ? $now : null,
                 'created_at' => $now, 'updated_at' => $now,

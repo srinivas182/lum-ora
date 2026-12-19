@@ -92,4 +92,13 @@ export const zu: Partial<Strings> = {
   'parent.strengths.reset': 'Qala kabusha imephu',
   'parent.strengths.reset.confirm': 'Lokhu kususa konke imephu ekufundile ngo-{name}. Uqhubeke?',
   'parent.strengths.empty': '{name} akakadlali umsebenzi wokuthola okwamanje.',
+  'sparks.title': 'Amakhadi Ezinhlansi',
+  'sparks.body': 'Imibuzo emithathu esheshayo ngesonto lika-{name}. Izimpendulo zakho zisiza ukukhanyisa izinhlansi zika-{name}.',
+  'sparks.yes': 'Yebo',
+  'sparks.no': 'Hhayi kuleli sonto',
+  'sparks.unsure': 'Angiqiniseki',
+  'sparks.thanks': 'Siyabonga! Amakhadi amasha azofika ngesonto elizayo.',
+  'sparks.noticed': 'Izinhlansi esizibonile',
+  'sparks.times': 'izikhathi ezingu-{n}',
+  'sparks.change': 'Shintsha',
 };
