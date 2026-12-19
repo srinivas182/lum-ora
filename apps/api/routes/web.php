@@ -13,6 +13,7 @@ use App\Http\Controllers\Web\Hq\HqNotificationsController;
 use App\Http\Controllers\Web\Hq\HqPaymentsController;
 use App\Http\Controllers\Web\Hq\HqPlansController;
 use App\Http\Controllers\Web\Hq\HqStaffController;
+use App\Http\Controllers\Web\Hq\HqStrengthsController;
 use App\Http\Controllers\Web\LearnController;
 use App\Http\Controllers\Web\ParentPortalController;
 use App\Http\Controllers\Web\PortalAuthController;
@@ -119,6 +120,9 @@ Route::prefix('hq')->name('hq.')->group(function (): void {
         Route::post('/notifications/templates/refresh', [HqNotificationsController::class, 'refreshTemplates'])->name('notifications.templates');
         Route::post('/notifications/vapid', [HqNotificationsController::class, 'generateVapid'])->name('notifications.vapid');
         Route::post('/notifications/test', [HqNotificationsController::class, 'test'])->name('notifications.test');
+        Route::get('/strengths', [HqStrengthsController::class, 'index'])->name('strengths');
+        Route::put('/strengths/areas/{area}', [HqStrengthsController::class, 'updateArea'])->whereNumber('area')->name('strengths.areas');
+        Route::put('/strengths/subjects/{subject}', [HqStrengthsController::class, 'updateSubject'])->name('strengths.subjects');
         Route::get('/ai', [HqAiController::class, 'index'])->name('ai');
         Route::put('/ai/routes', [HqAiController::class, 'updateRoutes'])->name('ai.routes');
         Route::post('/ai/flagged/{conversation:uuid}/reviewed', [HqAiController::class, 'reviewed'])->name('ai.reviewed');

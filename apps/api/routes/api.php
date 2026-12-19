@@ -25,6 +25,7 @@ use App\Http\Controllers\Api\V1\Learning\MasteryController;
 use App\Http\Controllers\Api\V1\Learning\OnboardingController;
 use App\Http\Controllers\Api\V1\Learning\PlacementController;
 use App\Http\Controllers\Api\V1\Learning\SpeechController;
+use App\Http\Controllers\Api\V1\Learning\StrengthMapController;
 use App\Http\Controllers\Api\V1\Learning\SubjectsController;
 use App\Http\Controllers\Api\V1\MetaController;
 use App\Http\Controllers\Api\V1\NotificationsController;
@@ -119,6 +120,8 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         Route::get('learners/{learner}/home', [HomeController::class, 'show'])->name('learners.home.show');
         Route::put('learners/{learner}/home', [HomeController::class, 'update'])->name('learners.home.update');
         Route::get('learners/{learner}/calendar', [CalendarController::class, 'show'])->name('learners.calendar.show');
+        Route::get('learners/{learner}/strength-map', [StrengthMapController::class, 'show'])->name('learners.strengths.show');
+        Route::delete('learners/{learner}/strength-map', [StrengthMapController::class, 'destroy'])->name('learners.strengths.reset');
         Route::get('learners/{learner}/lum', [LumController::class, 'status'])->name('learners.lum.status');
         Route::post('learners/{learner}/lum/messages', [LumController::class, 'ask'])->middleware(['throttle:lum', 'learning.time'])->name('learners.lum.ask');
         Route::post('learners/{learner}/lum/transcribe', [LumController::class, 'transcribe'])->middleware(['throttle:lum', 'learning.time'])->name('learners.lum.transcribe');

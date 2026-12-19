@@ -28,6 +28,7 @@ export default function HqLayout({ title, children, actions }: { title: string; 
             { href: '/hq/staff', label: 'Staff', show: !!auth?.can.staff },
             { href: '/hq/curriculum', label: 'Curriculum', show: !!auth?.can.curriculum },
             { href: '/hq/content', label: 'Content', show: !!auth?.can.content },
+            { href: '/hq/strengths', label: 'Strengths', show: !!auth?.can.content },
             { href: '/hq/ai', label: 'AI', show: !!auth?.can.ai },
             { href: '/hq/notifications', label: 'Notifications', show: !!auth?.can.settings },
             { href: '/hq/plans', label: 'Plans', show: !!auth?.can.plans },

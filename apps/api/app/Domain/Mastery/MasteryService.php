@@ -7,6 +7,7 @@ namespace App\Domain\Mastery;
 use App\Domain\Avatar\AvatarService;
 use App\Domain\Notifications\Notifier;
 use App\Domain\Platform\PlatformSettings;
+use App\Domain\Strengths\StrengthMap;
 use App\Models\AssessmentAttempt;
 use App\Models\LearnerProfile;
 use App\Models\Topic;
@@ -146,6 +147,7 @@ final class MasteryService
         }
         DB::table('mastery_events')->insert(['learner_profile_id' => $learner->id, 'topic_id' => $topic->id, 'from' => $from === 'not_started' ? null : $from, 'to' => $to, 'reason' => mb_substr($reason, 0, 120), 'created_at' => $now]);
         $this->tickPlan($learner, $topic, $to);
+        app(StrengthMap::class)->fromMastery($learner, $topic, $to); // Sprint 7A
         if ($to === 'mastered') {
             $this->rewards($learner, $topic);
         }

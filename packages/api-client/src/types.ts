@@ -567,3 +567,29 @@ export interface ChildDashboard {
   controls: { daily_minutes: number | null; bedtime: string | null; lum_enabled: boolean; now: RestStatus };
   approvals: Approval[];
 }
+
+/** Sprint 7A: the Strength Map. Numbers (interest, ability) only for The Studio (14+); otherwise null. */
+export type StrengthConfidence = 'low' | 'medium' | 'high';
+export interface StrengthArea {
+  key: string;
+  name: string;
+  description: string;
+  explore: string;
+  icon: string;
+  colour: string;
+  /** 0 = no evidence yet … 3 = shines. */
+  glow: 0 | 1 | 2 | 3;
+  confidence: StrengthConfidence;
+  interest: number | null;
+  ability: number | null;
+  says: string;
+  why: { note: string; source: 'activity' | 'mastery' | 'spark_card' | 'lum_ai_topic'; kind: 'interest' | 'ability'; at: string }[];
+}
+export interface StrengthMapView {
+  areas: StrengthArea[];
+  numbers: boolean;
+  evidence_count: number;
+  updated_at: string | null;
+  history: { month: string; areas: Record<string, { glow: number; confidence: StrengthConfidence }> }[];
+  can_reset: boolean;
+}
