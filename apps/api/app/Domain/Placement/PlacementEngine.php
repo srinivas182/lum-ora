@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Placement;
 
-use App\Domain\Content\MathsVerifier;
+use App\Domain\Content\Interactions;
 use App\Domain\Curriculum\LearnerSubjects;
 use App\Domain\Curriculum\SchoolCalendar;
 use App\Domain\Learners\AgeWorld;
@@ -45,7 +45,7 @@ final class PlacementEngine
     public function __construct(
         private readonly LearnerSubjects $subjects,
         private readonly SchoolCalendar $calendar,
-        private readonly MathsVerifier $maths,
+        private readonly Interactions $interactions,
         private readonly PlanGenerator $plans,
     ) {}
 
@@ -314,22 +314,13 @@ final class PlacementEngine
         return $home !== 'en' && ContentItem::query()->where('language', $home)->where('status', 'published')->exists() ? $home : 'en';
     }
 
+    /** Accepts a renderer response (Sprint 4B) or a bare answer from older clients. */
     private function isCorrect(ContentVersion $version, mixed $answer): bool
     {
         $body = $version->body;
-        if (($body['interaction'] ?? null) === 'multiple_choice') {
-            return is_string($answer) && $answer === ($body['correct'] ?? null);
-        }
-        if (! is_string($answer) && ! is_int($answer) && ! is_float($answer)) {
-            return false;
-        }
-        $given = $this->maths->parseAnswer($answer);
-        $key = $this->maths->parseAnswer(is_numeric($body['answer'] ?? null) ? (float) $body['answer'] : (string) ($body['answer'] ?? ''));
-        if ($given !== null && $key !== null) {
-            return $this->maths->equal($given, $key, is_numeric($body['tolerance'] ?? null) ? (float) $body['tolerance'] : 0.0);
-        }
+        $response = is_array($answer) ? $answer : (($body['interaction'] ?? null) === 'multiple_choice' ? ['choice' => $answer] : ['value' => $answer]);
 
-        return mb_strtolower(trim((string) $answer)) === mb_strtolower(trim((string) ($body['answer'] ?? '')));
+        return $this->interactions->mark($body, $response)['correct'];
     }
 
     /**
@@ -343,13 +334,8 @@ final class PlacementEngine
         $asked = count($session->state['asked'] ?? []);
         $max = ($session->state['little'] ?? false) ? self::LITTLE_MAX : self::MAX;
 
-        return [
-            'uuid' => $item->uuid,
-            'stem' => $body['stem'] ?? '',
-            'interaction' => $body['interaction'] ?? 'multiple_choice',
-            'options' => array_map(fn (array $o): array => ['id' => (string) $o['id'], 'text' => (string) $o['text']], array_values(array_filter((array) ($body['options'] ?? []), 'is_array'))),
-            'read_aloud' => $body['read_aloud'] ?? $body['stem'] ?? '',
-            'progress' => ['answered' => $asked, 'max' => $max],
-        ];
+        return ['uuid' => $item->uuid, 'read_aloud' => $body['read_aloud'] ?? $body['stem'] ?? '']
+            + $this->interactions->forLearner($body, $item->uuid.$session->uuid)
+            + ['progress' => ['answered' => $asked, 'max' => $max]];
     }
 }

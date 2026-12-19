@@ -1,6 +1,8 @@
 import { router, useForm, usePage } from '@inertiajs/react';
 import { useState } from 'react';
+import { forLearner, mark, type LearnerQuestion, type Mark, type QuestionBody } from '@lumora/core';
 import HqLayout, { StatusPill } from '../../components/HqLayout';
+import { QuestionView } from '../../components/questions';
 import { Alert, Button, Card, Field, Select } from '../../components/ui';
 
 interface Opt { id?: number; code: string; name: string }
@@ -128,6 +130,7 @@ function ItemCard({ item }: { item: Item }) {
                     {item.checks.find((c) => c.check === 'ai_review')?.details?.scores ? (
                         <p className="text-lumora-muted">Review scores: {Object.entries(item.checks.find((c) => c.check === 'ai_review')!.details!.scores as Record<string, number>).map(([k, v]) => `${k.replace('_', ' ')} ${v}`).join(' · ')}</p>
                     ) : null}
+                    {item.type === 'practice_item' && item.body && !editing && <Preview item={item} />}
                     {editing ? (
                         <form onSubmit={(e) => { e.preventDefault(); form.put(`/hq/content/items/${item.uuid}`, { preserveScroll: true, onSuccess: () => setEditing(false) }); }} className="space-y-2">
                             <textarea aria-label="Item JSON" rows={14} className="w-full rounded-xl border border-lumora-line p-3 font-mono text-xs" value={form.data.body} onChange={(e) => form.setData('body', e.target.value)} />
@@ -154,5 +157,27 @@ function ItemCard({ item }: { item: Item }) {
                 </div>
             )}
         </Card>
+    );
+}
+
+/** Try a question as a learner would (Sprint 4B), marked with the same shared rules as the server. */
+function Preview({ item }: { item: Item }) {
+    const [result, setResult] = useState<Mark | null>(null);
+    const [key, setKey] = useState(0);
+    const body = item.body as unknown as QuestionBody;
+    const question = { ...(forLearner(body) as Omit<LearnerQuestion, 'uuid'>), uuid: `${item.uuid}-${key}`, multiple: Array.isArray((body as { correct?: unknown }).correct) } as LearnerQuestion;
+    return (
+        <div className="rounded-xl border border-lumora-line p-4">
+            <p className="mb-2 text-xs font-bold uppercase text-lumora-muted">Preview · {body.interaction.replace('_', ' ')}</p>
+            <p className="mb-3 font-bold">{body.stem}</p>
+            <QuestionView key={key} question={question} world="rising" disabled={result !== null} onAnswer={(r) => setResult(mark(body, r))} />
+            {result && (
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                    <StatusPill tone={result.correct ? 'green' : 'red'}>{result.correct ? 'Correct' : `Not correct · ${Math.round(result.partial * 100)}% right`}</StatusPill>
+                    {result.misconception && <span className="text-sm text-lumora-muted">Misconception: {result.misconception}</span>}
+                    <button type="button" className="text-sm font-bold underline" onClick={() => { setResult(null); setKey((k) => k + 1); }}>Try again</button>
+                </div>
+            )}
+        </div>
     );
 }

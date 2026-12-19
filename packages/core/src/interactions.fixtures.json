@@ -1,0 +1,1009 @@
+[
+ {
+  "name": "mc right",
+  "body": {
+   "interaction": "multiple_choice",
+   "stem": "Which is bigger?",
+   "solution": [
+    "3/4 is 0.75"
+   ],
+   "options": [
+    {
+     "id": "a",
+     "text": "1/2"
+    },
+    {
+     "id": "b",
+     "text": "3/4"
+    }
+   ],
+   "correct": "b",
+   "misconceptions": {
+    "a": "bigger_denominator"
+   }
+  },
+  "response": {
+   "choice": "b"
+  },
+  "expect": {
+   "correct": true,
+   "partial": 1
+  }
+ },
+ {
+  "name": "mc wrong with misconception",
+  "body": {
+   "interaction": "multiple_choice",
+   "stem": "Which is bigger?",
+   "solution": [
+    "3/4 is 0.75"
+   ],
+   "options": [
+    {
+     "id": "a",
+     "text": "1/2"
+    },
+    {
+     "id": "b",
+     "text": "3/4"
+    }
+   ],
+   "correct": "b",
+   "misconceptions": {
+    "a": "bigger_denominator"
+   }
+  },
+  "response": {
+   "choice": "a"
+  },
+  "expect": {
+   "correct": false,
+   "partial": 0,
+   "misconception": "bigger_denominator"
+  }
+ },
+ {
+  "name": "mc empty",
+  "body": {
+   "interaction": "multiple_choice",
+   "stem": "Which is bigger?",
+   "solution": [
+    "3/4 is 0.75"
+   ],
+   "options": [
+    {
+     "id": "a",
+     "text": "1/2"
+    },
+    {
+     "id": "b",
+     "text": "3/4"
+    }
+   ],
+   "correct": "b",
+   "misconceptions": {
+    "a": "bigger_denominator"
+   }
+  },
+  "response": null,
+  "expect": {
+   "correct": false,
+   "partial": 0
+  }
+ },
+ {
+  "name": "numeric right",
+  "body": {
+   "interaction": "numeric",
+   "stem": "5 + 5",
+   "solution": [
+    "10"
+   ],
+   "answer": "10",
+   "misconceptions": {
+    "numeric": "addition_slip"
+   }
+  },
+  "response": {
+   "value": "10"
+  },
+  "expect": {
+   "correct": true,
+   "partial": 1
+  }
+ },
+ {
+  "name": "numeric with unit and comma",
+  "body": {
+   "interaction": "numeric",
+   "stem": "5 + 5",
+   "solution": [
+    "10"
+   ],
+   "answer": "10",
+   "misconceptions": {
+    "numeric": "addition_slip"
+   }
+  },
+  "response": {
+   "value": "10,0"
+  },
+  "expect": {
+   "correct": true,
+   "partial": 1
+  }
+ },
+ {
+  "name": "numeric wrong",
+  "body": {
+   "interaction": "numeric",
+   "stem": "5 + 5",
+   "solution": [
+    "10"
+   ],
+   "answer": "10",
+   "misconceptions": {
+    "numeric": "addition_slip"
+   }
+  },
+  "response": {
+   "value": "11"
+  },
+  "expect": {
+   "correct": false,
+   "partial": 0,
+   "misconception": "addition_slip"
+  }
+ },
+ {
+  "name": "numeric mixed number vs decimal",
+  "body": {
+   "interaction": "numeric",
+   "stem": "Half of 3",
+   "solution": [
+    "1 1/2"
+   ],
+   "answer": "1 1/2"
+  },
+  "response": {
+   "value": "1.5"
+  },
+  "expect": {
+   "correct": true,
+   "partial": 1
+  }
+ },
+ {
+  "name": "numeric within tolerance",
+  "body": {
+   "interaction": "numeric",
+   "stem": "Estimate",
+   "solution": [
+    "about 3.14"
+   ],
+   "answer": 3.14,
+   "tolerance": 0.01
+  },
+  "response": {
+   "value": 3.141
+  },
+  "expect": {
+   "correct": true,
+   "partial": 1
+  }
+ },
+ {
+  "name": "numeric outside tolerance",
+  "body": {
+   "interaction": "numeric",
+   "stem": "Estimate",
+   "solution": [
+    "about 3.14"
+   ],
+   "answer": 3.14,
+   "tolerance": 0.01
+  },
+  "response": {
+   "value": "3.2"
+  },
+  "expect": {
+   "correct": false,
+   "partial": 0
+  }
+ },
+ {
+  "name": "numeric word answer any case",
+  "body": {
+   "interaction": "numeric",
+   "stem": "Capital of SA (executive)",
+   "solution": [
+    "Pretoria"
+   ],
+   "answer": "Pretoria"
+  },
+  "response": {
+   "value": " pretoria "
+  },
+  "expect": {
+   "correct": true,
+   "partial": 1
+  }
+ },
+ {
+  "name": "numeric blank",
+  "body": {
+   "interaction": "numeric",
+   "stem": "5 + 5",
+   "solution": [
+    "10"
+   ],
+   "answer": "10",
+   "misconceptions": {
+    "numeric": "addition_slip"
+   }
+  },
+  "response": {
+   "value": ""
+  },
+  "expect": {
+   "correct": false,
+   "partial": 0
+  }
+ },
+ {
+  "name": "picture multi right any order",
+  "body": {
+   "interaction": "picture_choice",
+   "stem": "Which are triangles?",
+   "solution": [
+    "Three sides"
+   ],
+   "options": [
+    {
+     "id": "t1",
+     "text": "Triangle"
+    },
+    {
+     "id": "sq",
+     "text": "Square"
+    },
+    {
+     "id": "t2",
+     "text": "Tall triangle"
+    },
+    {
+     "id": "c",
+     "text": "Circle"
+    }
+   ],
+   "correct": [
+    "t1",
+    "t2"
+   ],
+   "misconceptions": {
+    "sq": "counts_corners_wrong"
+   }
+  },
+  "response": {
+   "choices": [
+    "t2",
+    "t1"
+   ]
+  },
+  "expect": {
+   "correct": true,
+   "partial": 1
+  }
+ },
+ {
+  "name": "picture multi one missing",
+  "body": {
+   "interaction": "picture_choice",
+   "stem": "Which are triangles?",
+   "solution": [
+    "Three sides"
+   ],
+   "options": [
+    {
+     "id": "t1",
+     "text": "Triangle"
+    },
+    {
+     "id": "sq",
+     "text": "Square"
+    },
+    {
+     "id": "t2",
+     "text": "Tall triangle"
+    },
+    {
+     "id": "c",
+     "text": "Circle"
+    }
+   ],
+   "correct": [
+    "t1",
+    "t2"
+   ],
+   "misconceptions": {
+    "sq": "counts_corners_wrong"
+   }
+  },
+  "response": {
+   "choices": [
+    "t1"
+   ]
+  },
+  "expect": {
+   "correct": false,
+   "partial": 0.5
+  }
+ },
+ {
+  "name": "picture multi one wrong added",
+  "body": {
+   "interaction": "picture_choice",
+   "stem": "Which are triangles?",
+   "solution": [
+    "Three sides"
+   ],
+   "options": [
+    {
+     "id": "t1",
+     "text": "Triangle"
+    },
+    {
+     "id": "sq",
+     "text": "Square"
+    },
+    {
+     "id": "t2",
+     "text": "Tall triangle"
+    },
+    {
+     "id": "c",
+     "text": "Circle"
+    }
+   ],
+   "correct": [
+    "t1",
+    "t2"
+   ],
+   "misconceptions": {
+    "sq": "counts_corners_wrong"
+   }
+  },
+  "response": {
+   "choices": [
+    "t1",
+    "t2",
+    "sq"
+   ]
+  },
+  "expect": {
+   "correct": false,
+   "partial": 0.5,
+   "misconception": "counts_corners_wrong"
+  }
+ },
+ {
+  "name": "order right",
+  "body": {
+   "interaction": "drag_drop",
+   "mode": "order",
+   "stem": "Smallest to biggest",
+   "solution": [
+    "0.2 < 0.5 < 0.7"
+   ],
+   "items": [
+    {
+     "id": "x",
+     "text": "0.5"
+    },
+    {
+     "id": "y",
+     "text": "0.2"
+    },
+    {
+     "id": "z",
+     "text": "0.7"
+    }
+   ],
+   "correct_order": [
+    "y",
+    "x",
+    "z"
+   ],
+   "misconceptions": {
+    "reversed": "order_reversed"
+   }
+  },
+  "response": {
+   "order": [
+    "y",
+    "x",
+    "z"
+   ]
+  },
+  "expect": {
+   "correct": true,
+   "partial": 1
+  }
+ },
+ {
+  "name": "order reversed",
+  "body": {
+   "interaction": "drag_drop",
+   "mode": "order",
+   "stem": "Smallest to biggest",
+   "solution": [
+    "0.2 < 0.5 < 0.7"
+   ],
+   "items": [
+    {
+     "id": "x",
+     "text": "0.5"
+    },
+    {
+     "id": "y",
+     "text": "0.2"
+    },
+    {
+     "id": "z",
+     "text": "0.7"
+    }
+   ],
+   "correct_order": [
+    "y",
+    "x",
+    "z"
+   ],
+   "misconceptions": {
+    "reversed": "order_reversed"
+   }
+  },
+  "response": {
+   "order": [
+    "z",
+    "x",
+    "y"
+   ]
+  },
+  "expect": {
+   "correct": false,
+   "partial": 0,
+   "misconception": "order_reversed"
+  }
+ },
+ {
+  "name": "order one in place",
+  "body": {
+   "interaction": "drag_drop",
+   "mode": "order",
+   "stem": "Smallest to biggest",
+   "solution": [
+    "0.2 < 0.5 < 0.7"
+   ],
+   "items": [
+    {
+     "id": "x",
+     "text": "0.5"
+    },
+    {
+     "id": "y",
+     "text": "0.2"
+    },
+    {
+     "id": "z",
+     "text": "0.7"
+    }
+   ],
+   "correct_order": [
+    "y",
+    "x",
+    "z"
+   ],
+   "misconceptions": {
+    "reversed": "order_reversed"
+   }
+  },
+  "response": {
+   "order": [
+    "x",
+    "y",
+    "z"
+   ]
+  },
+  "expect": {
+   "correct": false,
+   "partial": 0.3333333333333333
+  }
+ },
+ {
+  "name": "sort right",
+  "body": {
+   "interaction": "drag_drop",
+   "mode": "sort",
+   "stem": "Living or not?",
+   "solution": [
+    "Plants and animals live"
+   ],
+   "items": [
+    {
+     "id": "dog",
+     "text": "Dog"
+    },
+    {
+     "id": "rock",
+     "text": "Rock"
+    },
+    {
+     "id": "tree",
+     "text": "Tree"
+    },
+    {
+     "id": "car",
+     "text": "Car"
+    }
+   ],
+   "buckets": [
+    {
+     "id": "living",
+     "label": "Living"
+    },
+    {
+     "id": "non",
+     "label": "Non-living"
+    }
+   ],
+   "correct": {
+    "dog": "living",
+    "rock": "non",
+    "tree": "living",
+    "car": "non"
+   }
+  },
+  "response": {
+   "placement": {
+    "dog": "living",
+    "rock": "non",
+    "tree": "living",
+    "car": "non"
+   }
+  },
+  "expect": {
+   "correct": true,
+   "partial": 1
+  }
+ },
+ {
+  "name": "sort half",
+  "body": {
+   "interaction": "drag_drop",
+   "mode": "sort",
+   "stem": "Living or not?",
+   "solution": [
+    "Plants and animals live"
+   ],
+   "items": [
+    {
+     "id": "dog",
+     "text": "Dog"
+    },
+    {
+     "id": "rock",
+     "text": "Rock"
+    },
+    {
+     "id": "tree",
+     "text": "Tree"
+    },
+    {
+     "id": "car",
+     "text": "Car"
+    }
+   ],
+   "buckets": [
+    {
+     "id": "living",
+     "label": "Living"
+    },
+    {
+     "id": "non",
+     "label": "Non-living"
+    }
+   ],
+   "correct": {
+    "dog": "living",
+    "rock": "non",
+    "tree": "living",
+    "car": "non"
+   }
+  },
+  "response": {
+   "placement": {
+    "dog": "living",
+    "rock": "living",
+    "tree": "non",
+    "car": "non"
+   }
+  },
+  "expect": {
+   "correct": false,
+   "partial": 0.5
+  }
+ },
+ {
+  "name": "match right",
+  "body": {
+   "interaction": "match",
+   "stem": "Match",
+   "solution": [
+    "2×3 = 6 and 4×2 = 8"
+   ],
+   "left": [
+    {
+     "id": "l1",
+     "text": "2×3"
+    },
+    {
+     "id": "l2",
+     "text": "4×2"
+    }
+   ],
+   "right": [
+    {
+     "id": "r1",
+     "text": "6"
+    },
+    {
+     "id": "r2",
+     "text": "8"
+    }
+   ],
+   "pairs": {
+    "l1": "r1",
+    "l2": "r2"
+   }
+  },
+  "response": {
+   "pairs": {
+    "l1": "r1",
+    "l2": "r2"
+   }
+  },
+  "expect": {
+   "correct": true,
+   "partial": 1
+  }
+ },
+ {
+  "name": "match swapped",
+  "body": {
+   "interaction": "match",
+   "stem": "Match",
+   "solution": [
+    "2×3 = 6 and 4×2 = 8"
+   ],
+   "left": [
+    {
+     "id": "l1",
+     "text": "2×3"
+    },
+    {
+     "id": "l2",
+     "text": "4×2"
+    }
+   ],
+   "right": [
+    {
+     "id": "r1",
+     "text": "6"
+    },
+    {
+     "id": "r2",
+     "text": "8"
+    }
+   ],
+   "pairs": {
+    "l1": "r1",
+    "l2": "r2"
+   }
+  },
+  "response": {
+   "pairs": {
+    "l1": "r2",
+    "l2": "r1"
+   }
+  },
+  "expect": {
+   "correct": false,
+   "partial": 0
+  }
+ },
+ {
+  "name": "build right",
+  "body": {
+   "interaction": "build",
+   "stem": "Make 305",
+   "solution": [
+    "3 hundreds, 0 tens, 5 units"
+   ],
+   "parts": [
+    {
+     "id": "p3",
+     "text": "3"
+    },
+    {
+     "id": "p0",
+     "text": "0"
+    },
+    {
+     "id": "p5",
+     "text": "5"
+    },
+    {
+     "id": "p0b",
+     "text": "0"
+    }
+   ],
+   "answer": [
+    "p3",
+    "p0",
+    "p5"
+   ]
+  },
+  "response": {
+   "parts": [
+    "p3",
+    "p0",
+    "p5"
+   ]
+  },
+  "expect": {
+   "correct": true,
+   "partial": 1
+  }
+ },
+ {
+  "name": "build same text other zero",
+  "body": {
+   "interaction": "build",
+   "stem": "Make 305",
+   "solution": [
+    "3 hundreds, 0 tens, 5 units"
+   ],
+   "parts": [
+    {
+     "id": "p3",
+     "text": "3"
+    },
+    {
+     "id": "p0",
+     "text": "0"
+    },
+    {
+     "id": "p5",
+     "text": "5"
+    },
+    {
+     "id": "p0b",
+     "text": "0"
+    }
+   ],
+   "answer": [
+    "p3",
+    "p0",
+    "p5"
+   ]
+  },
+  "response": {
+   "parts": [
+    "p3",
+    "p0b",
+    "p5"
+   ]
+  },
+  "expect": {
+   "correct": true,
+   "partial": 1
+  }
+ },
+ {
+  "name": "build wrong",
+  "body": {
+   "interaction": "build",
+   "stem": "Make 305",
+   "solution": [
+    "3 hundreds, 0 tens, 5 units"
+   ],
+   "parts": [
+    {
+     "id": "p3",
+     "text": "3"
+    },
+    {
+     "id": "p0",
+     "text": "0"
+    },
+    {
+     "id": "p5",
+     "text": "5"
+    },
+    {
+     "id": "p0b",
+     "text": "0"
+    }
+   ],
+   "answer": [
+    "p3",
+    "p0",
+    "p5"
+   ]
+  },
+  "response": {
+   "parts": [
+    "p3",
+    "p5",
+    "p0"
+   ]
+  },
+  "expect": {
+   "correct": false,
+   "partial": 0.3333333333333333
+  }
+ },
+ {
+  "name": "number line exact",
+  "body": {
+   "interaction": "number_line",
+   "stem": "Place 3/4",
+   "solution": [
+    "Three quarters of the way"
+   ],
+   "min": 0,
+   "max": 1,
+   "step": 0.25,
+   "answer": 0.75,
+   "misconceptions": {
+    "number_line": "place_value"
+   }
+  },
+  "response": {
+   "position": 0.75
+  },
+  "expect": {
+   "correct": true,
+   "partial": 1
+  }
+ },
+ {
+  "name": "number line close",
+  "body": {
+   "interaction": "number_line",
+   "stem": "Place 3/4",
+   "solution": [
+    "Three quarters of the way"
+   ],
+   "min": 0,
+   "max": 1,
+   "step": 0.25,
+   "answer": 0.75,
+   "misconceptions": {
+    "number_line": "place_value"
+   }
+  },
+  "response": {
+   "position": 0.8
+  },
+  "expect": {
+   "correct": true,
+   "partial": 1
+  }
+ },
+ {
+  "name": "number line wrong",
+  "body": {
+   "interaction": "number_line",
+   "stem": "Place 3/4",
+   "solution": [
+    "Three quarters of the way"
+   ],
+   "min": 0,
+   "max": 1,
+   "step": 0.25,
+   "answer": 0.75,
+   "misconceptions": {
+    "number_line": "place_value"
+   }
+  },
+  "response": {
+   "position": 0.25
+  },
+  "expect": {
+   "correct": false,
+   "partial": 0,
+   "misconception": "place_value"
+  }
+ },
+ {
+  "name": "fraction equivalent",
+  "body": {
+   "interaction": "fraction_bars",
+   "stem": "Shade 1/2",
+   "solution": [
+    "Half the parts"
+   ],
+   "denominator": 4,
+   "answer": {
+    "numerator": 1,
+    "denominator": 2
+   },
+   "misconceptions": {
+    "complement": "shaded_the_rest",
+    "fraction": "fraction_size"
+   }
+  },
+  "response": {
+   "shaded": 2
+  },
+  "expect": {
+   "correct": true,
+   "partial": 1
+  }
+ },
+ {
+  "name": "fraction complement",
+  "body": {
+   "interaction": "fraction_bars",
+   "stem": "Shade 1/4",
+   "solution": [
+    "One part"
+   ],
+   "denominator": 4,
+   "answer": {
+    "numerator": 1,
+    "denominator": 4
+   },
+   "misconceptions": {
+    "complement": "shaded_the_rest",
+    "fraction": "fraction_size"
+   }
+  },
+  "response": {
+   "shaded": 3
+  },
+  "expect": {
+   "correct": false,
+   "partial": 0,
+   "misconception": "shaded_the_rest"
+  }
+ },
+ {
+  "name": "fraction wrong size",
+  "body": {
+   "interaction": "fraction_bars",
+   "stem": "Shade 1/2",
+   "solution": [
+    "Half the parts"
+   ],
+   "denominator": 4,
+   "answer": {
+    "numerator": 1,
+    "denominator": 2
+   },
+   "misconceptions": {
+    "complement": "shaded_the_rest",
+    "fraction": "fraction_size"
+   }
+  },
+  "response": {
+   "shaded": 1
+  },
+  "expect": {
+   "correct": false,
+   "partial": 0,
+   "misconception": "fraction_size"
+  }
+ }
+]

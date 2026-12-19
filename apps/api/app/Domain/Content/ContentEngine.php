@@ -258,7 +258,12 @@ final class ContentEngine
         }
 
         $stated = null;
-        if ($type === 'practice_item' && ($body['interaction'] ?? null) === 'multiple_choice') {
+        $interaction = $body['interaction'] ?? null;
+        if ($type === 'practice_item' && $interaction === 'number_line' && is_numeric($body['answer'] ?? null)) {
+            $stated = (float) $body['answer'];
+        } elseif ($type === 'practice_item' && $interaction === 'fraction_bars' && (int) ($body['answer']['denominator'] ?? 0) > 0) {
+            $stated = (int) ($body['answer']['numerator'] ?? 0) / (int) $body['answer']['denominator'];
+        } elseif ($type === 'practice_item' && $interaction === 'multiple_choice') {
             $correct = collect((array) ($body['options'] ?? []))->firstWhere('id', $body['correct'] ?? null);
             $stated = is_array($correct) ? $this->maths->parseAnswer((string) ($correct['text'] ?? '')) : null;
         } elseif (isset($body['answer']) && (is_string($body['answer']) || is_numeric($body['answer']))) {
@@ -266,7 +271,7 @@ final class ContentEngine
         }
 
         if ($expression === null) {
-            $numericQuestion = $type === 'practice_item' && ($body['interaction'] ?? null) === 'numeric';
+            $numericQuestion = $type === 'practice_item' && in_array($interaction, ['numeric', 'number_line', 'fraction_bars'], true);
             if ($mathsSubject && $numericQuestion) {
                 return ['pass' => false, 'note' => 'A numeric maths answer needs a check expression.'];
             }
@@ -285,7 +290,7 @@ final class ContentEngine
         if ($stated === null) {
             return ['pass' => false, 'note' => 'The answer key is not a number but a check expression was given.', 'expected' => $expected];
         }
-        $tolerance = is_numeric($body['tolerance'] ?? null) ? (float) $body['tolerance'] : 0.0;
+        $tolerance = is_numeric($body['tolerance'] ?? null) ? (float) $body['tolerance'] : ($interaction === 'number_line' ? (float) ($body['step'] ?? 0) / 2 : 0.0);
         if (! $this->maths->equal($stated, $expected, $tolerance)) {
             return ['pass' => false, 'note' => "The answer key says {$stated} but the working gives {$expected}.", 'expected' => $expected];
         }

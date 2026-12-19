@@ -1,7 +1,9 @@
 import { router } from '@inertiajs/react';
 import { worlds } from '@lumora/tokens';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import type { Response } from '@lumora/core';
 import { AvatarBuilder } from '../../components/avatar';
+import { QuestionView } from '../../components/questions';
 import LearnLayout, { type LearnPageProps } from '../../components/LearnLayout';
 import { Alert, Steps } from '../../components/ui';
 import { api, ApiError, messageOf, type OnboardingState, type OnboardingStep, type PlacementAnswerReply, type PlacementQuestion, type PlacementSessionView } from '../../lib/api';
@@ -358,28 +360,27 @@ function PlacementStep({ learnerUuid, language, state, little, reload, onDone }:
 
 function PlacementRunner({ learnerUuid, language, session, little, onFinished }: { learnerUuid: string; language: string; session: PlacementSessionView; little: boolean; onFinished: () => Promise<void> }) {
     const [q, setQ] = useState<PlacementQuestion | null>(session.question);
-    const [value, setValue] = useState('');
     const [thanks, setThanks] = useState(false);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string>();
     const shownAt = useRef(Date.now());
     const w = useWorld();
     const url = `/api/v1/learners/${learnerUuid}/placements/${session.uuid}`;
+    const worldKey = (little ? 'little' : w === worlds.future ? 'future' : 'rising') as keyof typeof worlds;
 
     useEffect(() => {
         shownAt.current = Date.now();
-        setValue('');
         if (q && little) speak(q.read_aloud, language);
     }, [q, little, language]);
 
     const dots = useMemo(() => (q ? Array.from({ length: q.progress.max }, (_, i) => i < q.progress.answered) : []), [q]);
 
-    async function answer(given: string) {
+    async function answer(response: Response | null) {
         if (!q || busy) return;
         setBusy(true);
         setError(undefined);
         try {
-            const { data } = await api<{ data: PlacementAnswerReply }>('POST', `${url}/answers`, { item: q.uuid, answer: given, ms: Date.now() - shownAt.current });
+            const { data } = await api<{ data: PlacementAnswerReply }>('POST', `${url}/answers`, { item: q.uuid, ...(response ? { response } : { answer: '' }), ms: Date.now() - shownAt.current });
             setThanks(true);
             if (little) speak(data.message, language);
             window.setTimeout(() => {
@@ -418,21 +419,8 @@ function PlacementRunner({ learnerUuid, language, session, little, onFinished }:
                     <p className={`font-display font-extrabold ${little ? 'text-3xl' : 'text-2xl'}`}>{q.stem}</p>
                     {little && <button type="button" onClick={() => speak(q.read_aloud, language)} className="mt-2 font-bold underline">🔊 Hear it again</button>}
                     {error && <div className="mt-3"><Alert tone="error">{error}</Alert></div>}
-                    {q.interaction === 'multiple_choice' ? (
-                        <div className={`mt-6 grid gap-3 ${little ? 'grid-cols-2' : 'sm:grid-cols-2'}`}>
-                            {q.options.map((o) => (
-                                <button key={o.id} type="button" disabled={busy} onClick={() => void answer(o.id)} className={`border-2 px-4 font-bold ${little ? 'min-h-24 text-2xl' : 'min-h-14 text-lg'}`}
-                                    style={{ borderColor: w.colors.border, background: w.colors.background, borderRadius: w.radius.md }}>{o.text}</button>
-                            ))}
-                        </div>
-                    ) : (
-                        <form className="mt-6 flex flex-wrap gap-3" onSubmit={(e) => { e.preventDefault(); if (value.trim()) void answer(value.trim()); }}>
-                            <label className="sr-only" htmlFor="placement-answer">Your answer</label>
-                            <input id="placement-answer" autoFocus inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} className="min-h-14 flex-1 rounded-xl border-2 px-4 text-2xl font-bold" style={{ borderColor: w.colors.border, background: w.colors.background }} />
-                            <button type="submit" disabled={busy || !value.trim()} className="min-h-14 rounded-xl px-6 font-bold disabled:opacity-50" style={{ background: w.colors.primary, color: w.colors.onPrimary }}>Done</button>
-                        </form>
-                    )}
-                    <button type="button" onClick={() => void answer('')} className="mt-4 font-bold underline opacity-75">I’m not sure</button>
+                    <div className="mt-6"><QuestionView key={q.uuid} question={q} world={worldKey} disabled={busy} onAnswer={(r) => void answer(r)} /></div>
+                    <button type="button" onClick={() => void answer(null)} className="mt-4 font-bold underline opacity-75">I’m not sure</button>
                 </>
             )}
             <button type="button" onClick={() => void stop()} className="mt-6 block text-sm font-bold underline opacity-70">That’s enough for now</button>
