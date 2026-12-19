@@ -97,6 +97,7 @@ final class ContentPrompts
             - "fraction_bars": "denominator": parts in the bar (2–24), "answer": {"numerator", "denominator"}
             Every question: {"stem": "...", "interaction": "...", <format fields>, "solution": ["short step", "..."],
             "check_expression": "arithmetic giving the correct value (numbers + - * / ^ % and brackets); required for numeric, number_line and fraction_bars in Mathematics; omit when the answer is not a number",
+            "bloom": "recall" | "apply" | "reason", "estimated_seconds": number, "calculator": true if a calculator is allowed,
             "misconceptions": {"optionId or reversed or complement or numeric": "one short, kind sentence for the learner about the likely mistake, e.g. A bigger bottom number means smaller pieces."}, "skills": ["..."], "read_aloud": "the question as it should be read aloud"}
             Reply as {"items": [ ... ]}.{$avoidText}
             TXT;

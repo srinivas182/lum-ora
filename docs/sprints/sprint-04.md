@@ -1,6 +1,6 @@
 # Sprint 4 · Interactive lessons
 
-Phase 1 (Launch) · Weeks 9–10 · Teams A and B · **Status: approved 18 Dec 2026; revised 18 Dec 2026 for the AI coaching model (S4-5, S4-6); in build: 4A and 4B delivered 19 Dec 2026**
+Phase 1 (Launch) · Weeks 9–10 · Teams A and B · **Status: approved 18 Dec 2026; revised 18 Dec 2026 for the AI coaching model (S4-5, S4-6); in build: 4A, 4B and 4C delivered 19 Dec 2026**
 
 ---
 
@@ -70,6 +70,18 @@ Phase 1 (Launch) · Weeks 9–10 · Teams A and B · **Status: approved 18 Dec 2
 - **Content engine**: the generation prompt now asks for a mix of all formats; the schema check validates each format; maths verification also covers number lines and fraction bars.
 - **Placement check** (3C) now presents and marks every format with the shared rules, on web and app.
 - **HQ → Content**: every question can be tried in a preview that marks with the shared rules and shows the misconception.
+
+## 3c. What 4C delivered (19 Dec 2026)
+
+- **Question bank tags**: every question carries its format, skills, Bloom level (recall, apply, reason), estimated seconds and calculator flag, taken from its body with sensible defaults; the generator now asks for them.
+- **Duplicate check**: a new question too close to one already in the topic (same or ≥ 92% similar normalised stem) fails a new `duplicate` check and is rewritten.
+- **HQ → Content**: filter a topic's bank by format, level, skill and status; edit the default check and test blueprints (questions per easy / medium / hard band, minutes, calculator, pass mark) and override them per topic.
+- **Assessment engine**: Standard gets a topic check (default 5 questions: 2 easy, 2 medium, 1 hard); Premium and Platinum a topic test (default 12: 3 / 5 / 4), from `tests.full`. Questions are drawn fresh, spread across skills, and not repeated within the last 3 attempts while the bank allows. No feedback or hints during an attempt; while one is open the learner has a test in progress (`AssessmentEngine::inProgress`, for Lum AI in Sprint 5). Marked on the server with partial credit.
+- **Results**: right out of total, percent per skill, the solution and tip for every question, and "what to do next" buttons that open the coach for each skill below 70%.
+- **Learner screens, web and app**: "Check what I know" on the topic page (Rising and Studio; Little Builders' progress comes from coaching), the test player and the results.
+- **Parents**: the Learning tab (web) and card (app) show recent checks and tests and, on Standard, that full topic tests come with Premium. The child never sees that message.
+- **Data**: `test_blueprints`, `assessment_attempts`; answers in `assessment_responses`. `AssessmentFinished` is raised for mastery (4D).
+- **API**: `GET /learners/{uuid}/topics/{topic}/assessment`, `POST …/assessments`, `GET /learners/{uuid}/assessments`, `GET|POST …/assessments/{attempt}`, `…/responses`, `…/finish`; HQ `PUT /hq/content/blueprints`, `DELETE /hq/content/blueprints/{id}`.
 
 ## 4. Team A specification
 

@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { forLearner, mark, type LearnerQuestion, type Mark, type QuestionBody } from '@lumora/core';
 import HqLayout, { StatusPill } from '../../components/HqLayout';
 import { QuestionView } from '../../components/questions';
-import { Alert, Button, Card, Field, Select } from '../../components/ui';
+import { Alert, Button, Card, Field, Select, TextInput } from '../../components/ui';
 
 interface Opt { id?: number; code: string; name: string }
 interface Coverage { explanation: number; worked_example: number; practice: Record<string, number>; draft: number; withdrawn: number }
@@ -14,10 +14,13 @@ interface TopicRow {
 interface Check { check: string; result: 'pass' | 'fail'; details: Record<string, unknown> | null }
 interface Item {
     uuid: string; type: 'explanation' | 'worked_example' | 'practice_item'; difficulty: number | null; status: string; reports: number; source: string;
+    interaction: string | null; skills: string[]; bloom: string | null;
     published_version: number | null; body: Record<string, unknown> | null; checks: Check[];
     versions: { id: number; number: number; model: string | null; by_human: boolean; at: string }[];
 }
+interface Blueprint { id: number; topic: boolean; kind: 'check' | 'test'; bands: { easy: number; medium: number; hard: number }; minutes: number; calculator: boolean; pass_percent: number }
 interface Props {
+    blueprints: Blueprint[];
     grades: Opt[]; grade: Opt; subjects: Opt[]; subject: Opt | null; language: string; languages: Opt[]; target: number;
     budget: { spent: number; limit: number }; aiReady: boolean; topics: TopicRow[];
     selected: { uuid: string; title: string; items: Item[] } | null;
@@ -32,7 +35,14 @@ const typeLabel = { explanation: 'Explanation', worked_example: 'Worked example'
  * themselves when every automatic check passes (S3-9).
  */
 export default function Content(props: Props) {
-    const { grades, grade, subjects, subject, language, languages, target, budget, aiReady, topics, selected } = props;
+    const { grades, grade, subjects, subject, language, languages, target, budget, aiReady, topics, selected, blueprints } = props;
+    const [filter, setFilter] = useState({ type: '', difficulty: '', skill: '', status: '' });
+    const shownItems = (selected?.items ?? []).filter((i) =>
+        (!filter.type || (filter.type === 'teaching' ? i.type !== 'practice_item' : i.interaction === filter.type))
+        && (!filter.difficulty || String(i.difficulty) === filter.difficulty)
+        && (!filter.skill || i.skills.includes(filter.skill))
+        && (!filter.status || i.status === filter.status));
+    const skills = [...new Set((selected?.items ?? []).flatMap((i) => i.skills))].sort();
     const go = (params: Record<string, string>) => router.get('/hq/content', { grade: grade.code, subject: subject?.code ?? '', language, ...params }, { preserveScroll: true, preserveState: true });
     const perLevel = Math.ceil(target / 5);
     const pct = budget.limit > 0 ? Math.min(100, Math.round((budget.spent / budget.limit) * 100)) : 100;
@@ -89,11 +99,23 @@ export default function Content(props: Props) {
                 </table>
             </Card>
 
+            <Blueprints blueprints={blueprints} topic={selected ? topics.find((t) => t.uuid === selected.uuid) ?? null : null} />
+
             {selected && (
                 <section className="mt-6" aria-label={`Items for ${selected.title}`}>
                     <h2 className="mb-3 font-display text-xl font-extrabold">{selected.title}</h2>
+                    <div className="mb-3 flex flex-wrap gap-2" aria-label="Filter the bank">
+                        <Select aria-label="Format" value={filter.type} onChange={(e) => setFilter({ ...filter, type: e.target.value })}>
+                            <option value="">All formats</option><option value="teaching">Explanations and examples</option>
+                            {['multiple_choice', 'numeric', 'picture_choice', 'drag_drop', 'match', 'build', 'number_line', 'fraction_bars'].map((t) => <option key={t} value={t}>{t.replace('_', ' ')}</option>)}
+                        </Select>
+                        <Select aria-label="Difficulty" value={filter.difficulty} onChange={(e) => setFilter({ ...filter, difficulty: e.target.value })}><option value="">All levels</option>{[1, 2, 3, 4, 5].map((d) => <option key={d} value={d}>Level {d}</option>)}</Select>
+                        <Select aria-label="Skill" value={filter.skill} onChange={(e) => setFilter({ ...filter, skill: e.target.value })}><option value="">All skills</option>{skills.map((s) => <option key={s} value={s}>{s}</option>)}</Select>
+                        <Select aria-label="Status" value={filter.status} onChange={(e) => setFilter({ ...filter, status: e.target.value })}><option value="">All statuses</option>{['published', 'checking', 'draft', 'withdrawn'].map((s) => <option key={s} value={s}>{s}</option>)}</Select>
+                        <span className="self-center text-sm text-lumora-muted">{shownItems.length} of {selected.items.length}</span>
+                    </div>
                     <div className="space-y-3">
-                        {selected.items.map((i) => <ItemCard key={i.uuid} item={i} />)}
+                        {shownItems.map((i) => <ItemCard key={i.uuid} item={i} />)}
                         {selected.items.length === 0 && <Card><p className="text-sm text-lumora-muted">Nothing generated yet.</p></Card>}
                     </div>
                 </section>
@@ -179,5 +201,49 @@ function Preview({ item }: { item: Item }) {
                 </div>
             )}
         </div>
+    );
+}
+
+/** Test blueprints (Sprint 4C): defaults for every topic, and an override for the selected one. */
+function Blueprints({ blueprints, topic }: { blueprints: Blueprint[]; topic: TopicRow | null }) {
+    const canEdit = !!usePage<{ auth: { can: Record<string, boolean> } | null }>().props.auth?.can.content_edit;
+    const rows = (['check', 'test'] as const).map((kind) => ({ kind, value: blueprints.find((b) => b.kind === kind && b.topic) ?? blueprints.find((b) => b.kind === kind && !b.topic) }));
+    return (
+        <Card className="mt-6">
+            <h2 className="font-display text-lg font-extrabold">Topic checks and tests {topic ? `· ${topic.title}` : '· defaults'}</h2>
+            <p className="mb-3 text-sm text-lumora-muted">Standard learners get the check; Premium and Platinum get the test. Easy is levels 1–2, medium level 3, hard levels 4–5. {topic ? 'Saving here overrides the default for this topic only.' : 'Pick a topic to override it for that topic.'}</p>
+            <div className="grid gap-4 md:grid-cols-2">
+                {rows.map(({ kind, value }) => value && <BlueprintForm key={`${kind}-${value.id}-${topic?.id ?? 0}`} kind={kind} value={value} topicId={topic?.id ?? null} canEdit={canEdit} />)}
+            </div>
+        </Card>
+    );
+}
+
+function BlueprintForm({ kind, value, topicId, canEdit }: { kind: 'check' | 'test'; value: Blueprint; topicId: number | null; canEdit: boolean }) {
+    const form = useForm({ topic_id: topicId, kind, bands: value.bands, minutes: value.minutes, calculator: value.calculator, pass_percent: value.pass_percent });
+    const total = form.data.bands.easy + form.data.bands.medium + form.data.bands.hard;
+    const num = (v: string) => Math.max(0, Math.min(30, Number(v.replace(/\D/g, '') || 0)));
+    return (
+        <form className="space-y-2 rounded-xl border border-lumora-line p-4" onSubmit={(e) => { e.preventDefault(); form.put('/hq/content/blueprints', { preserveScroll: true }); }}>
+            <div className="flex items-center justify-between"><p className="font-bold">{kind === 'check' ? 'Topic check' : 'Topic test'} · {total} questions</p>{value.topic && <StatusPill tone="yellow">This topic</StatusPill>}</div>
+            <div className="grid grid-cols-3 gap-2">
+                {(['easy', 'medium', 'hard'] as const).map((b) => (
+                    <Field key={b} label={b[0]!.toUpperCase() + b.slice(1)} htmlFor={`${kind}-${b}`} error={(form.errors as Record<string, string>)[`bands.${b}`]}>
+                        <TextInput id={`${kind}-${b}`} inputMode="numeric" disabled={!canEdit} value={String(form.data.bands[b])} onChange={(e) => form.setData('bands', { ...form.data.bands, [b]: num(e.target.value) })} />
+                    </Field>
+                ))}
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+                <Field label="Minutes (guide)" htmlFor={`${kind}-min`}><TextInput id={`${kind}-min`} inputMode="numeric" disabled={!canEdit} value={String(form.data.minutes)} onChange={(e) => form.setData('minutes', num(e.target.value) * 1 || 1)} /></Field>
+                <Field label="Pass mark %" htmlFor={`${kind}-pass`}><TextInput id={`${kind}-pass`} inputMode="numeric" disabled={!canEdit} value={String(form.data.pass_percent)} onChange={(e) => form.setData('pass_percent', Math.min(100, Number(e.target.value.replace(/\D/g, '') || 0)))} /></Field>
+            </div>
+            <label className="flex items-center gap-2 text-sm font-bold"><input type="checkbox" disabled={!canEdit} checked={form.data.calculator} onChange={(e) => form.setData('calculator', e.target.checked)} /> Calculator allowed</label>
+            {canEdit && (
+                <div className="flex gap-2">
+                    <Button type="submit" loading={form.processing}>{topicId ? 'Save for this topic' : 'Save default'}</Button>
+                    {value.topic && topicId && <Button type="button" variant="ghost" onClick={() => router.delete(`/hq/content/blueprints/${value.id}`, { preserveScroll: true })}>Use the default</Button>}
+                </div>
+            )}
+        </form>
     );
 }

@@ -22,7 +22,11 @@ use Illuminate\Support\Facades\Http;
 /** A practice question; $answer lets a test make the answer key wrong. */
 function question(int $n, int $d, string $answer = '7'): array
 {
-    return ['stem' => "Question {$n} at level {$d}: what is 3 + 4?", 'interaction' => 'numeric', 'answer' => $answer, 'tolerance' => 0, 'check_expression' => '3 + 4', 'solution' => ['Add 3 and 4.'], 'skills' => ['addition']];
+    // Distinct stems: the bank's duplicate check (4C) rejects near-identical questions.
+    $words = ['oranges', 'taxis', 'mielies', 'chickens', 'marbles', 'buses', 'books', 'goats', 'pencils', 'apples'];
+    $tag = substr(md5("{$n}-{$d}-".random_int(1, PHP_INT_MAX)), 0, 10);
+
+    return ['stem' => "{$tag}: Thandi has 3 {$words[$n % 10]} and gets 4 more {$words[($n + $d) % 10]}. How many now?", 'interaction' => 'numeric', 'answer' => $answer, 'tolerance' => 0, 'check_expression' => '3 + 4', 'solution' => ['Add 3 and 4.'], 'skills' => ['addition']];
 }
 
 /**
