@@ -16,6 +16,7 @@ use App\Http\Controllers\Api\V1\Family\OwnLoginController;
 use App\Http\Controllers\Api\V1\Learning\AssessmentController;
 use App\Http\Controllers\Api\V1\Learning\AvatarController;
 use App\Http\Controllers\Api\V1\Learning\CalendarController;
+use App\Http\Controllers\Api\V1\Learning\CareersController;
 use App\Http\Controllers\Api\V1\Learning\CoachController;
 use App\Http\Controllers\Api\V1\Learning\DiscoveryController;
 use App\Http\Controllers\Api\V1\Learning\HomeController;
@@ -125,6 +126,10 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         Route::get('learners/{learner}/strength-map', [StrengthMapController::class, 'show'])->name('learners.strengths.show');
         Route::delete('learners/{learner}/strength-map', [StrengthMapController::class, 'destroy'])->name('learners.strengths.reset');
         Route::get('learners/{learner}/discovery', [DiscoveryController::class, 'index'])->name('learners.discovery.index');
+        Route::get('learners/{learner}/careers', [CareersController::class, 'index'])->name('learners.careers.index');
+        Route::get('learners/{learner}/careers/{career:slug}', [CareersController::class, 'show'])->withoutScopedBindings()->name('learners.careers.show');
+        Route::match(['post', 'delete'], 'learners/{learner}/careers/{career:slug}/save', [CareersController::class, 'save'])->withoutScopedBindings()->name('learners.careers.save');
+        Route::get('learners/{learner}/helpers', [CareersController::class, 'helpers'])->name('learners.careers.helpers');
         Route::get('learners/{learner}/spark-cards', [SparkCardsController::class, 'index'])->name('learners.sparks.index');
         Route::post('learners/{learner}/spark-cards/{answer}', [SparkCardsController::class, 'answer'])->whereUuid('answer')->name('learners.sparks.answer');
         Route::post('learners/{learner}/discovery/{activity:uuid}/attempts', [DiscoveryController::class, 'start'])->withoutScopedBindings()->middleware('learning.time')->name('learners.discovery.start');

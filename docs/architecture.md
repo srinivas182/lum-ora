@@ -169,6 +169,12 @@ All third-party providers are configured in **HQ → Integrations**, never in se
 - `CareerWriter` writes, moderates and fact-checks with a second model (`content_careers` and `content_review` purposes). It publishes on pass; otherwise it keeps the record as it was and records `checks.problems` and `attempts`. `source_type` is one of `seed`, `ai` or `hq`; `hq` records are skipped by `recheck()`.
 - `saved_careers` (learner, career) is created now for 8C.
 
+## 4v. Careers in Explore (Sprint 8C)
+
+- `App\Domain\Careers\CareerMatcher`: `overview` (matches, saved, helpers), `browse`, `page`, `helpers`, `save`; `rank()` keeps `MIN_DIVERSE` (3) main areas and at most `MAX_PER_AREA` (3) per area. Scores come from `StrengthMap::scores()` (raw interest and ability, never sent to under-14s).
+- `CareersController` (API): `view` to look; saving needs `personalise` and the learner's own session (a teen, or a child token or website child mode), never the guardian scope.
+- UI: `components/Careers.tsx` (web) and `components/careers.tsx` (app); pages `learn/Careers`, `learn/Career` and screens `careers/index`, `careers/[slug]`.
+
 ## 5. API
 
 Versioned under `/api/v1`, JSON, rate-limited to 120 requests per minute per user or IP.

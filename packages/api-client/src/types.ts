@@ -612,3 +612,29 @@ export type SparkAnswer = 'yes' | 'no' | 'not_sure';
 export interface SparkCardView { uuid: string; icon: string; question: string; answer: SparkAnswer | null }
 export interface SparkNoticed { icon: string; text: string; area: string; times: number }
 export interface SparkCardsView { eligible: boolean; cards: SparkCardView[]; noticed: SparkNoticed[] }
+
+/** Sprint 8C: careers in Explore. `match` is null in the starter set and for ages 1–7; `percent` only for The Studio (14+). */
+export type CareerRoute = 'university' | 'uot' | 'tvet' | 'learnership' | 'apprenticeship' | 'short_course';
+export interface CareerMatch {
+  level: 'strong' | 'good' | 'possible';
+  percent: number | null;
+  why: { areas: { key: string; name: string; icon: string }[]; brightest: string | null; notes: string[] };
+}
+export interface CareerCard {
+  slug: string; name: string; about: string; icon: string; area: string | null;
+  demand: 'high' | null; nqf: { min: number; max: number } | null; saved: boolean; match: CareerMatch | null;
+}
+export interface CareerHelper { slug: string; name: string; icon: string; little: string }
+export interface CareersOverview {
+  world: 'little' | 'rising' | 'future'; starter: boolean; sharpen: boolean;
+  matches: CareerCard[]; saved: CareerCard[]; helpers: CareerHelper[]; can_save: boolean;
+}
+export interface CareerPage extends CareerCard {
+  day: string; skills: string[]; little: string;
+  subjects: { name: string; need: 'required' | 'helpful' }[];
+  paths: { route: CareerRoute; nqf: number; description: string; duration: string | null }[];
+  areas: { key: string; name: string; icon: string; weight: number }[];
+  ofo_code: string | null; sources: { label: string; url: string }[]; checked_at: string | null;
+  video: { url: string; poster: string | null; label: string } | null;
+  can_save: boolean;
+}

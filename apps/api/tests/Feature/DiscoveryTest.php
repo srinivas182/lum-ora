@@ -258,3 +258,27 @@ it('adds a skippable discovery step to onboarding that starts the Strength Map (
     expect($this->getJson("/api/v1/learners/{$new->uuid}/onboarding", $h)->json('data.done'))->toContain('discover')
         ->and(collect($this->getJson("/api/v1/learners/{$new->uuid}/strength-map", $h)->json('data.areas'))->firstWhere('key', 'making')['glow'])->toBeGreaterThan(0);
 });
+
+it('lets HQ turn an item into a sort task with groups, and checks every thing has a group (Sprint 8C)', function () {
+    Queue::fake();
+    [$editor, $secret] = staffWith2fa('content_editor', 'editor@lumora.co.za');
+    signInHq($editor, $secret);
+    $fair = DiscoveryActivity::query()->where('title->en', 'The class fair')->firstOrFail();
+    $body = app(DiscoveryBody::class)->of($fair);
+    $body['items'][0] = [
+        'kind' => 'sort', 'prompt' => ['en' => 'Sort the stall things', 'zu' => 'Hlela izinto zesitolo'], 'difficulty' => null,
+        'groups' => [['en' => 'Food', 'zu' => 'Ukudla'], ['en' => 'Games', 'zu' => 'Imidlalo']],
+        'signals' => [['area' => 'leading', 'kind' => 'ability', 'value' => 0.8]],
+        'options' => [
+            ['label' => ['en' => 'Vetkoek', 'zu' => 'Amagwinya'], 'icon' => '🍩', 'correct' => false, 'signals' => [], 'group' => 0],
+            ['label' => ['en' => 'Hoopla', 'zu' => 'Iringi'], 'icon' => '⭕', 'correct' => false, 'signals' => [], 'group' => 1],
+            ['label' => ['en' => 'Juice', 'zu' => 'Ijusi'], 'icon' => '🧃', 'correct' => false, 'signals' => [], 'group' => 2],
+        ],
+    ];
+    $this->put("/hq/discovery/{$fair->uuid}", ['body' => $body])->assertSessionHasErrors('items.0.options'); // group 2 does not exist
+    $body['items'][0]['options'][2]['group'] = 0;
+    $this->put("/hq/discovery/{$fair->uuid}", ['body' => $body])->assertRedirect()->assertSessionHasNoErrors();
+    $saved = app(DiscoveryBody::class)->of($fair->refresh());
+    expect($saved['items'][0]['kind'])->toBe('sort')->and($saved['items'][0]['groups'][1]['en'])->toBe('Games')
+        ->and(collect($saved['items'][0]['options'])->pluck('group')->all())->toBe([0, 1, 0]);
+});

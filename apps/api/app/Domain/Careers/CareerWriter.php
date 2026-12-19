@@ -86,7 +86,7 @@ final class CareerWriter
                 .'Never assume a gender (use “they” or the job name). No salary figures or promises of jobs. South African context (SAQA/NQF, TVET colleges, universities of technology, SETAs, learnerships). '
                 .'English and isiZulu with the same meaning. Reply only with JSON: {"name": {"en", "zu"}, "about": {"en": "1–2 sentences, under 220 characters", "zu"}, '
                 .'"day": {"en": "a day in this job, 2–3 sentences, under 360 characters", "zu"}, "skills": {"en": [3–5 short skills], "zu": [same, in isiZulu]}, '
-                .'"little": {"en": "for ages 1–7: one short sentence about how this person helps us", "zu"}, "paths": [{"route": one of university|uot|tvet|learnership|apprenticeship|short_course, "nqf": 1–10, "description": {"en", "zu"}, "duration": "e.g. 3 years"}]}',
+                .'"little": {"en": "for ages 1–7: one short sentence about how this person helps us", "zu", "name": {"en": "the simple word a young child uses, e.g. Farmer, Teacher, Doctor", "zu"}}, "paths": [{"route": one of university|uot|tvet|learnership|apprenticeship|short_course, "nqf": 1–10, "description": {"en", "zu"}, "duration": "e.g. 3 years"}]}',
                 json_encode($facts, JSON_UNESCAPED_UNICODE) ?: '', json: true, maxTokens: 2500));
             $j = $r->json();
         } catch (Throwable $e) {
@@ -103,7 +103,7 @@ final class CareerWriter
             return false;
         }
 
-        $text = implode("\n", array_merge(array_values($record['name']), array_values($record['about']), array_values($record['day']), $record['skills']['en'], $record['skills']['zu'], array_values($record['little']),
+        $text = implode("\n", array_merge(array_values($record['name']), array_values($record['about']), array_values($record['day']), $record['skills']['en'], $record['skills']['zu'], [$record['little']['en'], $record['little']['zu']], array_values($record['little']['name'] ?? []),
             array_merge(...array_map(fn (array $p): array => array_values($p['description']), $record['paths'] ?: [['description' => []]]))));
         $moderation = $this->moderation->check($text);
         $review = $moderation['pass'] ? $this->review($facts, $record, $r->provider) : ['pass' => false, 'problems' => ['Moderation flagged the text.']];
@@ -148,7 +148,7 @@ final class CareerWriter
 
     /**
      * @param  array<mixed>  $j
-     * @return ?array{name: array{en: string, zu: string}, about: array{en: string, zu: string}, day: array{en: string, zu: string}, skills: array{en: list<string>, zu: list<string>}, little: array{en: string, zu: string}, paths: list<array{route: string, nqf: int, description: array{en: string, zu: string}, duration: ?string}>}
+     * @return ?array{name: array{en: string, zu: string}, about: array{en: string, zu: string}, day: array{en: string, zu: string}, skills: array{en: list<string>, zu: list<string>}, little: array{en: string, zu: string, name?: array{en: string, zu: string}}, paths: list<array{route: string, nqf: int, description: array{en: string, zu: string}, duration: ?string}>}
      */
     public function shape(array $j): ?array
     {
@@ -163,6 +163,7 @@ final class CareerWriter
         $about = $pair($j['about'] ?? null, 260);
         $day = $pair($j['day'] ?? null, 420);
         $little = $pair($j['little'] ?? null, 160);
+        $littleName = $pair(((array) ($j['little'] ?? []))['name'] ?? null, 40);
         $skills = (array) ($j['skills'] ?? []);
         $en = array_values(array_filter(array_map(fn ($s): string => is_string($s) ? trim($s) : '', (array) ($skills['en'] ?? [])), fn (string $s): bool => $s !== '' && mb_strlen($s) <= 60));
         $zu = array_values(array_filter(array_map(fn ($s): string => is_string($s) ? trim($s) : '', (array) ($skills['zu'] ?? [])), fn (string $s): bool => $s !== '' && mb_strlen($s) <= 90));
@@ -179,7 +180,7 @@ final class CareerWriter
             }
         }
 
-        return ['name' => $name, 'about' => $about, 'day' => $day, 'skills' => ['en' => array_slice($en, 0, 5), 'zu' => array_slice($zu, 0, 5)], 'little' => $little, 'paths' => $paths];
+        return ['name' => $name, 'about' => $about, 'day' => $day, 'skills' => ['en' => array_slice($en, 0, 5), 'zu' => array_slice($zu, 0, 5)], 'little' => $little + ($littleName !== null ? ['name' => $littleName] : []), 'paths' => $paths];
     }
 
     /**

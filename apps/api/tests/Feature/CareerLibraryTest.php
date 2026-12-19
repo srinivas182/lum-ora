@@ -30,7 +30,7 @@ function fakeCareerAi(bool $factsCorrect = true): void
                 'about' => ['en' => 'Electricians install and repair the wiring that brings power to homes and businesses.', 'zu' => 'Osogesi bafaka futhi balungise izintambo eziletha ugesi emakhaya nasemabhizinisini.'],
                 'day' => ['en' => 'An electrician might wire a new house in the morning and find a fault at a shop in the afternoon, always working safely.', 'zu' => 'Usogesi angase afake izintambo endlini entsha ekuseni bese ethola iphutha esitolo ntambama, ephepha njalo.'],
                 'skills' => ['en' => ['Working safely', 'Reading plans', 'Solving problems'], 'zu' => ['Ukusebenza ngokuphepha', 'Ukufunda amapulani', 'Ukuxazulula izinkinga']],
-                'little' => ['en' => 'Electricians help bring light to our homes.', 'zu' => 'Osogesi basisiza ukuthi kube nokukhanya emakhaya ethu.'],
+                'little' => ['en' => 'Electricians help bring light to our homes.', 'zu' => 'Osogesi basisiza ukuthi kube nokukhanya emakhaya ethu.', 'name' => ['en' => 'Electrician', 'zu' => 'Usogesi']],
                 'paths' => [
                     ['route' => 'tvet', 'nqf' => 4, 'description' => ['en' => 'N1–N3 Electrical at a TVET college', 'zu' => 'I-N1–N3 kagesi ekolishi le-TVET'], 'duration' => '1–2 years'],
                     ['route' => 'apprenticeship', 'nqf' => 4, 'description' => ['en' => 'An apprenticeship ending in a trade test', 'zu' => 'Ukufunda umsebenzi okuphela ngokuhlolwa'], 'duration' => '3 years'],
@@ -79,7 +79,7 @@ it('writes, moderates and fact-checks a career with a second model, keeping only
         ->and($career->name['zu'])->toBe('Usogesi')->and($career->skills['zu'])->toHaveCount(3)
         ->and($career->checked_at?->toDateString())->toBe(now()->toDateString())
         ->and($career->checks['review']['pass'])->toBeTrue()
-        ->and($career->checks['little']['en'])->toContain('light');
+        ->and($career->checks['little']['en'])->toContain('light')->and($career->checks['little']['name']['zu'])->toBe('Usogesi');
     expect(CareerPath::query()->where('career_id', $career->id)->pluck('route')->all())->toBe(['tvet', 'apprenticeship']); // the made-up route was dropped
     expect([$career->nqf_min, $career->nqf_max])->toBe([4, 4]);
     expect(app(CareerLibrary::class)->balance()['published'])->toBe(1);

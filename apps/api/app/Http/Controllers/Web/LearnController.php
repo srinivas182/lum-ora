@@ -124,6 +124,20 @@ final class LearnController extends Controller
         return $this->page($request, 'learn/Discover', ['activityUuid' => $activity]);
     }
 
+    /** Every career, to browse (Sprint 8C). */
+    public function careers(Request $request): Response|RedirectResponse
+    {
+        return $this->page($request, 'learn/Careers');
+    }
+
+    /** One career page (Sprint 8C). */
+    public function career(Request $request, string $slug): Response|RedirectResponse
+    {
+        abort_unless(preg_match('/^[a-z0-9-]{1,120}$/', $slug) === 1, 404);
+
+        return $this->page($request, 'learn/Career', ['slug' => $slug]);
+    }
+
     /** A topic check or test (Sprint 4C). */
     public function test(Request $request, string $topic): Response|RedirectResponse
     {
