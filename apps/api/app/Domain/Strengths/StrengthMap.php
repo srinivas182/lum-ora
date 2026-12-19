@@ -83,8 +83,9 @@ final class StrengthMap
     {
         $at ??= now();
         $numbers = $learner->world($at) === AgeWorld::Future;
+        // Newest first; the id breaks ties within the same second, so "Why this?" is stable.
         $evidence = DB::table('strength_evidence')->where('learner_profile_id', $learner->id)->where('observed_at', '<=', $at)
-            ->orderByDesc('observed_at')->get();
+            ->orderByDesc('observed_at')->orderByDesc('id')->get();
         $byArea = $evidence->groupBy('strength_area_id');
 
         $areas = [];
@@ -136,7 +137,7 @@ final class StrengthMap
         $map = $this->forLearner($learner, 'en', $at);
         $at ??= now();
         $byArea = DB::table('strength_evidence')->join('strength_areas', 'strength_areas.id', '=', 'strength_evidence.strength_area_id')
-            ->where('learner_profile_id', $learner->id)->where('observed_at', '<=', $at)->orderByDesc('observed_at')
+            ->where('learner_profile_id', $learner->id)->where('observed_at', '<=', $at)->orderByDesc('observed_at')->orderByDesc('strength_evidence.id')
             ->get(['strength_areas.key', 'strength_evidence.kind', 'strength_evidence.value', 'strength_evidence.weight', 'strength_evidence.observed_at', 'strength_evidence.note'])->groupBy('key');
         $out = [];
         foreach ($map['areas'] as $a) {
