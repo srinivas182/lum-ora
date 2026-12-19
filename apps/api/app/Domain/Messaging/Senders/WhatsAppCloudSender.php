@@ -29,6 +29,12 @@ final class WhatsAppCloudSender extends ProviderSender
                     ['type' => 'button', 'sub_type' => 'url', 'index' => '0', 'parameters' => [['type' => 'text', 'text' => $message->otpCode]]],
                 ],
             ]];
+        } elseif ($message->template !== null) {
+            $payload += ['type' => 'template', 'template' => [
+                'name' => (string) $message->template['name'],
+                'language' => ['code' => (string) ($message->template['language'] ?? 'en')],
+                'components' => [['type' => 'body', 'parameters' => array_map(fn ($v): array => ['type' => 'text', 'text' => mb_substr((string) $v, 0, 1000)], $message->template['params'] ?? [])]],
+            ]];
         } elseif ($message->isTest()) {
             $payload += ['type' => 'template', 'template' => ['name' => 'hello_world', 'language' => ['code' => 'en_US']]];
         } else {

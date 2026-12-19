@@ -171,7 +171,8 @@ it('lets a parent read a younger child’s chats but not a teen’s', function (
     $this->getJson("/api/v1/learners/{$this->kid->uuid}/lum/conversations/{$c}", $g)->assertOk()->assertJsonCount(2, 'data.messages');
 
     $this->kid->update(['date_of_birth' => now()->subYears(15)]);
-    $this->getJson("/api/v1/learners/{$this->kid->uuid}/lum/conversations", $g)->assertForbidden();
+    $this->getJson("/api/v1/learners/{$this->kid->uuid}/lum/conversations", $g)->assertOk()->assertJsonPath('meta.private', true)->assertJsonCount(0, 'data');
+    $this->getJson("/api/v1/learners/{$this->kid->uuid}/lum/conversations/{$c}", $g)->assertForbidden();
     $this->getJson("/api/v1/learners/{$this->kid->uuid}/lum/conversations", $this->h)->assertOk();
 });
 

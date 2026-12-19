@@ -1,6 +1,6 @@
 # Sprint 6 · Lum AI experience and parents
 
-Phase 1 (Launch) · Weeks 13–14 · Teams A and B · **Status: approved 18 Dec 2026; revised 18 Dec 2026 for fully automatic content (S6-5); in build: 6A and 6B delivered 19 Dec 2026**
+Phase 1 (Launch) · Weeks 13–14 · Teams A and B · **Status: approved 18 Dec 2026; revised 18 Dec 2026 for fully automatic content (S6-5); in build: 6A, 6B and 6C delivered 19 Dec 2026**
 
 ---
 
@@ -85,6 +85,28 @@ Phase 1 (Launch) · Weeks 13–14 · Teams A and B · **Status: approved 18 Dec 
 - **isiZulu UI strings**: every key in `packages/i18n` now has isiZulu (AI-generated, under the same report-and-replace rule), and a test checks full coverage and matching placeholders. Two English lines that still said Lum AI was "coming" are updated.
   - **Not yet:** much of the text on the screens built in Sprints 3–6 is written in the screens themselves rather than in `packages/i18n`, so it shows in English for isiZulu users. Moving it into the dictionary is listed for the Sprint 7 spec.
 - **Tests**: `LumAiTest` (16 tests): explain before and after, isiZulu with glossary, back-translation fallback, glossary build, rebuild and replace, report. Also `HqGlossaryTest`. Checks: Pest passed 328 of 328, Larastan reported 0 errors, typecheck and all JS tests passed, and the Vite build and Expo Android export both completed.
+
+## 3c. What 6C delivered (19 Dec 2026)
+
+- **One notifications service** (`App\Domain\Notifications\Notifier`) for in-app messages, push (apps and website), WhatsApp, e-mail and SMS. The tables are `notification_types`, `notification_preferences`, `notifications` and `push_tokens`. Delivery is one queued job per channel (`DeliverNotification`).
+  - **Quiet hours** per family (default 20:00–07:00 SAST, set by the parent): messages are held and released every 5 minutes once quiet hours end.
+  - **Learners** get at most 2 outside messages a day.
+  - **Safety alerts** are urgent: they ignore quiet hours and the cap, always go on every channel, and can't be switched off.
+- **Types at launch**:
+  - Parents: safety alert, weekly summary (sent in 6D), approvals, receipts, payment reminders, teen privacy.
+  - Learners: a gentle learning reminder (16:00 SAST, only on days without learning and only for learners active in the last 2 weeks, never a streak), new badge (in Lumora), chats now private.
+  - Lum AI safety alerts now go through this service on every channel.
+- **App push**: Expo push service with an optional access token. **The EAS project ID is set in HQ → Integrations → Expo push and the apps fetch it at start-up** (`GET /api/v1/app-config`), so push can be connected after the apps are published. Devices that Expo reports as gone are removed. Tapping a notification opens the matching app screen.
+- **Website push**: Web Push encryption (RFC 8291) and VAPID signing (RFC 8292) written with PHP's own OpenSSL, because the library could not be installed here. The encryption is tested against the RFC's own test vector and matches byte for byte. There is a service worker (`public/sw.js`), and parents can turn on push in their browser. HQ generates the VAPID keys. Subscriptions that have expired are removed.
+- **WhatsApp**: messages use the type's approved template (`OutboundMessage::template`). Without an approved template, or without WhatsApp, they fall back to SMS and then e-mail. HQ → Notifications holds template names per language (English, isiZulu) and reads each template's approval status from Meta.
+- **Preferences**: parents choose the channel for each type and set quiet hours on the website (Account) and in the app (Account). For each child, the parent sets reminders on the child's page; a child's own session can't change them. A 🔔 in the parent area of the website shows in-Lumora messages.
+- **Age rules** (§4.3):
+  - From 14, the chat list for a parent returns only this week's Lumi questions and safety alerts from the last 30 days; opening a chat is refused.
+  - On the 14th birthday (06:30 SAST) the learner and the parent are told (`notifications:daily birthdays`).
+  - Safety alerts never contain the child's words, at any age.
+- **HQ → Notifications**: types (on/off and default channels; the safety alert is locked on), WhatsApp templates and their status, app and website push status with device counts, web push key generation, delivery in the last 7 days, and "Send me a test".
+- **API**: `GET/PUT /me/notification-preferences` (with `?learner=` for a child), `POST/DELETE /me/push-tokens`, `GET /me/notifications`, `POST /me/notifications/read`, `GET /app-config`.
+- **Tests**: `NotificationsTest` (9 tests), `WebPushTest` (the RFC vector and a round trip), plus Lum privacy. Checks: Pest passed 339 of 339, Larastan reported 0 errors, typecheck and all JS tests passed (app 8 of 8), and the Vite build and Expo Android export both completed.
 
 ## 4. Team A specification
 

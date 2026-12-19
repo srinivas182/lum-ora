@@ -9,6 +9,7 @@ use App\Domain\Integrations\Testers\SettingsCompleteTester;
 use App\Models\IntegrationSetting;
 use App\Models\User;
 use Illuminate\Contracts\Container\Container;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -61,6 +62,7 @@ final class IntegrationManager
             'mode' => $mode === 'live' ? 'live' : 'test',
             'updated_by' => $by?->id,
         ])->save();
+        Cache::forget('app_config'); // public push settings (Sprint 6C)
 
         return $setting;
     }

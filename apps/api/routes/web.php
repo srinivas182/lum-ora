@@ -8,6 +8,7 @@ use App\Http\Controllers\Web\Hq\HqConsoleController;
 use App\Http\Controllers\Web\Hq\HqContentController;
 use App\Http\Controllers\Web\Hq\HqCurriculumController;
 use App\Http\Controllers\Web\Hq\HqIntegrationsController;
+use App\Http\Controllers\Web\Hq\HqNotificationsController;
 use App\Http\Controllers\Web\Hq\HqPaymentsController;
 use App\Http\Controllers\Web\Hq\HqPlansController;
 use App\Http\Controllers\Web\Hq\HqStaffController;
@@ -112,6 +113,11 @@ Route::prefix('hq')->name('hq.')->group(function (): void {
         Route::post('/content/items/{item:uuid}/retry', [HqContentController::class, 'retry'])->name('content.items.retry');
         Route::post('/content/items/{item:uuid}/rollback/{version}', [HqContentController::class, 'rollback'])->withoutScopedBindings()->name('content.items.rollback');
 
+        Route::get('/notifications', [HqNotificationsController::class, 'index'])->name('notifications');
+        Route::put('/notifications/types/{key}', [HqNotificationsController::class, 'update'])->name('notifications.update');
+        Route::post('/notifications/templates/refresh', [HqNotificationsController::class, 'refreshTemplates'])->name('notifications.templates');
+        Route::post('/notifications/vapid', [HqNotificationsController::class, 'generateVapid'])->name('notifications.vapid');
+        Route::post('/notifications/test', [HqNotificationsController::class, 'test'])->name('notifications.test');
         Route::get('/ai', [HqAiController::class, 'index'])->name('ai');
         Route::put('/ai/routes', [HqAiController::class, 'updateRoutes'])->name('ai.routes');
         Route::post('/ai/flagged/{conversation:uuid}/reviewed', [HqAiController::class, 'reviewed'])->name('ai.reviewed');

@@ -2,6 +2,7 @@ import { isAcceptablePin } from '@lumora/core';
 import { useEffect, useState } from 'react';
 import ParentLayout from '../../components/ParentLayout';
 import ForgotPin from '../../components/ForgotPin';
+import { NotificationSettings } from '../../components/NotificationSettings';
 import { Alert, Button, Card, Field, OtpInput } from '../../components/ui';
 import { api, messageOf, type Account as AccountData } from '../../lib/api';
 
@@ -97,6 +98,7 @@ export default function Account({ account }: { account: AccountData }) {
                     </div>
                 </Card>
             </div>
+            <NotificationSettings />
         </ParentLayout>
     );
 }

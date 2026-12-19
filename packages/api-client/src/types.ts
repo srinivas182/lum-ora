@@ -530,3 +530,19 @@ export interface LumReply {
   reply: LumMessage;
   remaining_today: number | null;
 }
+
+/** Sprint 6C: notification settings for a parent or (by their parent) a child. */
+export type NotificationChannel = 'in_app' | 'push' | 'whatsapp' | 'email' | 'sms';
+export interface NotificationPreferences {
+  types: { key: string; label: string; description: string; can_opt_out: boolean; channels: { channel: NotificationChannel; enabled: boolean }[] }[];
+  quiet_start: string;
+  quiet_end: string;
+}
+export interface InAppNotifications {
+  unread: number;
+  items: { uuid: string; type: string; title: string; body: string; url: string | null; read: boolean; created_at: string }[];
+}
+export interface AppConfig {
+  expo_project_id: string | null;
+  web_push_public_key: string | null;
+}

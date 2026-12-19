@@ -1,5 +1,6 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { api, type InAppNotifications } from '../lib/api';
 import { Alert, Logo } from './ui';
 
 interface Shared {
@@ -32,6 +33,7 @@ export default function ParentLayout({ title, children }: { title: string; child
                             ))}
                         </nav>
                         <div className="flex items-center gap-3">
+                            <Bell />
                             <span className="hidden text-sm font-bold md:inline">{auth?.name}</span>
                             <button type="button" onClick={() => router.post('/sign-out')} className="rounded-full px-3 py-2 text-sm font-bold text-lumora-muted ring-1 ring-lumora-line hover:text-lumora-charcoal">
                                 Sign out
@@ -53,5 +55,41 @@ export default function ParentLayout({ title, children }: { title: string; child
                 </main>
             </div>
         </>
+    );
+}
+
+/** In-Lumora messages for the parent (Sprint 6C): approvals, teen privacy, safety alerts. */
+function Bell() {
+    const [data, setData] = useState<InAppNotifications | null>(null);
+    const [open, setOpen] = useState(false);
+    useEffect(() => {
+        api<{ data: InAppNotifications }>('GET', '/api/v1/me/notifications').then((r) => setData(r.data)).catch(() => undefined);
+    }, []);
+    if (!data) return null;
+    return (
+        <div className="relative">
+            <button type="button" aria-label={`Messages${data.unread ? `, ${data.unread} new` : ''}`} aria-expanded={open}
+                onClick={() => { setOpen(!open); if (!open && data.unread) void api('POST', '/api/v1/me/notifications/read').then(() => setData({ ...data, unread: 0 })); }}
+                className="relative flex h-10 w-10 items-center justify-center rounded-full ring-1 ring-lumora-line hover:bg-lumora-canvas">
+                <span aria-hidden>🔔</span>
+                {data.unread > 0 && <span className="absolute -right-1 -top-1 rounded-full bg-red-600 px-1.5 text-[11px] font-bold text-white">{data.unread}</span>}
+            </button>
+            {open && (
+                <div className="absolute right-0 mt-2 w-80 rounded-2xl border border-lumora-line bg-white p-2 shadow-lg">
+                    {data.items.length === 0 ? <p className="p-3 text-sm text-lumora-muted">No messages yet.</p> : (
+                        <ul className="max-h-96 overflow-y-auto">
+                            {data.items.map((n) => (
+                                <li key={n.uuid}>
+                                    <Link href={n.url ?? '#'} className="block rounded-xl p-3 hover:bg-lumora-canvas">
+                                        <p className={`text-sm ${n.read ? '' : 'font-bold'}`}>{n.title}</p>
+                                        <p className="text-xs text-lumora-muted">{n.body}</p>
+                                    </Link>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                </div>
+            )}
+        </div>
     );
 }

@@ -47,6 +47,12 @@
           "photosPermission": "Lumora opens your photos only when you choose a picture of a school question for Lumi.",
           "cameraPermission": "Lumora uses the camera only when you take a photo of a school question for Lumi."
         }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#FF7A59"
+        }
       ]
     ],
     "experiments": {

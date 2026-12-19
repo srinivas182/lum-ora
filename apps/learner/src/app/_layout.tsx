@@ -4,6 +4,7 @@ import { Stack, router, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
+import { listenForTaps, registerPush } from '@/lib/push';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { SessionProvider, useSession } from '@/session/session';
@@ -17,7 +18,14 @@ const pickerRoutes = new Set(['who', 'grown-ups', 'family']);
 
 /** Sends each kind of session to the right place: welcome, "Who's learning?", or the learner's world. */
 function Guard() {
-  const { status, learner } = useSession();
+  const { status, learner, guardianToken, learnerToken } = useSession();
+
+  // Push (Sprint 6C): register this device for the parent or the child using it, and open tapped notifications.
+  useEffect(() => listenForTaps(), []);
+  useEffect(() => {
+    const token = learnerToken ?? guardianToken;
+    if (token && (status === 'picker' || status === 'learner')) void registerPush(token, status === 'learner' ? learner?.uuid ?? null : null);
+  }, [status, learner?.uuid, guardianToken, learnerToken]);
   const needsOnboarding = status === 'learner' && learner !== null && !learner.onboarded;
   const segments = useSegments();
   const first = segments[0] ?? '';

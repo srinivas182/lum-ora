@@ -143,6 +143,10 @@ All third-party providers are configured in **HQ → Integrations**, never in se
 
 - `App\Domain\Lum\Glossary` (two-model build, report counts, replacement) and `LumTutor::checkTranslation` (back-translation by a second provider, then the English checks run again). Prompts get the language instruction and agreed terms from `LumPrompts::system()`.
 
+## 4p. Notifications (Sprint 6C)
+
+- `Notifier::send(User|LearnerProfile, type, message)` picks the channels from the type and the person's preferences, applies quiet hours and the learner cap, stores in-app messages and queues `DeliverNotification`. `PushSender` handles Expo and Web Push (`WebPush`: RFC 8291 and 8292 with OpenSSL). Every push provider is set in HQ → Integrations; the apps and website read only the public values from `GET /api/v1/app-config`.
+
 ## 5. API
 
 Versioned under `/api/v1`, JSON, rate-limited to 120 requests per minute per user or IP.
