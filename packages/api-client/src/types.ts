@@ -1,5 +1,5 @@
 import type { AvatarChoice, AvatarWorld, Slot } from '@lumora/avatar';
-import type { LearnerQuestion } from '@lumora/core';
+import type { LearnerQuestion, LearningWeek } from '@lumora/core';
 
 /** Response shapes of /api/v1, mirroring the Laravel resources. */
 
@@ -466,4 +466,14 @@ export interface LearnerHomeView {
   /** This term's path (Rising, Studio); empty for Little Builders. */
   trail: (HomeTopic & { done: boolean })[];
   week: { subject: string | null; done: number; total: number; next: string | null }[];
+  /** Sprint 5B: learning days this week against the goal. */
+  learning_week: LearningWeek;
+}
+
+/** GET /learners/{uuid}/calendar?month=YYYY-MM (Sprint 5B). */
+export interface CalendarView {
+  month: string;
+  days: { date: string; minutes: number; items: number }[];
+  week: LearningWeek;
+  can_set_goal: boolean;
 }

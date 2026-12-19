@@ -7,6 +7,7 @@ namespace App\Domain\Home;
 use App\Domain\Assessment\AssessmentEngine;
 use App\Domain\Learners\AgeWorld;
 use App\Domain\Mastery\MasteryService;
+use App\Domain\Progress\LearningDays;
 use App\Models\AssessmentAttempt;
 use App\Models\CoachSession;
 use App\Models\LearnerProfile;
@@ -27,7 +28,7 @@ final class LearnerHome
     /** A skill counts as weak below this accuracy over its recent answers. */
     private const WEAK_PERCENT = 60;
 
-    public function __construct(private readonly MasteryService $mastery, private readonly AssessmentEngine $assessments) {}
+    public function __construct(private readonly MasteryService $mastery, private readonly AssessmentEngine $assessments, private readonly LearningDays $days) {}
 
     public function dailyTarget(LearnerProfile $learner): int
     {
@@ -66,6 +67,7 @@ final class LearnerHome
             'review' => collect($levels)->filter(fn (array $l): bool => $l['review_due'])->keys()->map(fn (int $id) => $brief($id))->filter()->take(3)->values()->all(),
             'trail' => $learner->world() === AgeWorld::Little ? [] : $items->where('kind', '!=', 'catch_up')->take(30)->map(fn (object $i): ?array => ($b = $brief((int) $i->topic_id)) === null ? null : $b + ['done' => $i->status === 'done'])->filter()->values()->all(),
             'week' => $this->week($items, $topics),
+            'learning_week' => $this->days->week($learner),
         ];
     }
 

@@ -19,6 +19,7 @@ use App\Domain\Integrations\Testers\GoogleSpeechTester;
 use App\Domain\Integrations\Testers\S3Tester;
 use App\Domain\Mastery\MasteryService;
 use App\Domain\Messaging\MessageRouter;
+use App\Domain\Progress\LearningDays;
 use App\Models\AssessmentAttempt;
 use App\Models\CoachSession;
 use App\Models\LearnerProfile;
@@ -71,6 +72,7 @@ class AppServiceProvider extends ServiceProvider
             if ($session === null || $learner === null || ($session->summary['answered'] ?? 0) === 0) {
                 return;
             }
+            app(LearningDays::class)->completed($learner->id, $session->finished_at);
             $mastery = app(MasteryService::class);
             $mastery->afterCoaching($learner, $session->topic);
             $mastery->badge($learner, 'first_session');
@@ -78,6 +80,7 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(AssessmentFinished::class, function (AssessmentFinished $e): void {
             $attempt = AssessmentAttempt::query()->find($e->attemptId);
             if ($attempt !== null) {
+                app(LearningDays::class)->completed($attempt->learner_profile_id, $attempt->finished_at);
                 app(MasteryService::class)->afterAssessment($attempt);
             }
         });

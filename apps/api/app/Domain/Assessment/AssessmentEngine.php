@@ -7,6 +7,7 @@ namespace App\Domain\Assessment;
 use App\Domain\Billing\EntitlementService;
 use App\Domain\Content\Interactions;
 use App\Domain\Curriculum\CurriculumAccess;
+use App\Domain\Progress\LearningDays;
 use App\Models\AssessmentAttempt;
 use App\Models\ContentItem;
 use App\Models\LearnerProfile;
@@ -125,6 +126,7 @@ final class AssessmentEngine
             'skills' => json_encode(array_values(array_filter((array) ($body['skills'] ?? []), 'is_string'))),
             'ms' => $ms !== null ? min($ms, 3_600_000) : null, 'answered_at' => now(),
         ]);
+        app(LearningDays::class)->answered($attempt->learner_profile_id, now(), $ms);
         $attempt->increment('position');
 
         return $this->current($attempt->refresh());

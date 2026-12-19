@@ -2,6 +2,7 @@ import { Link } from '@inertiajs/react';
 import { worlds } from '@lumora/tokens';
 import { useEffect, useState } from 'react';
 import { AvatarFigure } from '../../components/avatar';
+import { WeekStrip } from '../../components/LearningCalendar';
 import LearnLayout, { type LearnPageProps } from '../../components/LearnLayout';
 import { Lumi } from '../../components/ui';
 import { api, MASTERY_LABEL, type AvatarState, type LearnerHomeView } from '../../lib/api';
@@ -76,6 +77,7 @@ export default function Home({ learner }: LearnPageProps) {
             </div>
 
             {home && <LearnBlocks home={home} world={world} />}
+            {home?.learning_week && <WeekStrip week={home.learning_week} world={world} />}
 
             <div className={world === 'little' ? 'grid grid-cols-3 gap-4' : 'grid gap-3 sm:grid-cols-3'}>
                 {doors.map((d) => (

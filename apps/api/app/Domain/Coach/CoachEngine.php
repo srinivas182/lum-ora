@@ -9,6 +9,7 @@ use App\Domain\Content\ContentCoverage;
 use App\Domain\Content\Interactions;
 use App\Domain\Curriculum\CurriculumAccess;
 use App\Domain\Learners\AgeWorld;
+use App\Domain\Progress\LearningDays;
 use App\Models\CoachSession;
 use App\Models\ContentItem;
 use App\Models\ContentVersion;
@@ -310,6 +311,7 @@ final class CoachEngine
             'ms' => $ms !== null ? min($ms, 3_600_000) : null,
             'answered_at' => $answeredAt ?? now(),
         ]);
+        app(LearningDays::class)->answered($session->learner_profile_id, $answeredAt, $ms);
     }
 
     /** @return array<string, mixed> */

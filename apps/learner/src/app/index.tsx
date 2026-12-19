@@ -6,6 +6,7 @@ import { Avatar } from '@/components/avatar';
 import { DoorCard } from '@/components/door-card';
 import { GrewUp } from '@/components/grew-up';
 import { LearnBlocks, useLearnerHome } from '@/components/learn-home';
+import { WeekStrip } from '@/components/learning-calendar';
 import { LumiSays } from '@/components/lumi';
 import { PinGate } from '@/components/pin-gate';
 import { Notice, WorldScreen } from '@/components/ui';
@@ -78,6 +79,7 @@ export default function Home() {
       </View>
 
       {home && <LearnBlocks home={home} />}
+      {home?.learning_week && <WeekStrip week={home.learning_week} />}
 
       <View style={world.key === 'little' ? styles.doorsRow : styles.doorsCol}>
         <DoorCard door="explore" />
