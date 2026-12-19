@@ -52,11 +52,12 @@ final class PlacementController extends Controller
         $this->authorizeSession($learner, $placement);
         $data = $request->validate([
             'item' => ['required', 'uuid'],
-            'answer' => ['present', 'nullable'],
+            'response' => ['required_without:answer', 'nullable', 'array', 'max:20'],
+            'answer' => ['required_without:response', 'nullable'],
             'ms' => ['nullable', 'integer', 'min:0'],
         ]);
-        $answer = is_scalar($data['answer']) ? $data['answer'] : null;
-        $next = $this->engine->answer($placement, $data['item'], is_string($answer) ? mb_substr($answer, 0, 60) : $answer, $data['ms'] ?? null);
+        $answer = $data['response'] ?? (is_scalar($data['answer'] ?? null) ? mb_substr((string) $data['answer'], 0, 60) : null);
+        $next = $this->engine->answer($placement, $data['item'], $answer, $data['ms'] ?? null);
 
         return response()->json(['data' => ['message' => 'Thanks!', 'done' => $next === null, 'question' => $next]]);
     }

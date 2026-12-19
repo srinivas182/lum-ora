@@ -15,8 +15,6 @@ namespace App\Domain\Content;
  */
 final class ContentSchema
 {
-    public const INTERACTIONS = ['multiple_choice', 'numeric'];
-
     /**
      * @param  array<mixed>  $body
      * @return list<string> problems; empty means valid
@@ -68,44 +66,7 @@ final class ContentSchema
 
             case 'practice_item':
                 $e[] = $str('stem', 5, 600);
-                $interaction = $body['interaction'] ?? null;
-                if (! in_array($interaction, self::INTERACTIONS, true)) {
-                    $e[] = '“interaction” must be multiple_choice or numeric.';
-                }
-                if ($interaction === 'multiple_choice') {
-                    $options = $body['options'] ?? null;
-                    $ids = [];
-                    if (! is_array($options) || count($options) < 2 || count($options) > 5) {
-                        $e[] = 'A multiple-choice question needs 2–5 options.';
-                    } else {
-                        foreach ($options as $o) {
-                            if (! is_array($o) || ! $this->string($o['id'] ?? null, 1, 4) || ! $this->string($o['text'] ?? null, 1, 200)) {
-                                $e[] = 'Each option needs an id and text.';
-                                break;
-                            }
-                            $ids[] = $o['id'];
-                        }
-                        if (count(array_unique($ids)) !== count($ids)) {
-                            $e[] = 'Option ids must be different.';
-                        }
-                        $texts = array_map(fn ($o): string => is_array($o) ? mb_strtolower(trim((string) ($o['text'] ?? ''))) : '', $options);
-                        if (count(array_unique($texts)) !== count($texts)) {
-                            $e[] = 'Two options say the same thing.';
-                        }
-                    }
-                    if (! in_array($body['correct'] ?? null, $ids, true)) {
-                        $e[] = '“correct” must be one of the option ids.';
-                    }
-                }
-                if ($interaction === 'numeric') {
-                    $answer = $body['answer'] ?? null;
-                    if (! is_numeric($answer) && ! $this->string($answer, 1, 40)) {
-                        $e[] = 'A numeric question needs an “answer”.';
-                    }
-                    if (isset($body['tolerance']) && (! is_numeric($body['tolerance']) || $body['tolerance'] < 0)) {
-                        $e[] = '“tolerance” must be zero or more.';
-                    }
-                }
+                $e = [...$e, ...$this->interaction($body)];
                 $solution = $body['solution'] ?? null;
                 if (! is_array($solution) || count($solution) < 1 || count($solution) > 6 || ! $this->allStrings($solution, 2, 500)) {
                     $e[] = '“solution” must be 1–6 short steps.';
@@ -123,6 +84,150 @@ final class ContentSchema
         }
 
         return array_values(array_filter($e));
+    }
+
+    /**
+     * The question format's own fields (Sprint 4B; mirrors packages/core/src/interactions.ts).
+     *
+     * @param  array<mixed>  $body
+     * @return list<string>
+     */
+    private function interaction(array $body): array
+    {
+        $e = [];
+        $type = $body['interaction'] ?? null;
+
+        switch ($type) {
+            case 'multiple_choice':
+                $options = $this->optionIds($body['options'] ?? null, 'options', 2, 5, $e);
+                if (! in_array($body['correct'] ?? null, $options, true)) {
+                    $e[] = '“correct” must be one of the option ids.';
+                }
+                break;
+            case 'picture_choice':
+                $options = $this->optionIds($body['options'] ?? null, 'options', 2, 6, $e);
+                $correct = is_array($body['correct'] ?? null) ? $body['correct'] : [$body['correct'] ?? null];
+                if ($correct === [] || array_diff($correct, $options) !== []) {
+                    $e[] = '“correct” must be option ids.';
+                }
+                foreach ((array) ($body['options'] ?? []) as $o) {
+                    if (is_array($o) && isset($o['image_svg']) && ($problem = $this->svgProblem($o['image_svg'])) !== null) {
+                        $e[] = $problem;
+                        break;
+                    }
+                }
+                break;
+            case 'numeric':
+                $answer = $body['answer'] ?? null;
+                if (! is_numeric($answer) && ! $this->string($answer, 1, 40)) {
+                    $e[] = 'A numeric question needs an “answer”.';
+                }
+                if (isset($body['tolerance']) && (! is_numeric($body['tolerance']) || $body['tolerance'] < 0)) {
+                    $e[] = '“tolerance” must be zero or more.';
+                }
+                break;
+            case 'drag_drop':
+                $items = $this->optionIds($body['items'] ?? null, 'items', 2, 8, $e);
+                if (($body['mode'] ?? null) === 'order') {
+                    $order = is_array($body['correct_order'] ?? null) ? $body['correct_order'] : [];
+                    $sortedOrder = $order;
+                    $sortedItems = $items;
+                    sort($sortedOrder);
+                    sort($sortedItems);
+                    if ($sortedOrder !== $sortedItems) {
+                        $e[] = '“correct_order” must list every item once.';
+                    }
+                } elseif (($body['mode'] ?? null) === 'sort') {
+                    $buckets = $this->optionIds($body['buckets'] ?? null, 'buckets', 2, 4, $e, 'label');
+                    $correct = is_array($body['correct'] ?? null) ? $body['correct'] : [];
+                    $keys = array_keys($correct);
+                    sort($keys);
+                    $sortedItems = $items;
+                    sort($sortedItems);
+                    if ($keys !== $sortedItems || array_diff(array_values($correct), $buckets) !== []) {
+                        $e[] = '“correct” must put every item in a bucket.';
+                    }
+                } else {
+                    $e[] = '“mode” must be order or sort.';
+                }
+                break;
+            case 'match':
+                $left = $this->optionIds($body['left'] ?? null, 'left', 2, 6, $e);
+                $right = $this->optionIds($body['right'] ?? null, 'right', 2, 6, $e);
+                $pairs = is_array($body['pairs'] ?? null) ? $body['pairs'] : [];
+                $keys = array_keys($pairs);
+                sort($keys);
+                sort($left);
+                if ($keys !== $left || array_diff(array_values($pairs), $right) !== [] || count(array_unique(array_values($pairs))) !== count($pairs)) {
+                    $e[] = '“pairs” must match every left item to a different right item.';
+                }
+                break;
+            case 'build':
+                $parts = $this->optionIds($body['parts'] ?? null, 'parts', 2, 12, $e);
+                $answer = is_array($body['answer'] ?? null) ? $body['answer'] : [];
+                if ($answer === [] || array_diff($answer, $parts) !== [] || count(array_unique($answer)) !== count($answer)) {
+                    $e[] = '“answer” must be a list of different part ids.';
+                }
+                break;
+            case 'number_line':
+                foreach (['min', 'max', 'step', 'answer'] as $k) {
+                    if (! is_numeric($body[$k] ?? null)) {
+                        $e[] = "“{$k}” must be a number.";
+                    }
+                }
+                if ($e === [] && ((float) $body['min'] >= (float) $body['max'] || (float) $body['step'] <= 0 || (float) $body['answer'] < (float) $body['min'] || (float) $body['answer'] > (float) $body['max'] || ((float) $body['max'] - (float) $body['min']) / (float) $body['step'] > 40)) {
+                    $e[] = 'The number line needs min < max, a positive step (at most 40 marks) and the answer on the line.';
+                }
+                break;
+            case 'fraction_bars':
+                $den = $body['denominator'] ?? null;
+                $num = $body['answer']['numerator'] ?? null;
+                $aDen = $body['answer']['denominator'] ?? null;
+                if (! is_int($den) || $den < 2 || $den > 24 || ! is_int($num) || ! is_int($aDen) || $aDen < 1 || $num < 0 || $num > $aDen) {
+                    $e[] = 'Fraction bars need a whole denominator (2–24) and an answer fraction no bigger than 1.';
+                } elseif (abs($num * $den / $aDen - round($num * $den / $aDen)) > 1e-9) {
+                    $e[] = 'The answer cannot be shaded on a bar with that many parts.';
+                }
+                break;
+            default:
+                $e[] = '“interaction” must be one of: '.implode(', ', Interactions::TYPES).'.';
+        }
+
+        return $e;
+    }
+
+    /**
+     * Checks a list of {id, text} (or {id, label}) and returns the ids.
+     *
+     * @param  list<string>  $errors
+     * @return list<string>
+     */
+    private function optionIds(mixed $list, string $name, int $min, int $max, array &$errors, string $textKey = 'text'): array
+    {
+        if (! is_array($list) || count($list) < $min || count($list) > $max) {
+            $errors[] = "“{$name}” needs {$min}–{$max} entries.";
+
+            return [];
+        }
+        $ids = [];
+        $texts = [];
+        foreach ($list as $o) {
+            if (! is_array($o) || ! $this->string($o['id'] ?? null, 1, 8) || ! $this->string($o[$textKey] ?? null, 1, 200)) {
+                $errors[] = "Each of “{$name}” needs an id and {$textKey}.";
+
+                return [];
+            }
+            $ids[] = (string) $o['id'];
+            $texts[] = mb_strtolower(trim((string) $o[$textKey]));
+        }
+        if (count(array_unique($ids)) !== count($ids)) {
+            $errors[] = "Ids in “{$name}” must be different.";
+        }
+        if (in_array($name, ['options', 'left', 'right', 'items', 'buckets'], true) && count(array_unique($texts)) !== count($texts)) {
+            $errors[] = 'Two options say the same thing.';
+        }
+
+        return $ids;
     }
 
     /** An SVG drawn by the AI is shown as an image only; it may not carry scripts, events or links. */

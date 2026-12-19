@@ -190,6 +190,9 @@ importers:
       '@lumora/avatar':
         specifier: workspace:*
         version: link:../avatar
+      '@lumora/core':
+        specifier: workspace:*
+        version: link:../core
 
   packages/avatar: {}
 

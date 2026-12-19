@@ -85,12 +85,20 @@ final class ContentPrompts
         return $this->context($topic).<<<TXT
 
             Write {$count} different practice questions at difficulty {$difficulty} of 5 ({$level}).
-            Mix multiple choice (4 options, one correct, wrong options based on common misconceptions) and numeric answers where the subject suits it.
-            JSON: {"items": [{"stem": "...", "interaction": "multiple_choice" | "numeric",
-            "options": [{"id": "a", "text": "..."}] (multiple choice only), "correct": "a" (multiple choice only),
-            "answer": "number or fraction" (numeric only), "tolerance": 0 (numeric only),
-            "check_expression": "arithmetic giving the correct value, numbers + - * / ^ % and brackets only; omit when the answer is not a number",
-            "solution": ["short step", "..."], "misconceptions": {"b": "tag"}, "skills": ["..."], "read_aloud": "the question as it should be read aloud"}]}{$avoidText}
+            Use a mix of these formats, choosing what suits the subject and the question (not only multiple choice):
+            - "multiple_choice": "options": [{"id": "a", "text": "..."}] (4), "correct": "a"
+            - "numeric": "answer": "number or fraction", "tolerance": 0
+            - "picture_choice": "options": [{"id": "a", "text": "label", "image_svg": "optional small SVG, shapes and text only"}], "correct": "a" or ["a", "c"]
+            - "drag_drop" with "mode": "order": "items": [{"id", "text"}] (3–6), "correct_order": [ids]
+            - "drag_drop" with "mode": "sort": "items": [{"id", "text"}], "buckets": [{"id", "label"}] (2–3), "correct": {"itemId": "bucketId"}
+            - "match": "left": [{"id", "text"}], "right": [{"id", "text"}] (3–5 each), "pairs": {"leftId": "rightId"}
+            - "build": "parts": [{"id", "text"}] (include 1–3 extra parts), "answer": [part ids in order]
+            - "number_line": "min", "max", "step" (at most 40 marks), "answer": number
+            - "fraction_bars": "denominator": parts in the bar (2–24), "answer": {"numerator", "denominator"}
+            Every question: {"stem": "...", "interaction": "...", <format fields>, "solution": ["short step", "..."],
+            "check_expression": "arithmetic giving the correct value (numbers + - * / ^ % and brackets); required for numeric, number_line and fraction_bars in Mathematics; omit when the answer is not a number",
+            "misconceptions": {"optionId or reversed or complement or numeric": "tag"}, "skills": ["..."], "read_aloud": "the question as it should be read aloud"}
+            Reply as {"items": [ ... ]}.{$avoidText}
             TXT;
     }
 

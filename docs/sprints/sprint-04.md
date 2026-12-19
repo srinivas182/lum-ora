@@ -1,6 +1,6 @@
 # Sprint 4 · Interactive lessons
 
-Phase 1 (Launch) · Weeks 9–10 · Teams A and B · **Status: approved 18 Dec 2026; revised 18 Dec 2026 for the AI coaching model (S4-5, S4-6)**
+Phase 1 (Launch) · Weeks 9–10 · Teams A and B · **Status: approved 18 Dec 2026; revised 18 Dec 2026 for the AI coaching model (S4-5, S4-6); in build: 4B delivered 19 Dec 2026**
 
 ---
 
@@ -50,6 +50,16 @@ Phase 1 (Launch) · Weeks 9–10 · Teams A and B · **Status: approved 18 Dec 2
 | **4D** | B + A | Mastery model, badges and avatar milestones, read-aloud, animations, plan limits |
 
 ---
+
+## 3b. What 4B delivered (19 Dec 2026)
+
+- **Eight question formats, one definition** (`packages/core/src/interactions.ts`): multiple choice, numeric, picture choice (one or several answers), drag and drop (put in order, or sort into groups), match, build, number line and fraction bars. Each has a body shape, a learner response and `mark()` returning correct, partial credit and the tagged misconception.
+- **Same marking everywhere**: the API mirrors it in `App\Domain\Content\Interactions` and both run the same 30 fixtures (`interactions.fixtures.json`; CI runs the PHP tests when the fixtures change). Highlights: equivalent fractions count (2/4 = 1/2), shading the wrong part is tagged, a reversed order is tagged, parts with the same text are interchangeable when building, number-line answers snap to the nearest mark.
+- **Server presentation**: learners never receive answers, solutions or misconceptions; order, match and build items are shuffled the same way each time and never shown already solved; picture choice says when several answers are right.
+- **Renderers, same props and design**: `resources/js/components/questions.tsx` (web) and `src/components/questions.tsx` (app). Tap-based on both (tap an item then its place), with drag on the web as an extra; arrow keys on the web number line; screen-reader labels; 48 px targets (64 px for Little Builders); short transitions that respect reduced motion. No new app libraries.
+- **Content engine**: the generation prompt now asks for a mix of all formats; the schema check validates each format; maths verification also covers number lines and fraction bars.
+- **Placement check** (3C) now presents and marks every format with the shared rules, on web and app.
+- **HQ → Content**: every question can be tried in a preview that marks with the shared rules and shows the misconception.
 
 ## 4. Team A specification
 

@@ -1,7 +1,9 @@
 import { router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import type { Response } from '@lumora/core';
 import { Avatar } from '@/components/avatar';
+import { QuestionView } from '@/components/questions';
 import { Notice, WorldScreen } from '@/components/ui';
 import { ApiError, messageOf, request, type OnboardingState, type OnboardingStep, type PlacementAnswerReply, type PlacementQuestion, type PlacementSessionView } from '@/lib/api';
 import { deviceReadAloud } from '@/speech/read-aloud';
@@ -372,7 +374,6 @@ function PlacementStep({ learnerUuid, token, language, state, little, reload, on
 
 function PlacementRunner({ learnerUuid, token, language, session, little, onFinished }: { learnerUuid: string; token: string | null; language: string; session: PlacementSessionView; little: boolean; onFinished: () => Promise<void> }) {
   const [q, setQ] = useState<PlacementQuestion | null>(session.question);
-  const [value, setValue] = useState('');
   const [thanks, setThanks] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
@@ -383,18 +384,17 @@ function PlacementRunner({ learnerUuid, token, language, session, little, onFini
 
   useEffect(() => {
     shownAt.current = Date.now();
-    setValue('');
     if (q && little) void deviceReadAloud.speak(q.read_aloud, { language });
   }, [q, little, language]);
 
   const dots = useMemo(() => (q ? Array.from({ length: q.progress.max }, (_, i) => i < q.progress.answered) : []), [q]);
 
-  async function answer(given: string) {
+  async function answer(response: Response | null) {
     if (!q || busy) return;
     setBusy(true);
     setError(undefined);
     try {
-      const { data } = await request<{ data: PlacementAnswerReply }>('POST', `${url}/answers`, { item: q.uuid, answer: given, ms: Date.now() - shownAt.current }, token);
+      const { data } = await request<{ data: PlacementAnswerReply }>('POST', `${url}/answers`, { item: q.uuid, ...(response ? { response } : { answer: '' }), ms: Date.now() - shownAt.current }, token);
       setThanks(true);
       if (little) void deviceReadAloud.speak(data.message, { language });
       setTimeout(() => {
@@ -431,27 +431,8 @@ function PlacementRunner({ learnerUuid, token, language, session, little, onFini
           <Text style={[styles.stem, { color: c.text, fontSize: (little ? 28 : 22) * world.typeScale }]}>{q.stem}</Text>
           {little && <Secondary label="🔊 Hear it again" onPress={() => void deviceReadAloud.speak(q.read_aloud, { language })} />}
           {error && <Notice tone="error">{error}</Notice>}
-          {q.interaction === 'multiple_choice' ? (
-            <View style={styles.grid}>
-              {q.options.map((o) => (
-                <Pressable key={o.id} accessibilityRole="button" disabled={busy} onPress={() => void answer(o.id)}
-                  style={[styles.choice, { width: little ? '47%' : '100%', minHeight: little ? 96 : world.touchTarget, borderColor: c.border, backgroundColor: c.background, borderRadius: world.radius.md }]}>
-                  <ChoiceText big={little}>{o.text}</ChoiceText>
-                </Pressable>
-              ))}
-            </View>
-          ) : (
-            <View style={styles.answerRow}>
-              <TextInput accessibilityLabel="Your answer" value={value} onChangeText={setValue} keyboardType="numbers-and-punctuation" autoFocus returnKeyType="done"
-                onSubmitEditing={() => value.trim() && void answer(value.trim())}
-                style={[styles.input, styles.answerInput, { borderColor: c.border, backgroundColor: c.background, color: c.text, borderRadius: world.radius.md }]} />
-              <Pressable accessibilityRole="button" disabled={busy || !value.trim()} onPress={() => void answer(value.trim())}
-                style={[styles.small, { backgroundColor: c.primary, borderRadius: world.radius.md, opacity: value.trim() ? 1 : 0.5, minHeight: world.touchTarget }]}>
-                <Text style={[styles.primaryText, { color: c.onPrimary }]}>Done</Text>
-              </Pressable>
-            </View>
-          )}
-          <Secondary label="I’m not sure" onPress={() => void answer('')} />
+          <QuestionView key={q.uuid} question={q} disabled={busy} onAnswer={(r) => void answer(r)} />
+          <Secondary label="I’m not sure" onPress={() => void answer(null)} />
         </>
       )}
       <Secondary label="That’s enough for now" onPress={() => void stop()} />

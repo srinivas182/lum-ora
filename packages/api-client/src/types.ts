@@ -1,4 +1,5 @@
 import type { AvatarChoice, AvatarWorld, Slot } from '@lumora/avatar';
+import type { LearnerQuestion } from '@lumora/core';
 
 /** Response shapes of /api/v1, mirroring the Laravel resources. */
 
@@ -279,14 +280,10 @@ export interface OnboardingState {
 }
 
 /** A placement question. Never carries the answer. */
-export interface PlacementQuestion {
-  uuid: string;
-  stem: string;
-  interaction: 'multiple_choice' | 'numeric';
-  options: { id: string; text: string }[];
+export type PlacementQuestion = LearnerQuestion & {
   read_aloud: string;
   progress: { answered: number; max: number };
-}
+};
 
 /** POST /learners/{uuid}/placements and GET …/placements/{uuid} */
 export interface PlacementSessionView {

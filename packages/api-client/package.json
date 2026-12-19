@@ -10,6 +10,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@lumora/avatar": "workspace:*"
+    "@lumora/avatar": "workspace:*",
+    "@lumora/core": "workspace:*"
   }
 }
