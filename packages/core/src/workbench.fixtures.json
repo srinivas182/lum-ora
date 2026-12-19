@@ -1,0 +1,1250 @@
+[
+ {
+  "name": "empty bridge",
+  "scene": {
+   "width": 12,
+   "height": 6,
+   "ground": [
+    3,
+    3,
+    3,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    3,
+    3,
+    3
+   ],
+   "road": 3
+  },
+  "design": [],
+  "tests": [
+   {
+    "key": "reach"
+   },
+   {
+    "key": "load",
+    "load": 10
+   }
+  ],
+  "expected": {
+   "passed": false,
+   "checks": [
+    {
+     "key": "reach",
+     "passed": false,
+     "message": "workbench.check.reach.gap",
+     "params": {
+      "n": 6
+     }
+    },
+    {
+     "key": "load",
+     "passed": false,
+     "message": "workbench.check.load.joint",
+     "params": {
+      "from": 2,
+      "to": 9
+     }
+    }
+   ],
+   "spans": [
+    {
+     "from": 2,
+     "to": 9,
+     "carries": 0
+    }
+   ],
+   "cost": 0,
+   "height": 0
+  }
+ },
+ {
+  "name": "joint over the river",
+  "scene": {
+   "width": 12,
+   "height": 6,
+   "ground": [
+    3,
+    3,
+    3,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    3,
+    3,
+    3
+   ],
+   "road": 3
+  },
+  "design": [
+   {
+    "kind": "pier",
+    "material": "concrete",
+    "length": 3,
+    "depth": 1,
+    "x": 5,
+    "y": 0
+   },
+   {
+    "kind": "beam",
+    "material": "wood",
+    "length": 4,
+    "depth": 1,
+    "x": 2,
+    "y": 3
+   },
+   {
+    "kind": "beam",
+    "material": "wood",
+    "length": 4,
+    "depth": 1,
+    "x": 6,
+    "y": 3
+   }
+  ],
+  "tests": [
+   {
+    "key": "reach"
+   },
+   {
+    "key": "load",
+    "load": 10
+   }
+  ],
+  "expected": {
+   "passed": false,
+   "checks": [
+    {
+     "key": "supported",
+     "passed": true,
+     "message": "workbench.check.supported",
+     "params": {}
+    },
+    {
+     "key": "reach",
+     "passed": true,
+     "message": "workbench.check.reach",
+     "params": {}
+    },
+    {
+     "key": "load",
+     "passed": false,
+     "message": "workbench.check.load.joint",
+     "params": {
+      "from": 5,
+      "to": 9
+     }
+    }
+   ],
+   "spans": [
+    {
+     "from": 2,
+     "to": 5,
+     "carries": 4
+    },
+    {
+     "from": 5,
+     "to": 9,
+     "carries": 0
+    }
+   ],
+   "cost": 14,
+   "height": 4
+  }
+ },
+ {
+  "name": "wood spans sag",
+  "scene": {
+   "width": 12,
+   "height": 6,
+   "ground": [
+    3,
+    3,
+    3,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    3,
+    3,
+    3
+   ],
+   "road": 3
+  },
+  "design": [
+   {
+    "kind": "pier",
+    "material": "concrete",
+    "length": 3,
+    "depth": 1,
+    "x": 5,
+    "y": 0
+   },
+   {
+    "kind": "pier",
+    "material": "concrete",
+    "length": 3,
+    "depth": 1,
+    "x": 6,
+    "y": 0
+   },
+   {
+    "kind": "beam",
+    "material": "wood",
+    "length": 4,
+    "depth": 1,
+    "x": 2,
+    "y": 3
+   },
+   {
+    "kind": "beam",
+    "material": "wood",
+    "length": 4,
+    "depth": 1,
+    "x": 6,
+    "y": 3
+   }
+  ],
+  "tests": [
+   {
+    "key": "reach"
+   },
+   {
+    "key": "load",
+    "load": 10
+   }
+  ],
+  "expected": {
+   "passed": false,
+   "checks": [
+    {
+     "key": "supported",
+     "passed": true,
+     "message": "workbench.check.supported",
+     "params": {}
+    },
+    {
+     "key": "reach",
+     "passed": true,
+     "message": "workbench.check.reach",
+     "params": {}
+    },
+    {
+     "key": "load",
+     "passed": false,
+     "message": "workbench.check.load.sag",
+     "params": {
+      "carries": 4,
+      "load": 10,
+      "from": 2,
+      "to": 5
+     }
+    }
+   ],
+   "spans": [
+    {
+     "from": 2,
+     "to": 5,
+     "carries": 4
+    },
+    {
+     "from": 6,
+     "to": 9,
+     "carries": 4
+    }
+   ],
+   "cost": 20,
+   "height": 4
+  }
+ },
+ {
+  "name": "steel spans hold",
+  "scene": {
+   "width": 12,
+   "height": 6,
+   "ground": [
+    3,
+    3,
+    3,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    3,
+    3,
+    3
+   ],
+   "road": 3
+  },
+  "design": [
+   {
+    "kind": "pier",
+    "material": "concrete",
+    "length": 3,
+    "depth": 1,
+    "x": 5,
+    "y": 0
+   },
+   {
+    "kind": "pier",
+    "material": "concrete",
+    "length": 3,
+    "depth": 1,
+    "x": 6,
+    "y": 0
+   },
+   {
+    "kind": "beam",
+    "material": "steel",
+    "length": 4,
+    "depth": 1,
+    "x": 2,
+    "y": 3
+   },
+   {
+    "kind": "beam",
+    "material": "steel",
+    "length": 4,
+    "depth": 1,
+    "x": 6,
+    "y": 3
+   }
+  ],
+  "tests": [
+   {
+    "key": "reach"
+   },
+   {
+    "key": "load",
+    "load": 10
+   }
+  ],
+  "expected": {
+   "passed": true,
+   "checks": [
+    {
+     "key": "supported",
+     "passed": true,
+     "message": "workbench.check.supported",
+     "params": {}
+    },
+    {
+     "key": "reach",
+     "passed": true,
+     "message": "workbench.check.reach",
+     "params": {}
+    },
+    {
+     "key": "load",
+     "passed": true,
+     "message": "workbench.check.load",
+     "params": {
+      "load": 10
+     }
+    }
+   ],
+   "spans": [
+    {
+     "from": 2,
+     "to": 5,
+     "carries": 10
+    },
+    {
+     "from": 6,
+     "to": 9,
+     "carries": 10
+    }
+   ],
+   "cost": 36,
+   "height": 4
+  }
+ },
+ {
+  "name": "deep wood holds",
+  "scene": {
+   "width": 12,
+   "height": 6,
+   "ground": [
+    3,
+    3,
+    3,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    3,
+    3,
+    3
+   ],
+   "road": 3
+  },
+  "design": [
+   {
+    "kind": "pier",
+    "material": "concrete",
+    "length": 3,
+    "depth": 1,
+    "x": 5,
+    "y": 0
+   },
+   {
+    "kind": "pier",
+    "material": "concrete",
+    "length": 3,
+    "depth": 1,
+    "x": 6,
+    "y": 0
+   },
+   {
+    "kind": "beam",
+    "material": "wood",
+    "length": 4,
+    "depth": 2,
+    "x": 2,
+    "y": 3
+   },
+   {
+    "kind": "beam",
+    "material": "wood",
+    "length": 4,
+    "depth": 2,
+    "x": 6,
+    "y": 3
+   }
+  ],
+  "tests": [
+   {
+    "key": "reach"
+   },
+   {
+    "key": "load",
+    "load": 10
+   }
+  ],
+  "expected": {
+   "passed": true,
+   "checks": [
+    {
+     "key": "supported",
+     "passed": true,
+     "message": "workbench.check.supported",
+     "params": {}
+    },
+    {
+     "key": "reach",
+     "passed": true,
+     "message": "workbench.check.reach",
+     "params": {}
+    },
+    {
+     "key": "load",
+     "passed": true,
+     "message": "workbench.check.load",
+     "params": {
+      "load": 10
+     }
+    }
+   ],
+   "spans": [
+    {
+     "from": 2,
+     "to": 5,
+     "carries": 16
+    },
+    {
+     "from": 6,
+     "to": 9,
+     "carries": 16
+    }
+   ],
+   "cost": 28,
+   "height": 5
+  }
+ },
+ {
+  "name": "braces shorten the spans",
+  "scene": {
+   "width": 12,
+   "height": 6,
+   "ground": [
+    3,
+    3,
+    3,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    3,
+    3,
+    3
+   ],
+   "road": 3
+  },
+  "design": [
+   {
+    "kind": "pier",
+    "material": "concrete",
+    "length": 3,
+    "depth": 1,
+    "x": 5,
+    "y": 0
+   },
+   {
+    "kind": "pier",
+    "material": "concrete",
+    "length": 3,
+    "depth": 1,
+    "x": 6,
+    "y": 0
+   },
+   {
+    "kind": "beam",
+    "material": "wood",
+    "length": 4,
+    "depth": 1,
+    "x": 2,
+    "y": 3
+   },
+   {
+    "kind": "beam",
+    "material": "wood",
+    "length": 4,
+    "depth": 1,
+    "x": 6,
+    "y": 3
+   },
+   {
+    "kind": "brace",
+    "material": "wood",
+    "length": 1,
+    "depth": 1,
+    "x": 3,
+    "y": 2
+   },
+   {
+    "kind": "brace",
+    "material": "wood",
+    "length": 1,
+    "depth": 1,
+    "x": 4,
+    "y": 2
+   },
+   {
+    "kind": "brace",
+    "material": "wood",
+    "length": 1,
+    "depth": 1,
+    "x": 7,
+    "y": 2
+   },
+   {
+    "kind": "brace",
+    "material": "wood",
+    "length": 1,
+    "depth": 1,
+    "x": 8,
+    "y": 2
+   }
+  ],
+  "tests": [
+   {
+    "key": "reach"
+   },
+   {
+    "key": "load",
+    "load": 10
+   }
+  ],
+  "expected": {
+   "passed": true,
+   "checks": [
+    {
+     "key": "supported",
+     "passed": true,
+     "message": "workbench.check.supported",
+     "params": {}
+    },
+    {
+     "key": "reach",
+     "passed": true,
+     "message": "workbench.check.reach",
+     "params": {}
+    },
+    {
+     "key": "load",
+     "passed": true,
+     "message": "workbench.check.load",
+     "params": {
+      "load": 10
+     }
+    }
+   ],
+   "spans": [
+    {
+     "from": 2,
+     "to": 5,
+     "carries": 12
+    },
+    {
+     "from": 6,
+     "to": 9,
+     "carries": 12
+    }
+   ],
+   "cost": 24,
+   "height": 4
+  }
+ },
+ {
+  "name": "floating beam",
+  "scene": {
+   "width": 12,
+   "height": 6,
+   "ground": [
+    3,
+    3,
+    3,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    3,
+    3,
+    3
+   ],
+   "road": 3
+  },
+  "design": [
+   {
+    "kind": "beam",
+    "material": "steel",
+    "length": 4,
+    "depth": 1,
+    "x": 4,
+    "y": 4
+   }
+  ],
+  "tests": [
+   {
+    "key": "reach"
+   },
+   {
+    "key": "load",
+    "load": 10
+   }
+  ],
+  "expected": {
+   "passed": false,
+   "checks": [
+    {
+     "key": "supported",
+     "passed": false,
+     "message": "workbench.check.floating",
+     "params": {
+      "n": 1
+     }
+    },
+    {
+     "key": "reach",
+     "passed": false,
+     "message": "workbench.check.reach.gap",
+     "params": {
+      "n": 6
+     }
+    },
+    {
+     "key": "load",
+     "passed": false,
+     "message": "workbench.check.load.joint",
+     "params": {
+      "from": 2,
+      "to": 9
+     }
+    }
+   ],
+   "spans": [
+    {
+     "from": 2,
+     "to": 9,
+     "carries": 0
+    }
+   ],
+   "cost": 12,
+   "height": 5
+  }
+ },
+ {
+  "name": "beam in the earth",
+  "scene": {
+   "width": 12,
+   "height": 6,
+   "ground": [
+    3,
+    3,
+    3,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    3,
+    3,
+    3
+   ],
+   "road": 3
+  },
+  "design": [
+   {
+    "kind": "beam",
+    "material": "steel",
+    "length": 4,
+    "depth": 1,
+    "x": 0,
+    "y": 2
+   }
+  ],
+  "tests": [
+   {
+    "key": "reach"
+   },
+   {
+    "key": "load",
+    "load": 10
+   }
+  ],
+  "expected": {
+   "passed": false,
+   "checks": [
+    {
+     "key": "earth",
+     "passed": false,
+     "message": "workbench.check.earth",
+     "params": {
+      "n": 1
+     }
+    }
+   ],
+   "spans": [],
+   "cost": 12,
+   "height": 3
+  }
+ },
+ {
+  "name": "overlap",
+  "scene": {
+   "width": 12,
+   "height": 6,
+   "ground": [
+    3,
+    3,
+    3,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    3,
+    3,
+    3
+   ],
+   "road": 3
+  },
+  "design": [
+   {
+    "kind": "beam",
+    "material": "steel",
+    "length": 4,
+    "depth": 1,
+    "x": 2,
+    "y": 3
+   },
+   {
+    "kind": "beam",
+    "material": "steel",
+    "length": 4,
+    "depth": 1,
+    "x": 4,
+    "y": 3
+   }
+  ],
+  "tests": [
+   {
+    "key": "reach"
+   },
+   {
+    "key": "load",
+    "load": 10
+   }
+  ],
+  "expected": {
+   "passed": false,
+   "checks": [
+    {
+     "key": "overlap",
+     "passed": false,
+     "message": "workbench.check.overlap",
+     "params": {
+      "n": 2,
+      "other": 1
+     }
+    }
+   ],
+   "spans": [],
+   "cost": 24,
+   "height": 4
+  }
+ },
+ {
+  "name": "over budget",
+  "scene": {
+   "width": 12,
+   "height": 6,
+   "ground": [
+    3,
+    3,
+    3,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    3,
+    3,
+    3
+   ],
+   "road": 3
+  },
+  "design": [
+   {
+    "kind": "pier",
+    "material": "concrete",
+    "length": 3,
+    "depth": 1,
+    "x": 5,
+    "y": 0
+   },
+   {
+    "kind": "pier",
+    "material": "concrete",
+    "length": 3,
+    "depth": 1,
+    "x": 6,
+    "y": 0
+   },
+   {
+    "kind": "beam",
+    "material": "steel",
+    "length": 4,
+    "depth": 1,
+    "x": 2,
+    "y": 3
+   },
+   {
+    "kind": "beam",
+    "material": "steel",
+    "length": 4,
+    "depth": 1,
+    "x": 6,
+    "y": 3
+   }
+  ],
+  "tests": [
+   {
+    "key": "reach"
+   },
+   {
+    "key": "load",
+    "load": 10
+   },
+   {
+    "key": "limit",
+    "budget": 20,
+    "parts": 4
+   }
+  ],
+  "expected": {
+   "passed": false,
+   "checks": [
+    {
+     "key": "supported",
+     "passed": true,
+     "message": "workbench.check.supported",
+     "params": {}
+    },
+    {
+     "key": "reach",
+     "passed": true,
+     "message": "workbench.check.reach",
+     "params": {}
+    },
+    {
+     "key": "load",
+     "passed": true,
+     "message": "workbench.check.load",
+     "params": {
+      "load": 10
+     }
+    },
+    {
+     "key": "parts",
+     "passed": true,
+     "message": "workbench.check.parts",
+     "params": {
+      "n": 4,
+      "max": 4
+     }
+    },
+    {
+     "key": "budget",
+     "passed": false,
+     "message": "workbench.check.budget.over",
+     "params": {
+      "cost": 36,
+      "budget": 20
+     }
+    }
+   ],
+   "spans": [
+    {
+     "from": 2,
+     "to": 5,
+     "carries": 10
+    },
+    {
+     "from": 6,
+     "to": 9,
+     "carries": 10
+    }
+   ],
+   "cost": 36,
+   "height": 4
+  }
+ },
+ {
+  "name": "tower stands",
+  "scene": {
+   "width": 6,
+   "height": 8,
+   "ground": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "design": [
+   {
+    "kind": "block",
+    "material": "stone",
+    "length": 1,
+    "depth": 1,
+    "x": 2,
+    "y": 0
+   },
+   {
+    "kind": "block",
+    "material": "stone",
+    "length": 1,
+    "depth": 1,
+    "x": 2,
+    "y": 1
+   },
+   {
+    "kind": "block",
+    "material": "stone",
+    "length": 1,
+    "depth": 1,
+    "x": 2,
+    "y": 2
+   },
+   {
+    "kind": "block",
+    "material": "stone",
+    "length": 1,
+    "depth": 1,
+    "x": 2,
+    "y": 3
+   },
+   {
+    "kind": "block",
+    "material": "stone",
+    "length": 1,
+    "depth": 1,
+    "x": 2,
+    "y": 4
+   }
+  ],
+  "tests": [
+   {
+    "key": "stability",
+    "height": 5
+   }
+  ],
+  "expected": {
+   "passed": true,
+   "checks": [
+    {
+     "key": "supported",
+     "passed": true,
+     "message": "workbench.check.supported",
+     "params": {}
+    },
+    {
+     "key": "balance",
+     "passed": true,
+     "message": "workbench.check.balance",
+     "params": {}
+    },
+    {
+     "key": "height",
+     "passed": true,
+     "message": "workbench.check.height",
+     "params": {
+      "height": 5
+     }
+    }
+   ],
+   "spans": [],
+   "cost": 5,
+   "height": 5
+  }
+ },
+ {
+  "name": "tower too short",
+  "scene": {
+   "width": 6,
+   "height": 8,
+   "ground": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "design": [
+   {
+    "kind": "block",
+    "material": "stone",
+    "length": 1,
+    "depth": 1,
+    "x": 2,
+    "y": 0
+   },
+   {
+    "kind": "block",
+    "material": "stone",
+    "length": 1,
+    "depth": 1,
+    "x": 2,
+    "y": 1
+   },
+   {
+    "kind": "block",
+    "material": "stone",
+    "length": 1,
+    "depth": 1,
+    "x": 2,
+    "y": 2
+   }
+  ],
+  "tests": [
+   {
+    "key": "stability",
+    "height": 5
+   }
+  ],
+  "expected": {
+   "passed": false,
+   "checks": [
+    {
+     "key": "supported",
+     "passed": true,
+     "message": "workbench.check.supported",
+     "params": {}
+    },
+    {
+     "key": "balance",
+     "passed": true,
+     "message": "workbench.check.balance",
+     "params": {}
+    },
+    {
+     "key": "height",
+     "passed": false,
+     "message": "workbench.check.height.short",
+     "params": {
+      "height": 3,
+      "target": 5
+     }
+    }
+   ],
+   "spans": [],
+   "cost": 3,
+   "height": 3
+  }
+ },
+ {
+  "name": "tower topples",
+  "scene": {
+   "width": 6,
+   "height": 8,
+   "ground": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "design": [
+   {
+    "kind": "block",
+    "material": "stone",
+    "length": 1,
+    "depth": 1,
+    "x": 0,
+    "y": 0
+   },
+   {
+    "kind": "beam",
+    "material": "wood",
+    "length": 4,
+    "depth": 1,
+    "x": 0,
+    "y": 1
+   },
+   {
+    "kind": "beam",
+    "material": "wood",
+    "length": 4,
+    "depth": 1,
+    "x": 2,
+    "y": 2
+   }
+  ],
+  "tests": [
+   {
+    "key": "stability",
+    "height": 3
+   }
+  ],
+  "expected": {
+   "passed": false,
+   "checks": [
+    {
+     "key": "supported",
+     "passed": true,
+     "message": "workbench.check.supported",
+     "params": {}
+    },
+    {
+     "key": "balance",
+     "passed": false,
+     "message": "workbench.check.topple",
+     "params": {}
+    },
+    {
+     "key": "height",
+     "passed": true,
+     "message": "workbench.check.height",
+     "params": {
+      "height": 3
+     }
+    }
+   ],
+   "spans": [],
+   "cost": 9,
+   "height": 3
+  }
+ },
+ {
+  "name": "part not allowed",
+  "scene": {
+   "width": 12,
+   "height": 6,
+   "ground": [
+    3,
+    3,
+    3,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    3,
+    3,
+    3
+   ],
+   "road": 3
+  },
+  "design": [
+   {
+    "kind": "beam",
+    "material": "steel",
+    "length": 4,
+    "depth": 1,
+    "x": 2,
+    "y": 3
+   }
+  ],
+  "tests": [
+   {
+    "key": "reach"
+   },
+   {
+    "key": "load",
+    "load": 10
+   }
+  ],
+  "allowed": [
+   {
+    "kind": "beam",
+    "materials": [
+     "wood"
+    ]
+   }
+  ],
+  "expected": {
+   "passed": false,
+   "checks": [
+    {
+     "key": "allowed",
+     "passed": false,
+     "message": "workbench.check.allowed",
+     "params": {
+      "n": 1
+     }
+    }
+   ],
+   "spans": [],
+   "cost": 12,
+   "height": 4
+  }
+ }
+]

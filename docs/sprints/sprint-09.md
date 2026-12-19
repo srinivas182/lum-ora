@@ -1,0 +1,141 @@
+# Sprint 9 · Skills Workbench engine
+
+Phase 1 (Launch) · Weeks 19–20 · Teams A and B · **Status: plan approved 19 Dec 2026 (Sprints 7–14 review); spec written 19 Dec 2026; in build**
+
+---
+
+## 1. Requirement (locked Delivery Plan)
+
+| Team | Scope |
+|---|---|
+| A · Learner experience | 3D workbench engine (React Three Fiber): assemble, test, explore · Practical challenge framework: steps, checks, hints, completion · Low-end phone fallbacks |
+| B · Platform | Skill Builder (no-code): skill, age band, levels, challenges · 3D model upload with licence records · Challenge results feed the Strength Map and portfolio |
+
+**Demo:** a learner builds a beam bridge in 3D and passes the load test challenge.
+
+**Needed from Lumora:** 3D model licences or purchase approvals. *(Not blocking: launch parts are built from simple shapes in code; uploaded models need a licence record before they can be used.)*
+
+### Decisions
+
+| # | Decision |
+|---|---|
+| S9-1 | **One simulation, three renderers.** The build model and the tests (load, stability, reach) live in `@lumora/core` with shared fixtures. The website draws it with React Three Fiber, the app with React Three Fiber on `expo-gl`, and low-end phones with a flat 2D view of the same model. The server re-runs every test before a challenge counts. |
+| S9-2 | **Simple, honest physics.** Tests use school-level rules, explained in plain words: a beam's strength grows with its depth squared and its material, and falls with the span between supports. A tower stays up while its centre of mass stays over its base. Same answer on every device, no physics engine to download. |
+| S9-3 | **Build on a grid** of snap points: tap a part, tap a spot; rotate in 90° steps; undo and redo. This works by touch, mouse and keyboard, and with a screen reader. |
+| S9-4 | **Low-end fallback is automatic.** 2D is used when the device lacks WebGL2, has less than 3 GB of memory, the learner chooses "simple view", or low-data mode is on. Learners can switch at any time. |
+| S9-5 | **Launch parts are drawn in code** (boxes, beams, cylinders, ropes), so they cost nothing, need no licence and weigh almost nothing. Uploaded 3D models (glTF/GLB, up to 2 MB) need a licence record (source, licence, attribution, proof) before a challenge can use them. |
+| S9-6 | **No points.** A passed challenge adds ability evidence to the Strength Map (usually Making & building and Thinking & solving), a portfolio entry, and moves the skill's level on. Badges and celebrations come in Sprint 10. |
+
+---
+
+## 2. Market-leader review (USA, UK, South Africa)
+
+| Leader | Does well | Falls short | Lumora adds |
+|---|---|---|---|
+| Tinkercad (US, Autodesk) | Friendly 3D building from simple shapes, free, used in schools | Desktop browser first, no structured challenges or feedback on whether a design works | Guided challenges with real tests (load, stability), on phones too |
+| PhET simulations (US, University of Colorado) | Free, research-based science sims that run in a browser | Explore-only; no building, no progress or evidence of skill | A build-and-test loop that records what the learner can do |
+| Minecraft Education (US) | Huge engagement, building worlds | Needs a licence and capable devices; not linked to CAPS or careers | Runs on low-end Android with a 2D fallback; links to the Strength Map and careers |
+| Raspberry Pi Foundation projects (UK) | Step-by-step maker projects with clear instructions | Needs hardware; text-heavy | Virtual building, no hardware cost, read-aloud steps |
+| SA maker and robotics programmes (e.g. school STEM clubs) | Hands-on and local | Reach only learners at schools with kits | Any learner with a phone, data-light |
+
+---
+
+## 3. Sub-sprints
+
+| Sub-sprint | Team | Theme |
+|---|---|---|
+| **9A** | A + B | Workbench core: build model, parts, grid, the three tests, shared fixtures; server tables for skills, levels, challenges and attempts; server re-runs tests; results feed the Strength Map and portfolio |
+| **9B** | A | Website workbench: React Three Fiber 3D view, 2D fallback, challenge player (steps, checks, hints, completion), keyboard and screen-reader building |
+| **9C** | A | App workbench: React Three Fiber on `expo-gl` with the same 2D fallback; device check for the low-end switch |
+| **9D** | B | HQ Skill Builder (no-code): skills, age bands, levels, challenges with steps, parts, tests and hints, live preview; 3D model upload with licence records; launch content: the beam-bridge challenge set and a tower set |
+
+---
+
+## 3a. What 9A delivered (19 Dec 2026)
+
+- **One Workbench engine, shared** (S9-1, S9-2):
+  - `@lumora/core` `workbench.ts` holds the build model (grid, terrain, parts: pier, beam, block, brace; materials: wood, steel, concrete, stone), validation, support and the tests (`reach`, `load`, `stability`, `limit`).
+  - `App\Domain\Workbench\WorkbenchEngine` is a line-by-line PHP port.
+  - Both are checked against the same **14 fixtures** (`workbench.fixtures.json`): empty, joint, sag, steel, deep wood, braces, floating, in the earth, overlap, over budget, three towers, and a part that is not allowed.
+- **Rules, in plain words**:
+  - A part needs the ground or a held part under it (a brace can also hang beside a pier or the bank).
+  - A span carries strength × depth² ÷ span, and must be covered by one beam resting on both supports (a joint with nothing under it carries nothing).
+  - A brace next to a support shortens the span by one.
+  - A stack stands while its centre of mass is over its base.
+  - Results are message keys with numbers ("held 4 of 10"), so each client says them in the learner's language.
+- **Server**:
+  - New tables: `skills`, `skill_levels`, `challenges` (scene, allowed parts, tests, steps with checks and hints, start, reference solution, version), `challenge_attempts`, `portfolio_items`, `model_assets`.
+  - `Workbench`: skills for the learner's age; challenges open one after another; attempts resume.
+  - **Every test runs on the server** on the saved design.
+  - The first pass adds ability evidence (new source `challenge`, with its weight in Settings) and a portfolio item, and opens the next challenge.
+- **API**: `GET learners/{uuid}/skills`, `GET …/challenges/{uuid}`, `POST …/challenges/{uuid}/attempts`, `PUT …/challenge-attempts/{uuid}`, `POST …/challenge-attempts/{uuid}/test`, `POST …/challenge-attempts/{uuid}/hint`.
+  - The parent can look; only the learner builds (shared `LearnerSession` rule, also used by careers).
+  - Designs are validated (a list, at most 200 parts, typed fields).
+- **Launch content** (`WorkbenchSeeder`): Engineering & Building for ages 8–18.
+  - Bridges: Cross the stream; Beam bridge across the river (the demo); Bridge on a budget.
+  - Towers: Tall tower; Fewest parts.
+  - Each challenge is in English and isiZulu, and its reference solution must pass or seeding stops.
+- **Tests**: 14 shared fixtures in TypeScript and PHP, plus engine helper tests and a new `WorkbenchTest` (5). Checks: Pest passed 402 of 402, Larastan reported 0 errors, typecheck and all JS tests passed.
+
+## 4. Specification
+
+### 4.1 Build model and tests (9A)
+
+- **Scene**: a grid (default 12 × 6 × 4 cells), terrain (ground, a gap or river with banks), and placed parts `{part, x, y, z, rot}`.
+- **Parts catalogue** (code-drawn): pier, beam (wood, steel, concrete; length 1–4; depth 1–2), deck plank, block (tower), triangle brace, rope. Each part has a material (strength, weight, cost in "budget units", which are optional per challenge and never shown as points).
+- **Tests** (pure functions, the same in TypeScript and PHP, checked against shared fixtures):
+  - `reach`: there is a continuous deck from one bank to the other.
+  - `load`: a test load crosses the deck. Each beam span between supports carries `strength × depth² ÷ span`; it passes if every span carries the load. The result says which span failed and by how much.
+  - `stability`: blocks only rest on supports; the stack's centre of mass stays over its base; it reaches the target height.
+  - Optional limits: parts used, budget, materials allowed.
+- **Result**: `{passed, checks: [{key, passed, message, detail}], stats}` in plain words ("The middle span sagged: it held 6 of the 10 load units. Try a deeper beam or another pier.").
+
+### 4.2 Skills and challenges (9A, 9D)
+
+| Table | Columns |
+|---|---|
+| `skills` | `key`, `name {en, zu}`, `description`, `icon`, `areas` (strength areas with weights), `age_from`, `age_to`, `status` |
+| `skill_levels` | `skill_id`, `number`, `name {en, zu}` |
+| `challenges` | `uuid`, `skill_level_id`, `position`, `title`, `brief` (read-aloud), `scene` (JSON), `parts` (allowed), `tests` (JSON), `steps` (JSON: text, check, hint), `minutes`, `status`, `version`, `model_ids` |
+| `challenge_attempts` | `uuid`, `learner_profile_id`, `challenge_id`, `version`, `design` (JSON), `result` (JSON), `passed_at`, `hints_used` |
+| `portfolio_items` | `learner_profile_id`, `kind` (`challenge`), `ref`, `title`, `summary`, `snapshot` (design), `created_at` (portfolio v1 screens come in Sprint 10) |
+| `model_assets` | `uuid`, `name`, `path` (GLB), `bytes`, `licence` (`cc0`, `cc-by`, `purchased`, `own`), `source_url`, `attribution`, `proof_path`, `approved_by`, `status` |
+
+- **API**: `GET learners/{uuid}/skills`, `GET …/challenges/{uuid}`, `POST …/challenges/{uuid}/attempts` (start), `PUT …/attempts/{uuid}` (save the design), `POST …/attempts/{uuid}/test` (the server runs the tests and records the result).
+- **Feeds**: the first pass of a challenge adds ability evidence to the skill's areas (`source: challenge`), a portfolio item, and opens the next challenge or level.
+
+### 4.3 Players (9B, 9C)
+
+- **Steps panel**: each step has read-aloud text, an optional live check ("Place two piers on the banks ✓"), and a hint after a wrong test or on request (hints never cost anything).
+- **Test**: "Test my bridge" animates the load crossing (3D) or a simple side view (2D), then shows each check in plain words. Passing shows a short celebration and "Next challenge".
+- **Controls**: tap or click a part, tap a highlighted cell, rotate, remove, undo and redo; orbit, zoom and reset the camera (3D). Keyboard: arrow keys move a cursor, Enter places, R rotates, Delete removes. Screen reader: every placed part and cell has a label; the 2D view is always available.
+- **Performance**: under 200 KB of extra JavaScript on the website (three.js loaded only on workbench pages), 30 fps on a mid-range Android phone, no textures at launch.
+
+### 4.4 Skill Builder (9D)
+
+- HQ → Skills: list, a no-code editor for each skill (names, age band, areas, levels), and a challenge editor with a scene grid painter, allowed parts, tests and limits, steps with checks and hints, and **live preview with "Run the tests"** (a challenge can only be published if HQ's own reference solution passes).
+- HQ → 3D models: upload GLB (≤ 2 MB, checked to be glTF), licence fields and proof; only approved models can be added to challenges. Every change is audited.
+
+---
+
+## 5. Acceptance and demo
+
+1. A Rising Builder opens Engineering & Building, builds a beam bridge across the river, tests it, sees the middle span fail with a reason, adds a pier and passes.
+2. The same challenge passes or fails the same way on the website, in the app and in 2D view.
+3. The pass appears in the Strength Map's "Why this?" and as a portfolio item.
+4. HQ creates a new tower challenge without code, sets its tests and reference solution, previews it and publishes it.
+
+## 6. Needed from Lumora
+
+| Item | Needed by |
+|---|---|
+| Licences or purchase approval for any 3D models beyond the code-drawn launch parts | Before such models are used |
+| Approval of launch skills and challenges | Sprint 10 (they can be edited in HQ) |
+
+## 7. Risks
+
+| Risk | Mitigation |
+|---|---|
+| 3D too heavy for low-end phones | Automatic 2D fallback; code-drawn parts; three.js only on workbench pages |
+| Physics feels unfair | One shared, explained rule per test; plain-word results with what to try; fixtures shared by web, app and server |
+| Cheating by sending a fake "passed" | The server always re-runs the tests on the saved design |
