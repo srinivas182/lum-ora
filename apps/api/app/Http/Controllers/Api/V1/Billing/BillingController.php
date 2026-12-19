@@ -55,7 +55,14 @@ final class BillingController extends Controller
                 'downgrade_to' => $current->downgrade_to_plan_id !== null ? Plan::query()->whereKey($current->downgrade_to_plan_id)->value('name') : null,
                 'grant_reason' => $current->grant_reason,
             ],
-            'manage_on_web' => $app,
+            // Sprint 3D: the app sells Premium and Platinum through the stores (prices come from the store).
+            'manage_on_web' => $app && $current !== null && in_array($current->source->value, ['web', 'hq_grant'], true),
+            'store' => $app ? [
+                'managed_by' => $current !== null && in_array($current->source->value, ['apple', 'google'], true) ? $current->source->value : null,
+                'products' => Plan::query()->where('active', true)->where('is_free', false)->orderBy('sort')->get()
+                    ->filter(fn (Plan $p): bool => $p->apple_product_id !== null || $p->google_product_id !== null)
+                    ->map(fn (Plan $p): array => ['plan' => $p->key, 'name' => $p->name, 'description' => $p->description, 'apple_product_id' => $p->apple_product_id, 'google_product_id' => $p->google_product_id, 'features' => $p->toPublicArray(false)['features'] ?? []])->values(),
+            ] : null,
         ];
 
         if (! $app) {

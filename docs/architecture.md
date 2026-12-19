@@ -116,6 +116,11 @@ All third-party providers are configured in **HQ → Integrations**, never in se
 - `OnboardingService` decides the steps per learner and saves each one; `PlacementEngine` runs the adaptive check and stores its state in `placement_sessions.state`. Neither ever returns an answer key to a learner.
 - Both clients redirect a learner with `onboarded: false` to onboarding.
 
+## 4j. Plans and in-app purchase (Sprint 3D)
+
+- `PlanGenerator` writes `learner_plans` / `plan_items`; `SchoolCalendar` reads `school_terms`.
+- `App\Domain\Billing\Stores`: `AppStoreClient`, `GooglePlayClient`, `StoreBilling` and a dependency-free `Jwt` helper (ES256/RS256). Store notifications are triggers only; the state always comes from the store's API.
+
 ## 5. API
 
 Versioned under `/api/v1`, JSON, rate-limited to 120 requests per minute per user or IP.
