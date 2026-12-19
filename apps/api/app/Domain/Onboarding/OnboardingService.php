@@ -7,6 +7,7 @@ namespace App\Domain\Onboarding;
 use App\Domain\Curriculum\LearnerSubjects;
 use App\Domain\Placement\PlacementEngine;
 use App\Domain\Plan\PlanGenerator;
+use App\Models\DiscoveryActivity;
 use App\Models\Grade;
 use App\Models\LearnerProfile;
 use App\Models\Subject;
@@ -47,6 +48,9 @@ final class OnboardingService
         }
         $steps[] = 'avatar';
         $steps[] = 'goals';
+        if ($this->starterActivity($learner) !== null) {
+            $steps[] = 'discover'; // Sprint 8A: a short discovery step starts the Strength Map
+        }
         if (! $this->isEarly($learner)) {
             $steps[] = 'placement';
         }
@@ -73,6 +77,7 @@ final class OnboardingService
             'steps' => $this->steps($learner),
             'done' => array_values((array) ($saved['done'] ?? [])),
             'onboarded' => $learner->onboarded_at !== null,
+            'discover' => ($a = $this->starterActivity($learner)) === null ? null : ['activity' => $a->uuid, 'title' => $a->text('title', $learner->home_language === 'zu' ? 'zu' : 'en')],
             'grade' => $grade?->only(['code', 'name']),
             'typical_grade' => $this->typicalGrade($learner)?->only(['code', 'name']),
             'grades' => Grade::query()->orderBy('sort')->get(['code', 'name', 'typical_age'])->map(fn (Grade $g): array => $g->only(['code', 'name', 'typical_age'])),
@@ -107,7 +112,7 @@ final class OnboardingService
      */
     public function save(LearnerProfile $learner, string $step, array $data, User $by, bool $byParent): void
     {
-        abort_unless(in_array($step, ['grade', 'languages', 'subjects', 'avatar', 'goals', 'placement'], true), 404);
+        abort_unless(in_array($step, ['grade', 'languages', 'subjects', 'avatar', 'goals', 'discover', 'placement'], true), 404);
 
         match ($step) {
             'grade' => $this->saveGrade($learner, $data, $byParent),
@@ -127,6 +132,13 @@ final class OnboardingService
             $state['placement_deferred'] = true;
         }
         $learner->update(['onboarding' => ['done' => $done] + $state]);
+    }
+
+    /** Sprint 8A: the starter discovery activity for the learner's world (built-in first, never puzzles). */
+    public function starterActivity(LearnerProfile $learner): ?DiscoveryActivity
+    {
+        return DiscoveryActivity::query()->where('world', $learner->world()->value)->where('status', 'published')->where('kind', '!=', 'ability')
+            ->orderByRaw("case source when 'builtin' then 0 else 1 end")->orderBy('id')->first();
     }
 
     /** Finishes onboarding once the required steps are done. */

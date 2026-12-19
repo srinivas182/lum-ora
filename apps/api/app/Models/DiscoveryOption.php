@@ -18,16 +18,17 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int|null $discovery_image_id
  * @property list<array{area: string, kind: string, value: float|int}> $signals
  * @property bool $correct
+ * @property int|null $group
  */
 final class DiscoveryOption extends Model
 {
     public $timestamps = false;
 
-    protected $fillable = ['discovery_item_id', 'position', 'label', 'icon', 'discovery_image_id', 'signals', 'correct'];
+    protected $fillable = ['discovery_item_id', 'position', 'label', 'icon', 'discovery_image_id', 'signals', 'correct', 'group'];
 
     protected function casts(): array
     {
-        return ['label' => 'array', 'signals' => 'array', 'correct' => 'boolean', 'position' => 'integer'];
+        return ['label' => 'array', 'signals' => 'array', 'correct' => 'boolean', 'position' => 'integer', 'group' => 'integer'];
     }
 
     /** @return BelongsTo<DiscoveryItem, $this> */

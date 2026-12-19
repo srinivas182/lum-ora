@@ -80,7 +80,7 @@ beforeEach(function () {
 
 it('suggests one activity for the learner’s own world and lists the rest', function () {
     $list = $this->getJson($this->base, $this->child)->assertOk()->json('data');
-    expect($list['activities'])->toHaveCount(2)->and($list['suggested'])->not->toBeNull()
+    expect($list['activities'])->toHaveCount(3)->and($list['suggested'])->not->toBeNull()
         ->and(collect($list['activities'])->pluck('title')->all())->toContain('The class fair');
     $zu = $this->getJson("{$this->base}?lang=zu", $this->child)->json('data.activities');
     expect(collect($zu)->pluck('title')->all())->toContain('Umbukiso wekilasi');
@@ -205,10 +205,11 @@ it('suggests this week’s activity on the learner home and serves the Explore a
     $this->getJson("/api/v1/learners/{$this->kid->uuid}/home", $this->child)->assertOk()->assertJsonPath('data.discovery.kind', fn ($k) => in_array($k, ['scenario', 'ability'], true));
     $fair = DiscoveryActivity::query()->where('title->en', 'The class fair')->firstOrFail();
     $puzzles = DiscoveryActivity::query()->where('title->en', 'Puzzle trail')->firstOrFail();
-    foreach ([$fair, $puzzles] as $a) {
+    foreach (DiscoveryActivity::query()->where('world', 'rising')->where('status', 'published')->get() as $a) {
         $play = $this->postJson("{$this->base}/{$a->uuid}/attempts", [], $this->child)->json('data');
         foreach ($play['items'] as $item) {
-            $this->postJson("{$this->base}/attempts/{$play['attempt']}/responses", ['item' => $item['id'], 'option' => $item['options'][0]['id']], $this->child)->assertOk();
+            $answer = isset($item['question']) ? ['response' => $item['question']['mode'] === 'order' ? ['order' => collect($item['question']['items'])->pluck('id')->all()] : ['placement' => collect($item['question']['items'])->mapWithKeys(fn ($i) => [$i['id'] => 'g0'])->all()]] : ['option' => $item['options'][0]['id']];
+            $this->postJson("{$this->base}/attempts/{$play['attempt']}/responses", ['item' => $item['id']] + $answer, $this->child)->assertOk();
         }
         $this->postJson("{$this->base}/attempts/{$play['attempt']}/finish", [], $this->child)->assertOk();
     }
@@ -222,4 +223,38 @@ it('suggests this week’s activity on the learner home and serves the Explore a
     $this->get('/learn/explore')->assertOk()->assertInertia(fn ($p) => $p->component('learn/Explore'));
     $this->get("/learn/explore/{$fair->uuid}")->assertOk()->assertInertia(fn ($p) => $p->component('learn/Discover')->where('activityUuid', $fair->uuid));
     $this->get('/learn/explore/not-a-uuid')->assertNotFound();
+});
+
+it('plays sort and order tasks with the learning drag-and-drop rules, without sending answers (Sprint 8A)', function () {
+    $garden = DiscoveryActivity::query()->where('title->en', 'Garden puzzles')->firstOrFail();
+    $play = $this->postJson("{$this->base}/{$garden->uuid}/attempts", [], $this->child)->assertCreated()->json('data');
+    [$order, $sort] = [$play['items'][0], $play['items'][1]];
+    expect($order['question']['interaction'])->toBe('drag_drop')->and($order['question']['mode'])->toBe('order')
+        ->and($order['question'])->not->toHaveKey('correct_order')->and($sort['question'])->not->toHaveKey('correct')
+        ->and(collect($sort['question']['buckets'])->pluck('label')->all())->toBe(['Living', 'Not living']);
+
+    $right = DB::table('discovery_options')->where('discovery_item_id', $order['id'])->orderBy('position')->pluck('id')->map(fn ($id) => (string) $id)->all();
+    $this->postJson("{$this->base}/attempts/{$play['attempt']}/responses", ['item' => $order['id'], 'response' => ['order' => array_reverse($right)]], $this->child)->assertJsonPath('data.correct', false);
+    $this->postJson("{$this->base}/attempts/{$play['attempt']}/responses", ['item' => $order['id'], 'response' => ['order' => $right]], $this->child)->assertJsonPath('data.correct', true);
+    $e = DB::table('strength_evidence')->sole();
+    expect((float) $e->value)->toBe(0.8)->and($e->note)->toBe('You did “Put the growing steps in order.”');
+
+    $placement = DB::table('discovery_options')->where('discovery_item_id', $sort['id'])->get()->mapWithKeys(fn ($o) => [(string) $o->id => 'g'.$o->group])->all();
+    $this->postJson("{$this->base}/attempts/{$play['attempt']}/responses", ['item' => $sort['id'], 'response' => ['placement' => $placement]], $this->child)->assertJsonPath('data.correct', true);
+    $this->postJson("{$this->base}/attempts/{$play['attempt']}/responses", ['item' => $sort['id']], $this->child)->assertUnprocessable();
+});
+
+it('adds a skippable discovery step to onboarding that starts the Strength Map (Sprint 8A)', function () {
+    $new = LearnerProfile::factory()->aged(9)->create(['guardian_user_id' => $this->parent->id, 'grade_id' => Grade::where('code', '4')->value('id'), 'first_name' => 'Ayanda']);
+    $h = ['Authorization' => 'Bearer '.$this->parent->createToken('device2', ['learner:'.$new->uuid])->plainTextToken];
+    $state = $this->getJson("/api/v1/learners/{$new->uuid}/onboarding", $h)->assertOk()->json('data');
+    expect($state['steps'])->toContain('discover')->and(array_search('discover', $state['steps'], true))->toBe(array_search('goals', $state['steps'], true) + 1)
+        ->and($state['discover']['title'])->toBe('The class fair');
+
+    $play = $this->postJson("/api/v1/learners/{$new->uuid}/discovery/{$state['discover']['activity']}/attempts", [], $h)->assertCreated()->json('data');
+    $item = $play['items'][0];
+    $this->postJson("/api/v1/learners/{$new->uuid}/discovery/attempts/{$play['attempt']}/responses", ['item' => $item['id'], 'option' => $item['options'][2]['id']], $h)->assertOk();
+    $this->putJson("/api/v1/learners/{$new->uuid}/onboarding/discover", [], $h)->assertOk();
+    expect($this->getJson("/api/v1/learners/{$new->uuid}/onboarding", $h)->json('data.done'))->toContain('discover')
+        ->and(collect($this->getJson("/api/v1/learners/{$new->uuid}/strength-map", $h)->json('data.areas'))->firstWhere('key', 'making')['glow'])->toBeGreaterThan(0);
 });

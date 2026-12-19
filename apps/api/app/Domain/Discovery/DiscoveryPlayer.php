@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Discovery;
 
+use App\Domain\Content\Interactions;
 use App\Domain\Strengths\StrengthMap;
 use App\Models\DiscoveryActivity;
 use App\Models\DiscoveryAttempt;
@@ -23,7 +24,33 @@ use Illuminate\Validation\ValidationException;
  */
 final class DiscoveryPlayer
 {
-    public function __construct(private readonly StrengthMap $map) {}
+    public function __construct(private readonly StrengthMap $map, private readonly Interactions $interactions) {}
+
+    /**
+     * A sort or order item as a drag-and-drop interaction body (with answers;
+     * `forLearner` removes them before anything is sent).
+     *
+     * @return array<string, mixed>
+     */
+    private function interaction(DiscoveryItem $item, string $language): array
+    {
+        $item->loadMissing('options');
+        $items = $item->options->map(fn (DiscoveryOption $o): array => ['id' => (string) $o->id, 'text' => trim(($o->icon !== null ? $o->icon.' ' : '').(string) ($o->label[$language] ?? $o->label['en']))])->values()->all();
+        $prompt = (string) ($item->prompt[$language] ?? $item->prompt['en']);
+        if ($item->kind === 'order') {
+            return ['interaction' => 'drag_drop', 'mode' => 'order', 'stem' => $prompt, 'items' => $items, 'correct_order' => $item->options->sortBy('position')->map(fn (DiscoveryOption $o): string => (string) $o->id)->values()->all()];
+        }
+        $buckets = [];
+        foreach ($item->groups ?? [] as $g => $label) {
+            $buckets[] = ['id' => 'g'.$g, 'label' => (string) ($label[$language] ?? $label['en'])];
+        }
+        $correct = [];
+        foreach ($item->options as $o) {
+            $correct[(string) $o->id] = 'g'.(int) $o->group;
+        }
+
+        return ['interaction' => 'drag_drop', 'mode' => 'sort', 'stem' => $prompt, 'items' => $items, 'buckets' => $buckets, 'correct' => $correct];
+    }
 
     /** @return array{suggested: array<string, mixed>|null, activities: list<array<string, mixed>>} */
     public function listFor(LearnerProfile $learner, string $language): array
@@ -50,12 +77,16 @@ final class DiscoveryPlayer
      *
      * @return array<string, mixed>
      */
-    public function show(DiscoveryActivity $activity, string $language): array
+    public function show(DiscoveryActivity $activity, string $language, string $seed = ''): array
     {
         $activity->loadMissing('items.options.image', 'items.image');
 
         return $this->summary($activity, $language) + [
-            'items' => $activity->items->map(fn (DiscoveryItem $i): array => [
+            'items' => $activity->items->map(fn (DiscoveryItem $i): array => in_array($i->kind, ['sort', 'order'], true) ? [
+                // Sprint 8A: play tasks reuse the learning drag-and-drop renderer; no answers are sent.
+                'id' => $i->id, 'kind' => $i->kind, 'prompt' => (string) ($i->prompt[$language] ?? $i->prompt['en']), 'image' => null, 'options' => [],
+                'question' => $this->interactions->forLearner($this->interaction($i, $language), $seed.$i->id) + ['uuid' => 'd'.$i->id, 'stem' => (string) ($i->prompt[$language] ?? $i->prompt['en'])],
+            ] : [
                 'id' => $i->id, 'kind' => $i->kind, 'prompt' => (string) ($i->prompt[$language] ?? $i->prompt['en']),
                 'image' => $i->image?->status === 'active' ? $i->image->url() : null,
                 'options' => $i->options->map(fn (DiscoveryOption $o): array => [
@@ -74,11 +105,17 @@ final class DiscoveryPlayer
             ?? DiscoveryAttempt::create(['learner_profile_id' => $learner->id, 'discovery_activity_id' => $activity->id, 'started_at' => now()]);
     }
 
-    /** @return array{correct: bool|null} */
-    public function answer(LearnerProfile $learner, DiscoveryAttempt $attempt, int $itemId, int $optionId, string $language): array
+    /**
+     * @param  array<string, mixed>|null  $response  sort/order: {placement: {...}} or {order: [...]}
+     * @return array{correct: bool|null}
+     */
+    public function answer(LearnerProfile $learner, DiscoveryAttempt $attempt, int $itemId, ?int $optionId, string $language, ?array $response = null): array
     {
         $item = DiscoveryItem::query()->where('id', $itemId)->where('discovery_activity_id', $attempt->discovery_activity_id)->first();
-        $option = $item === null ? null : DiscoveryOption::query()->where('id', $optionId)->where('discovery_item_id', $item->id)->first();
+        if ($item !== null && in_array($item->kind, ['sort', 'order'], true)) {
+            return $this->answerTask($learner, $attempt, $item, $response ?? [], $language);
+        }
+        $option = $item === null || $optionId === null ? null : DiscoveryOption::query()->where('id', $optionId)->where('discovery_item_id', $item->id)->first();
         if ($item === null || $option === null) {
             throw ValidationException::withMessages(['option' => 'That answer is not part of this activity.']);
         }
@@ -102,6 +139,35 @@ final class DiscoveryPlayer
             foreach ($right->signals as $s) {
                 $this->map->record($learner, $s['area'], 'ability', $correct ? 0.8 : -0.3, 'activity', $ref, $correct ? ($zu ? "Uxazulule “{$prompt}”" : "You solved “{$prompt}”") : ($zu ? "Uzamile “{$prompt}”" : "You tried “{$prompt}”"));
             }
+        }
+
+        return ['correct' => $correct];
+    }
+
+    /**
+     * A sort or order task: marked by the learning interaction rules; right
+     * adds ability evidence (+0.8), otherwise a small −0.2.
+     *
+     * @param  array<string, mixed>  $response
+     * @return array{correct: bool|null}
+     */
+    private function answerTask(LearnerProfile $learner, DiscoveryAttempt $attempt, DiscoveryItem $item, array $response, string $language): array
+    {
+        if ($attempt->finished_at !== null) {
+            throw ValidationException::withMessages(['attempt' => 'This activity is finished.']);
+        }
+        if (! isset($response['order']) && ! isset($response['placement'])) {
+            throw ValidationException::withMessages(['response' => 'Finish the task first.']);
+        }
+        $mark = $this->interactions->mark($this->interaction($item, $language), $response);
+        $correct = $mark['correct'];
+        DB::table('discovery_responses')->updateOrInsert(['discovery_attempt_id' => $attempt->id, 'discovery_item_id' => $item->id],
+            ['discovery_option_id' => null, 'response' => json_encode($response), 'correct' => $correct, 'created_at' => now()]);
+        $prompt = mb_strimwidth((string) ($item->prompt[$language] ?? $item->prompt['en']), 0, 80, '…');
+        $zu = $language === 'zu';
+        foreach ($item->signals ?? [] as $s) {
+            $this->map->record($learner, $s['area'], 'ability', $correct ? 0.8 : -0.2, 'activity', "act:{$attempt->discovery_activity_id}#{$item->id}",
+                $correct ? ($zu ? "Uqede “{$prompt}”" : "You did “{$prompt}”") : ($zu ? "Uzamile “{$prompt}”" : "You tried “{$prompt}”"));
         }
 
         return ['correct' => $correct];

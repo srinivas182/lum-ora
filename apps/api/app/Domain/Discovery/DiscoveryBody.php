@@ -44,23 +44,57 @@ final class DiscoveryBody
             'title' => ['required', 'array'], 'title.en' => $text(80), 'title.zu' => $text(100),
             'intro' => ['required', 'array'], 'intro.en' => $text(300), 'intro.zu' => $text(360),
             'items' => ['required', 'array', 'min:3', 'max:8'],
-            'items.*.kind' => ['required', Rule::in(['choice', 'ability'])],
+            'items.*.kind' => ['required', Rule::in(['choice', 'ability', 'sort', 'order'])],
+            'items.*.groups' => ['nullable', 'array', 'min:2', 'max:3'], 'items.*.groups.*.en' => $text(40), 'items.*.groups.*.zu' => $text(50),
+            'items.*.signals' => ['nullable', 'array', 'max:2'],
+            'items.*.signals.*.area' => ['required', Rule::in($areas)],
+            'items.*.signals.*.kind' => ['required', Rule::in(['interest', 'ability'])],
+            'items.*.signals.*.value' => ['required', 'numeric', 'min:-1', 'max:1'],
+            'items.*.options.*.group' => ['nullable', 'integer', 'min:0', 'max:2'],
             'items.*.prompt' => ['required', 'array'], 'items.*.prompt.en' => $text(240), 'items.*.prompt.zu' => $text(300),
             'items.*.difficulty' => ['nullable', 'integer', 'min:1', 'max:5'],
-            'items.*.options' => ['required', 'array', 'min:2', 'max:4'],
+            'items.*.options' => ['required', 'array', 'min:2', 'max:6'],
             'items.*.options.*.label' => ['required', 'array'], 'items.*.options.*.label.en' => $text(80), 'items.*.options.*.label.zu' => $text(100),
             'items.*.options.*.icon' => ['nullable', 'string', 'max:16'],
             'items.*.options.*.correct' => ['nullable', 'boolean'],
-            'items.*.options.*.signals' => ['required', 'array', 'min:1', 'max:3'],
+            'items.*.options.*.signals' => ['nullable', 'array', 'max:3'],
             'items.*.options.*.signals.*.area' => ['required', Rule::in($areas)],
             'items.*.options.*.signals.*.kind' => ['required', Rule::in(['interest', 'ability'])],
             'items.*.options.*.signals.*.value' => ['required', 'numeric', 'min:-1', 'max:1'],
         ])->validate();
 
         foreach ($data['items'] as $i => $item) {
-            $correct = count(array_filter($item['options'], fn (array $o): bool => (bool) ($o['correct'] ?? false)));
-            if ($item['kind'] === 'ability' && $correct !== 1) {
+            $options = $item['options'];
+            $correct = count(array_filter($options, fn (array $o): bool => (bool) ($o['correct'] ?? false)));
+            $kind = $item['kind'];
+            if (in_array($kind, ['choice', 'ability'], true)) {
+                if (count($options) > 4) {
+                    throw ValidationException::withMessages(["items.{$i}.options" => 'A question has 2 to 4 answers.']);
+                }
+                foreach ($options as $o) {
+                    if (($o['signals'] ?? []) === []) {
+                        throw ValidationException::withMessages(["items.{$i}.options" => 'Every answer needs at least one strength signal.']);
+                    }
+                }
+            }
+            if ($kind === 'ability' && $correct !== 1) {
                 throw ValidationException::withMessages(["items.{$i}.options" => 'An ability question needs exactly one right answer.']);
+            }
+            if (in_array($kind, ['sort', 'order'], true)) {
+                if (count($options) < 3) {
+                    throw ValidationException::withMessages(["items.{$i}.options" => 'A play task needs at least 3 things.']);
+                }
+                if (($item['signals'] ?? []) === []) {
+                    throw ValidationException::withMessages(["items.{$i}.signals" => 'Say which strength the task shows.']);
+                }
+            }
+            if ($kind === 'sort') {
+                $groups = count($item['groups'] ?? []);
+                foreach ($options as $o) {
+                    if (! isset($o['group']) || $o['group'] >= $groups) {
+                        throw ValidationException::withMessages(["items.{$i}.options" => 'Put every thing in one of the groups.']);
+                    }
+                }
             }
         }
 
@@ -85,12 +119,14 @@ final class DiscoveryBody
                 $activity->items()->delete();
             }
             foreach (array_values($data['items']) as $p => $item) {
-                $row = DiscoveryItem::create(['discovery_activity_id' => $activity->id, 'position' => $p + 1, 'kind' => $item['kind'], 'prompt' => $item['prompt'], 'difficulty' => $item['difficulty'] ?? null]);
+                $row = DiscoveryItem::create(['discovery_activity_id' => $activity->id, 'position' => $p + 1, 'kind' => $item['kind'], 'prompt' => $item['prompt'], 'difficulty' => $item['difficulty'] ?? null,
+                    'groups' => $item['kind'] === 'sort' ? array_values($item['groups'] ?? []) : null,
+                    'signals' => in_array($item['kind'], ['sort', 'order'], true) ? array_map(fn (array $s): array => ['area' => $s['area'], 'kind' => $s['kind'], 'value' => round((float) $s['value'], 2)], array_values($item['signals'] ?? [])) : null]);
                 foreach (array_values($item['options']) as $q => $option) {
                     DiscoveryOption::create([
                         'discovery_item_id' => $row->id, 'position' => $q + 1, 'label' => $option['label'], 'icon' => $option['icon'] ?? null,
-                        'correct' => (bool) ($option['correct'] ?? false),
-                        'signals' => array_map(fn (array $s): array => ['area' => $s['area'], 'kind' => $s['kind'], 'value' => round((float) $s['value'], 2)], array_values($option['signals'])),
+                        'correct' => (bool) ($option['correct'] ?? false), 'group' => $item['kind'] === 'sort' ? (int) $option['group'] : null,
+                        'signals' => array_map(fn (array $s): array => ['area' => $s['area'], 'kind' => $s['kind'], 'value' => round((float) $s['value'], 2)], array_values($option['signals'] ?? [])),
                     ]);
                 }
             }
@@ -109,8 +145,8 @@ final class DiscoveryBody
             'world' => $activity->world, 'kind' => $activity->kind, 'focus' => $activity->focus, 'setting' => $activity->setting, 'minutes' => $activity->minutes,
             'title' => $activity->title, 'intro' => $activity->intro,
             'items' => $activity->items->map(fn (DiscoveryItem $i): array => [
-                'kind' => $i->kind, 'prompt' => $i->prompt, 'difficulty' => $i->difficulty,
-                'options' => $i->options->map(fn (DiscoveryOption $o): array => ['label' => $o->label, 'icon' => $o->icon, 'correct' => $o->correct, 'signals' => $o->signals])->values()->all(),
+                'kind' => $i->kind, 'prompt' => $i->prompt, 'difficulty' => $i->difficulty, 'groups' => $i->groups, 'signals' => $i->signals,
+                'options' => $i->options->map(fn (DiscoveryOption $o): array => ['label' => $o->label, 'icon' => $o->icon, 'correct' => $o->correct, 'group' => $o->group, 'signals' => $o->signals])->values()->all(),
             ])->values()->all(),
         ];
     }

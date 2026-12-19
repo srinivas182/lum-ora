@@ -476,4 +476,9 @@ export const zu: Partial<Strings> = {
   'ui.about-topics': ', ngo-{topics}',
   'ui.safety-alerts-30-days': 'izexwayiso zokuphepha ezingu-{n} ezinsukwini ezingama-30 ezedlule.',
   'ui.age': 'Iminyaka {age}',
+  'onboarding.discover.child': 'Masikhanyise iMephu Yamandla yakho',
+  'onboarding.discover.parent': 'Thola lokho akuthandayo',
+  'onboarding.discover.little': 'Khetha okuthandayo!',
+  'onboarding.discover.skip': 'Yeqa okwamanje',
+  'onboarding.discover.body': 'Izinketho ezimbalwa ezisheshayo. Azikho izimpendulo ezingalungile.',
 };

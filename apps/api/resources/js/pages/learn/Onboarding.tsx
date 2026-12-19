@@ -8,16 +8,19 @@ import LearnLayout, { type LearnPageProps } from '../../components/LearnLayout';
 import { Alert, Steps } from '../../components/ui';
 import { api, ApiError, messageOf, type OnboardingState, type OnboardingStep, type PlacementAnswerReply, type PlacementQuestion, type PlacementSessionView } from '../../lib/api';
 import { speak, stopSpeaking } from '../../lib/speech';
+import { tr } from '../../lib/i18n';
+import { DiscoveryPlay } from '../../components/DiscoveryPlay';
 
-const TITLES: Record<OnboardingStep | 'finish', { child: string; parent: string; little?: string }> = {
+const TITLES = (): Record<OnboardingStep | 'finish', { child: string; parent: string; little?: string }> => ({
     grade: { child: 'Which grade are you in?', parent: 'Which grade is your child in?', little: 'Which class are you in?' },
     languages: { child: 'Which languages do you speak?', parent: 'Which language do you speak at home?', little: 'What do you speak at home?' },
     subjects: { child: 'Choose your subjects', parent: 'Choose the subjects' },
     avatar: { child: 'Make your avatar', parent: 'Make an avatar together', little: 'Make your builder!' },
     goals: { child: 'What would you like to do?', parent: 'What would you like to work on?', little: 'What do you love?' },
+    discover: { child: tr('onboarding.discover.child'), parent: tr('onboarding.discover.parent'), little: tr('onboarding.discover.little') },
     placement: { child: 'A few quick questions', parent: 'A few quick questions', little: 'Let’s play a little game' },
     finish: { child: 'Great, we know where to start.', parent: 'All set.', little: 'Yay! You’re ready!' },
-};
+});
 
 const GOAL_ICON: Record<string, string> = {
     stories: '📚', counting: '🔢', shapes: '🔺', animals: '🦒', drawing: '🖍️', music: '🎵',
@@ -53,7 +56,7 @@ export default function Onboarding({ learner }: LearnPageProps) {
     }, [load]);
 
     const parentMode = state?.mode === 'parent';
-    const title = step ? TITLES[step][parentMode ? 'parent' : little && TITLES[step].little ? 'little' : 'child'] ?? TITLES[step].child : '';
+    const title = step ? TITLES()[step][parentMode ? 'parent' : little && TITLES()[step].little ? 'little' : 'child'] ?? TITLES()[step].child : '';
     useEffect(() => {
         if (little && title) speak(title, learner.home_language ?? 'en');
         return () => stopSpeaking();
@@ -119,6 +122,13 @@ export default function Onboarding({ learner }: LearnPageProps) {
                         </div>
                     )}
                     {step === 'goals' && <GoalsStep state={state} little={little} busy={busy} onSave={(goals, aim) => save('goals', { goals, aim })} />}
+                    {step === 'discover' && state.discover && (
+                        <div className="space-y-4">
+                            <p className="text-lumora-muted">{tr('onboarding.discover.body')}</p>
+                            <DiscoveryPlay learnerUuid={learner.uuid} world={learner.world.key} activityUuid={state.discover.activity} embedded onFinished={() => void save('discover', {})} />
+                            <button type="button" className="font-bold underline" onClick={() => void save('discover', { skipped: true })}>{tr('onboarding.discover.skip')}</button>
+                        </div>
+                    )}
                     {step === 'placement' && <PlacementStep learnerUuid={learner.uuid} language={learner.home_language ?? 'en'} state={state} little={little} reload={load} onDone={(deferred) => save('placement', { deferred })} />}
                     {step === 'finish' && (
                         <div className="rounded-3xl border p-8 text-center" style={{ borderColor: w.colors.border, background: w.colors.surface }}>

@@ -14,20 +14,22 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int $id
  * @property int $discovery_activity_id
  * @property int $position
- * @property string $kind choice | ability
+ * @property string $kind choice | ability | sort | order
  * @property array<string, string> $prompt
  * @property int|null $difficulty
  * @property int|null $discovery_image_id
+ * @property list<array{en: string, zu: string}>|null $groups
+ * @property list<array{area: string, kind: string, value: float|int}>|null $signals
  */
 final class DiscoveryItem extends Model
 {
     public $timestamps = false;
 
-    protected $fillable = ['discovery_activity_id', 'position', 'kind', 'prompt', 'difficulty', 'discovery_image_id'];
+    protected $fillable = ['discovery_activity_id', 'position', 'kind', 'prompt', 'difficulty', 'discovery_image_id', 'groups', 'signals'];
 
     protected function casts(): array
     {
-        return ['prompt' => 'array', 'position' => 'integer', 'difficulty' => 'integer'];
+        return ['prompt' => 'array', 'groups' => 'array', 'signals' => 'array', 'position' => 'integer', 'difficulty' => 'integer'];
     }
 
     /** @return HasMany<DiscoveryOption, $this> */

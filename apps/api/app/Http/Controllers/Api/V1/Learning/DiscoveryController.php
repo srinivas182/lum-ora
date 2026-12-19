@@ -34,16 +34,16 @@ final class DiscoveryController extends Controller
         Gate::authorize('personalise', $learner);
         $attempt = $this->player->start($learner, $activity);
 
-        return response()->json(['data' => ['attempt' => $attempt->uuid, 'answered' => $this->answered($attempt)] + $this->player->show($activity, $this->language($request, $learner))], 201);
+        return response()->json(['data' => ['attempt' => $attempt->uuid, 'answered' => $this->answered($attempt)] + $this->player->show($activity, $this->language($request, $learner), $attempt->uuid)], 201);
     }
 
     public function answer(Request $request, LearnerProfile $learner, DiscoveryAttempt $attempt): JsonResponse
     {
         Gate::authorize('personalise', $learner);
         abort_unless($attempt->learner_profile_id === $learner->id, 404);
-        $data = $request->validate(['item' => ['required', 'integer'], 'option' => ['required', 'integer']]);
+        $data = $request->validate(['item' => ['required', 'integer'], 'option' => ['nullable', 'integer', 'required_without:response'], 'response' => ['nullable', 'array', 'required_without:option']]);
 
-        return response()->json(['data' => $this->player->answer($learner, $attempt, (int) $data['item'], (int) $data['option'], $this->language($request, $learner))]);
+        return response()->json(['data' => $this->player->answer($learner, $attempt, (int) $data['item'], isset($data['option']) ? (int) $data['option'] : null, $this->language($request, $learner), $data['response'] ?? null)]);
     }
 
     public function finish(Request $request, LearnerProfile $learner, DiscoveryAttempt $attempt): JsonResponse

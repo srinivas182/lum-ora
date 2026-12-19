@@ -9,18 +9,21 @@ import { ApiError, messageOf, request, type OnboardingState, type OnboardingStep
 import { deviceReadAloud } from '@/speech/read-aloud';
 import { useSession } from '@/session/session';
 import { fontFamily, useWorld } from '@/theme/world';
+import { tr } from '@/i18n/tr';
+import { DiscoveryPlay } from '@/components/discovery-play';
 
 type Step = OnboardingStep | 'finish';
 
-const TITLES: Record<Step, { child: string; parent: string; little?: string }> = {
+const TITLES = (): Record<Step, { child: string; parent: string; little?: string }> => ({
   grade: { child: 'Which grade are you in?', parent: 'Which grade is your child in?', little: 'Which class are you in?' },
   languages: { child: 'Which languages do you speak?', parent: 'Which language do you speak at home?', little: 'What do you speak at home?' },
   subjects: { child: 'Choose your subjects', parent: 'Choose the subjects' },
   avatar: { child: 'Make your avatar', parent: 'Make an avatar together', little: 'Make your builder!' },
   goals: { child: 'What would you like to do?', parent: 'What would you like to work on?', little: 'What do you love?' },
+  discover: { child: tr('onboarding.discover.child'), parent: tr('onboarding.discover.parent'), little: tr('onboarding.discover.little') },
   placement: { child: 'A few quick questions', parent: 'A few quick questions', little: 'Let’s play a little game' },
   finish: { child: 'Great, we know where to start.', parent: 'All set.', little: 'Yay! You’re ready!' },
-};
+});
 
 const GOAL_ICON: Record<string, string> = {
   stories: '📚', counting: '🔢', shapes: '🔺', animals: '🦒', drawing: '🖍️', music: '🎵',
@@ -61,7 +64,7 @@ export default function Onboarding() {
   }, [base, load]);
 
   const parentMode = state?.mode === 'parent';
-  const title = step ? (parentMode ? TITLES[step].parent : little && TITLES[step].little ? TITLES[step].little! : TITLES[step].child) : '';
+  const title = step ? (parentMode ? TITLES()[step].parent : little && TITLES()[step].little ? TITLES()[step].little! : TITLES()[step].child) : '';
   useEffect(() => {
     if (little && title) void deviceReadAloud.speak(title, { language });
     return () => deviceReadAloud.stop();
@@ -133,6 +136,15 @@ export default function Onboarding() {
         </View>
       )}
       {step === 'goals' && <GoalsStep state={state} little={little} busy={busy} onSave={(goals, aim) => quiet(save('goals', { goals, aim }))} />}
+      {step === 'discover' && state?.discover && (
+        <View style={{ gap: 12 }}>
+          <Text style={{ fontFamily: 'DMSans_400Regular', fontSize: 15, color: '#647084' }}>{tr('onboarding.discover.body')}</Text>
+          <DiscoveryPlay uuid={state.discover.activity} embedded onFinished={() => void quiet(save('discover', {}))} />
+          <Pressable accessibilityRole="button" onPress={() => void quiet(save('discover', { skipped: true }))}>
+            <Text style={{ fontFamily: 'DMSans_700Bold', fontSize: 15, textDecorationLine: 'underline', color: '#17202D' }}>{tr('onboarding.discover.skip')}</Text>
+          </Pressable>
+        </View>
+      )}
       {step === 'placement' && <PlacementStep learnerUuid={learner.uuid} token={token} language={language} state={state} little={little} reload={load} onDone={(deferred) => quiet(save('placement', { deferred }))} />}
       {step === 'finish' && (
         <View style={[styles.card, { borderColor: c.border, backgroundColor: c.surface, borderRadius: world.radius.lg, alignItems: 'center' }]}>
