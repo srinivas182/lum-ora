@@ -322,6 +322,9 @@ export interface PlanItem {
   status: 'todo' | 'done';
   /** False until the topic's lesson is published ("Coming soon"). */
   ready: boolean;
+  /** Sprint 4D. */
+  mastery?: MasteryLevel;
+  review_due?: boolean;
 }
 
 /** GET /learners/{uuid}/plan */
@@ -420,3 +423,23 @@ export interface AssessmentView {
   question: AssessmentQuestion | null;
   result: AssessmentResult | null;
 }
+
+/** Sprint 4D: four calm levels, never shown as numbers to children. */
+export type MasteryLevel = 'not_started' | 'practising' | 'confident' | 'mastered';
+
+/** GET /learners/{uuid}/mastery */
+export interface MasteryView {
+  topics: { uuid: string; title: string; subject: string | null; term: number; level: MasteryLevel; review_due: boolean }[];
+  badges: { key: string; name: string; description: string; icon: string; earned_at: string | null; new: boolean }[];
+  /** Coaching sessions this week; limit null = unlimited. */
+  week: { used: number; limit: number | null };
+  /** Parent only: what changed and why. */
+  history?: { title: string; to: MasteryLevel; reason: string; created_at: string }[];
+}
+
+export const MASTERY_LABEL: Record<MasteryLevel, string> = {
+  not_started: 'Not started',
+  practising: 'Practising',
+  confident: 'Confident',
+  mastered: 'Mastered',
+};

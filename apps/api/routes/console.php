@@ -4,6 +4,7 @@ use App\Domain\Access\Role;
 use App\Domain\Billing\BillingService;
 use App\Domain\Content\ContentCoverage;
 use App\Domain\Identity\TokenIssuer;
+use App\Domain\Mastery\MasteryService;
 use App\Domain\Plan\PlanGenerator;
 use App\Models\LearnerProfile;
 use App\Models\MessageLog;
@@ -88,3 +89,6 @@ Artisan::command('plans:refresh', function (PlanGenerator $plans): void {
     $this->info("Moved {$n} plans to the new term.");
 })->purpose('Regenerate plans when the school term or grade changes');
 Schedule::command('plans:refresh')->dailyAt('00:40')->withoutOverlapping();
+
+// Mastery (Sprint 4D): mastered topics not practised for a while ask for a quick review.
+Schedule::call(fn () => app(MasteryService::class)->flagReviews())->name('mastery-reviews')->dailyAt('02:40');

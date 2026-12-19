@@ -2,6 +2,7 @@ import { Link } from '@inertiajs/react';
 import { worlds } from '@lumora/tokens';
 import { useEffect, useState } from 'react';
 import LearnLayout, { type LearnPageProps } from '../../components/LearnLayout';
+import { ReadAlong } from '../../components/ReadAlong';
 import { Alert, Lumi } from '../../components/ui';
 import { api, messageOf, type ContentReportReason, type TopicLesson } from '../../lib/api';
 import { speak, stopSpeaking } from '../../lib/speech';
@@ -62,12 +63,12 @@ export default function Topic({ learner, topicUuid }: LearnPageProps & { topicUu
                                 <article className="space-y-3 border p-6" style={card} aria-labelledby="explain">
                                     <div className="flex flex-wrap items-center justify-between gap-2">
                                         <h2 id="explain" className="font-display text-2xl font-extrabold">{lesson.explanation.body.title}</h2>
-                                        <button type="button" onClick={() => speak(lesson.explanation!.body.read_aloud, lesson.language)} className="rounded-full border px-4 py-2 font-bold" style={{ borderColor: w.colors.border }}>🔊 Read to me</button>
                                     </div>
                                     {lesson.explanation.body.diagram_svg && (
                                         <img alt="" className="mx-auto max-h-64" src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(lesson.explanation.body.diagram_svg)}`} />
                                     )}
-                                    {lesson.explanation.body.paragraphs.map((p, i) => <p key={i} className={little ? 'text-xl' : 'text-lg'}>{p}</p>)}
+                                    <ReadAlong learnerUuid={learner.uuid} item={lesson.explanation.uuid} language={lesson.language} world={learner.world.key}
+                                        parts={lesson.explanation.body.paragraphs.map((text, i) => ({ part: `paragraph:${i}`, text }))} />
                                     {(lesson.explanation.body.key_terms ?? []).length > 0 && (
                                         <dl className="grid gap-2 sm:grid-cols-2">
                                             {lesson.explanation.body.key_terms!.map((k) => (

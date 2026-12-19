@@ -3,6 +3,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Lumi } from '@/components/lumi';
+import { ReadAlong } from '@/components/read-along';
 import { QuestionView } from '@/components/questions';
 import { Notice, WorldScreen } from '@/components/ui';
 import { messageOf, request, type CoachAnswerReply, type CoachQuestion, type CoachSessionView, type CoachSummary, type OfflineCoachPack, type TopicLesson } from '@/lib/api';
@@ -143,13 +144,14 @@ export default function CoachScreen() {
         )}
       </View>
       {offline && <Notice tone="info">You’re offline. Your answers are saved and sent when you’re back online.</Notice>}
-      {error && <Notice tone="error">{error}</Notice>}
+      {error && (error.includes('More on Monday') ? (
+        <View style={[card, styles.row]}><Lumi size={64} mood="celebrating" /><Text style={[styles.bold, { color: c.text, flex: 1, fontSize: 18 }]}>{error}</Text></View>
+      ) : <Notice tone="error">{error}</Notice>)}
 
       {phase === 'explain' && lesson?.explanation && (
         <View style={card}>
           <Text style={[styles.h1, { color: c.text }]}>{lesson.explanation.body.title}</Text>
-          <Pressable accessibilityRole="button" onPress={() => void deviceReadAloud.speak(lesson.explanation!.body.read_aloud, { language: lang })} style={[styles.pill, { borderColor: c.border }]}><Text style={[styles.pillText, { color: c.text }]}>🔊 Read to me</Text></Pressable>
-          {lesson.explanation.body.paragraphs.map((p, i) => <Text key={i} style={[styles.body, { color: c.text, fontSize: little ? 20 : 17 }]}>{p}</Text>)}
+          <ReadAlong item={lesson.explanation.uuid} paragraphs={lesson.explanation.body.paragraphs} language={lang} />
           <Primary label={little ? 'Let’s play!' : 'Let’s practise'} onPress={() => void startQuiz()} />
         </View>
       )}

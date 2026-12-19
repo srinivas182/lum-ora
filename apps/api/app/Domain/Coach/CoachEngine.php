@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Coach;
 
+use App\Domain\Billing\EntitlementService;
 use App\Domain\Content\ContentCoverage;
 use App\Domain\Content\Interactions;
 use App\Domain\Curriculum\CurriculumAccess;
@@ -42,7 +43,16 @@ final class CoachEngine
         private readonly Interactions $interactions,
         private readonly CurriculumAccess $access,
         private readonly ContentCoverage $coverage,
+        private readonly EntitlementService $entitlements,
     ) {}
+
+    /** Coaching sessions started this week (from Monday 00:00 Africa/Johannesburg). */
+    public function usedThisWeek(LearnerProfile $learner): int
+    {
+        $monday = now('Africa/Johannesburg')->startOfWeek()->utc();
+
+        return CoachSession::query()->where('learner_profile_id', $learner->id)->where('source', 'online')->where('started_at', '>=', $monday)->count();
+    }
 
     /** Starts a session for a topic, or resumes the open one. */
     public function start(LearnerProfile $learner, Topic $topic): CoachSession
@@ -51,6 +61,11 @@ final class CoachEngine
         $open = CoachSession::query()->where('learner_profile_id', $learner->id)->where('topic_id', $topic->id)->where('status', 'in_progress')->latest('id')->first();
         if ($open !== null) {
             return $open;
+        }
+        // S4-3: Standard has a weekly number of coaching sessions (Monday 00:00 Johannesburg).
+        $limit = $this->entitlements->limit($learner, 'lessons.weekly_limit');
+        if ($limit !== null && $this->usedThisWeek($learner) >= $limit) {
+            throw ValidationException::withMessages(['limit' => "You’ve done {$limit} coaching sessions this week. Great work! More on Monday."]);
         }
         $language = $this->language($learner, $topic);
         if (! ContentItem::query()->where('topic_id', $topic->id)->where('type', 'practice_item')->where('status', 'published')->where('language', $language)->exists()) {

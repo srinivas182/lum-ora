@@ -82,6 +82,8 @@ Route::prefix('hq')->name('hq.')->group(function (): void {
         Route::get('/audit', [HqConsoleController::class, 'audit'])->name('audit');
         Route::get('/settings', [HqConsoleController::class, 'settings'])->name('settings');
         Route::put('/settings', [HqConsoleController::class, 'updateSettings'])->name('settings.update');
+        Route::put('/settings/badges', [HqConsoleController::class, 'updateBadges'])->name('settings.badges');
+        Route::put('/settings/voices', [HqConsoleController::class, 'updateVoices'])->name('settings.voices');
 
         Route::get('/staff', [HqStaffController::class, 'index'])->name('staff');
         Route::post('/staff/invitations', [HqStaffController::class, 'invite'])->name('staff.invite');

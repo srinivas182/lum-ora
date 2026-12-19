@@ -6,7 +6,7 @@ import OwnLoginFlow from '../../components/OwnLoginFlow';
 import { ChildBadge, ChildFields, childProblems, ConsentList, type ChildDraft, type ConsentItem } from '../../components/family';
 import ParentLayout from '../../components/ParentLayout';
 import { Alert, ArrowLeft, Button, Card, Field, TextInput, WorldChip } from '../../components/ui';
-import { api, messageOf, type Grade, type Learner, type LearnerPlan, type PlacementResult } from '../../lib/api';
+import { api, MASTERY_LABEL, messageOf, type Grade, type Learner, type LearnerPlan, type MasteryView, type PlacementResult } from '../../lib/api';
 
 interface ConsentState {
     policy_version: string;
@@ -280,6 +280,7 @@ function LearningTab({ learner }: { learner: Learner }) {
     const [results, setResults] = useState<PlacementResult[]>([]);
     const [why, setWhy] = useState<string | null>(null);
     const [error, setError] = useState<string>();
+    const [mastery, setMastery] = useState<MasteryView | null>(null);
     const [tests, setTests] = useState<{ results: { topic: string; kind: string; score: number; finished_at: string | null }[]; tests_included?: boolean } | null>(null);
 
     useEffect(() => {
@@ -287,7 +288,8 @@ function LearningTab({ learner }: { learner: Learner }) {
             api<{ data: LearnerPlan }>('GET', `/api/v1/learners/${learner.uuid}/plan`),
             api<{ data: PlacementResult[] }>('GET', `/api/v1/learners/${learner.uuid}/placements/results`),
             api<{ data: NonNullable<typeof tests> }>('GET', `/api/v1/learners/${learner.uuid}/assessments`),
-        ]).then(([p, r, t]) => { setPlan(p.data); setResults(r.data); setTests(t.data); }).catch((e) => setError(messageOf(e)));
+            api<{ data: MasteryView }>('GET', `/api/v1/learners/${learner.uuid}/mastery`),
+        ]).then(([p, r, t, m]) => { setPlan(p.data); setResults(r.data); setTests(t.data); setMastery(m.data); }).catch((e) => setError(messageOf(e)));
     }, [learner.uuid]);
 
     if (error) return <Alert tone="error">{error}</Alert>;
@@ -302,6 +304,20 @@ function LearningTab({ learner }: { learner: Learner }) {
                     <p className="font-display text-lg font-extrabold">Full topic tests are part of Premium and Platinum</p>
                     <p className="mt-1 text-sm text-lumora-muted">{learner.first_name} can take a short 5-question check on each topic now. Premium adds full topic tests with a score per skill, and unlimited coaching. {learner.first_name} never sees this message.</p>
                     <Link href={`/parent/children/${learner.uuid}?tab=plan`} className="mt-2 inline-block font-bold underline">See plans</Link>
+                </Card>
+            )}
+            {mastery && (
+                <Card>
+                    <h2 className="font-display text-lg font-extrabold">Mastery</h2>
+                    <p className="mt-1 text-sm text-lumora-muted">
+                        {(['mastered', 'confident', 'practising'] as const).map((l) => `${mastery.topics.filter((t) => t.level === l).length} ${MASTERY_LABEL[l].toLowerCase()}`).join(' · ')}
+                        {mastery.week.limit !== null ? ` · coaching this week ${mastery.week.used} of ${mastery.week.limit}` : ''}
+                    </p>
+                    {(mastery.history?.length ?? 0) > 0 && (
+                        <ul className="mt-3 space-y-1 text-sm">
+                            {mastery.history!.slice(0, 8).map((h, i) => <li key={i}><strong>{h.title}</strong> → {MASTERY_LABEL[h.to]} <span className="text-lumora-muted">· {h.reason}</span></li>)}
+                        </ul>
+                    )}
                 </Card>
             )}
             {(tests?.results.length ?? 0) > 0 && (

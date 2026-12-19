@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
+import { ReadAlong } from '@/components/read-along';
 import { LumiSays } from '@/components/lumi';
 import { Notice, WorldScreen } from '@/components/ui';
 import { messageOf, request, type ContentReportReason, type TopicLesson } from '@/lib/api';
@@ -51,7 +52,6 @@ export default function TopicScreen() {
   }
 
   const card = [styles.card, { backgroundColor: c.surface, borderColor: c.border, borderRadius: world.radius.lg }];
-  const text = [styles.body, { color: c.text, fontSize: (little ? 20 : 17) * world.typeScale }];
 
   return (
     <WorldScreen>
@@ -66,13 +66,10 @@ export default function TopicScreen() {
               {lesson.explanation && (
                 <View style={card}>
                   <Text style={[styles.h2, { color: c.text }]}>{lesson.explanation.body.title}</Text>
-                  <Pressable accessibilityRole="button" onPress={() => void deviceReadAloud.speak(lesson.explanation!.body.read_aloud, { language: lesson.language })} style={[styles.pill, { borderColor: c.border }]}>
-                    <Text style={[styles.pillText, { color: c.text }]}>🔊 Read to me</Text>
-                  </Pressable>
                   {lesson.explanation.body.diagram_svg && (
                     <View style={styles.diagram} accessibilityElementsHidden importantForAccessibility="no-hide-descendants"><SvgXml xml={lesson.explanation.body.diagram_svg} width="100%" height="100%" /></View>
                   )}
-                  {lesson.explanation.body.paragraphs.map((p, i) => <Text key={i} style={text}>{p}</Text>)}
+                  <ReadAlong item={lesson.explanation.uuid} paragraphs={lesson.explanation.body.paragraphs} language={lesson.language} />
                   {(lesson.explanation.body.key_terms ?? []).map((k) => (
                     <View key={k.term} style={[styles.term, { backgroundColor: c.accentSoft, borderRadius: world.radius.sm }]}>
                       <Text style={[styles.termTitle, { color: c.text }]}>{k.term}</Text>

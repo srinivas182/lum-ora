@@ -3,7 +3,7 @@ import { worlds } from '@lumora/tokens';
 import { useEffect, useState } from 'react';
 import LearnLayout, { type LearnPageProps } from '../../components/LearnLayout';
 import { Alert, Lumi } from '../../components/ui';
-import { api, messageOf, type LearnerPlan, type PlanItem } from '../../lib/api';
+import { api, MASTERY_LABEL, messageOf, type LearnerPlan, type PlanItem } from '../../lib/api';
 import { speak } from '../../lib/speech';
 
 /**
@@ -131,6 +131,8 @@ function Header({ world, title, sub }: { world: keyof typeof worlds; title: stri
 }
 
 function Badge({ item }: { item: PlanItem }) {
+    if (item.review_due) return <span className="text-xs font-bold opacity-80">Time for a quick review</span>;
+    if (item.mastery && item.mastery !== 'not_started' && item.kind === 'grade') return <span className="text-xs font-bold opacity-80">{item.mastery === 'mastered' ? '★ ' : ''}{MASTERY_LABEL[item.mastery]}</span>;
     if (item.kind === 'catch_up') return <span className="text-xs font-bold opacity-80">Catch-up · {item.grade} · {item.reason}</span>;
     if (item.needs_work) return <span className="text-xs font-bold opacity-80">Let’s work on this</span>;
     return <span className="text-xs font-bold opacity-60">{item.grade} · Term {item.term}</span>;
