@@ -189,7 +189,7 @@ function LearningCard({ learner, token }: { learner: Learner; token: string | nu
   return (
     <Card title={`Learning plan · Term ${plan.term}`}>
       {tests?.tests_included === false && (
-        <Text style={styles.result}>Full topic tests are part of Premium and Platinum. {learner.first_name} can take a short 5-question check on each topic now. {learner.first_name} never sees this message.</Text>
+        <Text style={styles.result}>Full topic tests and Lum AI are part of Premium and Platinum. {learner.first_name} can take a short 5-question check on each topic now; Premium adds full tests and Lum AI, where {learner.first_name} can ask Lumi for hints by typing, talking or taking a photo of a question. {learner.first_name} never sees this message.</Text>
       )}
       <DailyTarget learner={learner} token={token} />
       <ParentWeek learner={learner} token={token} />

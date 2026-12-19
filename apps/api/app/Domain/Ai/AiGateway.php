@@ -29,33 +29,56 @@ final class AiGateway
         'gemini' => GeminiProvider::class,
     ];
 
-    public function __construct(private readonly IntegrationManager $integrations, private readonly Container $container) {}
+    public function __construct(private readonly IntegrationManager $integrations, private readonly Container $container, private readonly AiRoutes $routes) {}
 
     public function available(): bool
     {
         return $this->integrations->primary(IntegrationCategory::Ai) !== null;
     }
 
-    /** @throws AiException when no provider is configured or all fail */
+    /**
+     * Tries, in order: a provider the caller prefers (the content review's
+     * second opinion), the HQ route for this kind of work (primary then
+     * fallback, cheaper first for Lum AI once the budget is used), then any
+     * other enabled provider.
+     *
+     * @throws AiException when no provider is configured or all fail
+     */
     public function complete(AiRequest $request): AiResponse
     {
         $settings = IntegrationSetting::query()->where('category', IntegrationCategory::Ai->value)->where('enabled', true)
-            ->orderByRaw('CASE WHEN provider = ? THEN 0 ELSE 1 END', [$request->preferProvider ?? ''])
-            ->orderByDesc('is_primary')->orderBy('id')->get();
+            ->orderByDesc('is_primary')->orderBy('id')->get()->keyBy('provider');
         if ($settings->isEmpty()) {
             throw new AiException('No AI provider is set up. Add one in HQ → Integrations → AI.');
         }
 
+        $steps = [];
+        if ($request->preferProvider !== null) {
+            $steps[] = ['provider' => $request->preferProvider, 'model' => null];
+        }
+        array_push($steps, ...$this->routes->plan($request->purpose));
+        foreach ($settings->keys() as $provider) {
+            $steps[] = ['provider' => (string) $provider, 'model' => null];
+        }
+
         $last = null;
-        foreach ($settings as $setting) {
-            $class = self::PROVIDERS[$setting->provider] ?? null;
-            if ($class === null) {
+        $tried = [];
+        foreach ($steps as $step) {
+            $key = $step['provider'].'|'.($step['model'] ?? '');
+            $setting = $settings->get($step['provider']);
+            $class = self::PROVIDERS[$step['provider']] ?? null;
+            if ($setting === null || $class === null || isset($tried[$key])) {
                 continue;
             }
+            $tried[$key] = true;
             try {
                 /** @var AiProvider $provider */
                 $provider = $this->container->make($class);
-                $response = $provider->complete($request, $setting->credentials ?? []);
+                $credentials = $setting->credentials ?? [];
+                if ($step['model'] !== null) {
+                    $credentials['model'] = $step['model'];
+                }
+                $response = $provider->complete($request, $credentials);
 
                 return $this->record($request, $response);
             } catch (Throwable $e) {
@@ -82,7 +105,7 @@ final class AiGateway
     /** This calendar month's AI spend in US dollars. */
     public function monthSpendUsd(): float
     {
-        return (int) DB::table('ai_usage')->where('created_at', '>=', now()->startOfMonth())->sum('cost_micro_usd') / 1_000_000;
+        return $this->routes->monthSpendUsd();
     }
 
     private function record(AiRequest $request, AiResponse $response): AiResponse
@@ -100,6 +123,7 @@ final class AiGateway
             'cost_micro_usd' => $cost,
             'created_at' => now(),
         ]);
+        app(BudgetAlerts::class)->check();
 
         return new AiResponse($response->text, $response->provider, $response->model, $response->inputTokens, $response->outputTokens, $cost);
     }

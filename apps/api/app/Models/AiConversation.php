@@ -21,6 +21,8 @@ use Illuminate\Support\Carbon;
  * @property string|null $context_ref
  * @property bool $saved
  * @property bool $flagged
+ * @property Carbon|null $reviewed_at
+ * @property int|null $reviewed_by
  * @property Carbon|null $last_message_at
  * @property Carbon|null $created_at
  */
@@ -28,7 +30,7 @@ final class AiConversation extends Model
 {
     use HasUuids;
 
-    protected $fillable = ['learner_profile_id', 'topic_id', 'context_type', 'context_ref', 'saved', 'flagged', 'last_message_at'];
+    protected $fillable = ['learner_profile_id', 'topic_id', 'context_type', 'context_ref', 'saved', 'flagged', 'reviewed_at', 'reviewed_by', 'last_message_at'];
 
     /** @return list<string> */
     public function uniqueIds(): array
@@ -44,7 +46,7 @@ final class AiConversation extends Model
     /** @return array<string, string> */
     protected function casts(): array
     {
-        return ['saved' => 'boolean', 'flagged' => 'boolean', 'last_message_at' => 'datetime'];
+        return ['saved' => 'boolean', 'flagged' => 'boolean', 'last_message_at' => 'datetime', 'reviewed_at' => 'datetime'];
     }
 
     /** @return HasMany<AiMessage, $this> */

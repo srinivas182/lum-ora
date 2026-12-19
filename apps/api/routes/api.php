@@ -105,8 +105,8 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         Route::put('learners/{learner}/home', [HomeController::class, 'update'])->name('learners.home.update');
         Route::get('learners/{learner}/calendar', [CalendarController::class, 'show'])->name('learners.calendar.show');
         Route::get('learners/{learner}/lum', [LumController::class, 'status'])->name('learners.lum.status');
-        Route::post('learners/{learner}/lum/messages', [LumController::class, 'ask'])->middleware('throttle:10,1')->name('learners.lum.ask');
-        Route::post('learners/{learner}/lum/transcribe', [LumController::class, 'transcribe'])->middleware('throttle:10,1')->name('learners.lum.transcribe');
+        Route::post('learners/{learner}/lum/messages', [LumController::class, 'ask'])->middleware('throttle:lum')->name('learners.lum.ask');
+        Route::post('learners/{learner}/lum/transcribe', [LumController::class, 'transcribe'])->middleware('throttle:lum')->name('learners.lum.transcribe');
         Route::get('learners/{learner}/lum/conversations', [LumController::class, 'index'])->name('learners.lum.index');
         Route::get('learners/{learner}/lum/conversations/{conversation:uuid}', [LumController::class, 'show'])->withoutScopedBindings()->name('learners.lum.show');
         Route::post('learners/{learner}/lum/conversations/{conversation:uuid}/save', [LumController::class, 'save'])->withoutScopedBindings()->name('learners.lum.save');
