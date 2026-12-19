@@ -6,6 +6,7 @@ use App\Domain\Consent\ConsentPurpose;
 use App\Domain\Curriculum\CurriculumBuilder;
 use App\Domain\Curriculum\LearnerSubjects;
 use App\Domain\Integrations\IntegrationManager;
+use App\Domain\Lum\Glossary;
 use App\Domain\Lum\LumTutor;
 use App\Domain\Lum\MathsCheck;
 use App\Domain\Lum\Safety;
@@ -215,4 +216,87 @@ it('runs Studio tools only for 14 and over, about the topic', function () {
     $this->kid->update(['date_of_birth' => now()->subYears(10)]);
     expect($this->postJson($this->url, ['text' => 'x', 'context' => $ctx], $this->h)->json('data.reply.tool'))->toBeNull();
     $this->postJson($this->url, ['text' => 'x', 'context' => ['tool' => 'hack']], $this->h)->assertUnprocessable();
+});
+
+it('explains a question without solving it, and explains the learner’s own answer after', function () {
+    lumReplies([
+        ['reply' => 'This asks you to add two fractions with the same bottom number.', 'in_curriculum' => true, 'sources' => []],
+        ['reply' => 'You added the bottoms too: 8 + 8. Keep the denominator: 3/8 + 2/8 = 5/8.', 'in_curriculum' => true, 'sources' => []],
+    ]);
+    $base = "/api/v1/learners/{$this->kid->uuid}/lum/explain";
+    $before = $this->postJson($base, ['item' => $this->item->uuid], $this->h)->assertCreated()->json('data.reply');
+    expect($before['rung'])->toBe(1);
+    Http::assertSent(fn (HttpRequest $r) => str_contains($r->url(), 'anthropic') && str_contains($r->body(), 'WITHOUT solving it'));
+
+    $after = $this->postJson($base, ['item' => $this->item->uuid, 'response' => ['value' => '5/16']], $this->h)->assertCreated()->json('data.reply');
+    expect($after['rung'])->toBe(4)->and($after['text'])->toContain('5/8');
+    Http::assertSent(function (HttpRequest $r): bool {
+        $text = '';
+        $data = $r->data();
+        array_walk_recursive($data, function ($v) use (&$text): void {
+            $text .= is_string($v) ? $v."\n" : '';
+        });
+
+        return str_contains($text, 'THEIR answer') && str_contains($text, 'learner’s answer: {"value":"5\\/16"}');
+    });
+});
+
+it('answers in isiZulu with agreed terms, checked by back-translation', function () {
+    DB::table('glossary_terms')->insert([
+        ['subject_id' => $this->topic->subject_id, 'term' => 'denominator', 'language' => 'zu', 'translation' => 'inombolo engezansi', 'status' => 'active', 'created_at' => now(), 'updated_at' => now()],
+        ['subject_id' => $this->topic->subject_id, 'term' => 'numerator', 'language' => 'zu', 'translation' => 'inombolo engenhla', 'status' => 'active', 'created_at' => now(), 'updated_at' => now()],
+    ]);
+    lumReplies([
+        ['reply' => 'Bheka i-denominator. Yini oyiqaphelayo?', 'in_curriculum' => true, 'sources' => []],
+        ['english' => 'Look at the denominator. What do you notice?'],
+    ]);
+    $r = $this->postJson($this->url, ['text' => 'ngisize', 'context' => ['type' => 'item', 'item' => $this->item->uuid, 'language' => 'zu']], $this->h)->assertCreated()->json('data.reply');
+    expect($r['language'])->toBe('zu')
+        ->and($r['text'])->toContain('Amagama: denominator — inombolo engezansi')
+        ->and($r['text'])->not->toContain('numerator —');
+    Http::assertSent(fn (HttpRequest $q) => str_contains($q->body(), 'Write your reply in isiZulu') && str_contains((string) json_decode($q->body(), true)['system'], 'numerator — inombolo engenhla'));
+    expect(AiMessage::where('role', 'lumi')->latest('id')->first()->flags['back_translation'])->toContain('denominator');
+});
+
+it('replaces an isiZulu reply whose back-translation gives the answer away', function () {
+    lumReplies([
+        ['reply' => 'Impendulo yi-5/8.', 'in_curriculum' => true, 'sources' => []],
+        ['english' => 'The answer is 5/8.'],
+    ]);
+    $r = $this->postJson($this->url, ['text' => 'ngisize', 'context' => ['type' => 'item', 'item' => $this->item->uuid, 'language' => 'zu']], $this->h)->json('data.reply');
+    expect($r['text'])->toBe(LumTutor::SAFE_FALLBACK_ZU);
+});
+
+it('builds a glossary only from terms a second model confirms, and replaces reported terms', function () {
+    $g = app(Glossary::class);
+    lumReplies([
+        ['terms' => [['term' => 'Numerator', 'translation' => 'inombolo engenhla'], ['term' => 'denominator', 'translation' => 'wrong words'], ['term' => 'fraction', 'translation' => 'ingxenye']]],
+        ['ok' => [1, 3]],
+        ['translation' => 'inombolo ephezulu'],
+        ['ok' => [1]],
+    ]);
+    $subject = Subject::find($this->topic->subject_id);
+    expect($g->build($subject, 'zu'))->toBe(['added' => 2, 'rejected' => 1]);
+    expect($g->terms($subject->id, 'zu')->pluck('term')->all())->toBe(['fraction', 'numerator']);
+
+    // A rebuild never re-adds or resets existing terms.
+    DB::table('glossary_terms')->where('term', 'fraction')->update(['status' => 'withdrawn']);
+    lumReplies([['terms' => [['term' => 'fraction', 'translation' => 'ingxenye']]], ['ok' => [1]]]);
+    expect($g->build($subject, 'zu'))->toBe(['added' => 0, 'rejected' => 0]);
+
+    lumReplies([['translation' => 'inombolo ephezulu'], ['ok' => [1]]]);
+    foreach (range(1, 3) as $i) {
+        $g->report($subject->id, 'zu', ['numerator']);
+    }
+    expect(DB::table('glossary_terms')->where('term', 'numerator')->where('status', 'active')->value('translation'))->toBe('inombolo ephezulu');
+});
+
+it('withdraws a reported reply and counts its terms', function () {
+    DB::table('glossary_terms')->insert(['subject_id' => $this->topic->subject_id, 'term' => 'denominator', 'language' => 'zu', 'translation' => 'inombolo engezansi', 'status' => 'active', 'created_at' => now(), 'updated_at' => now()]);
+    lumReplies([['reply' => 'Bheka i-denominator — inombolo engezansi.', 'in_curriculum' => true, 'sources' => []], ['english' => 'Look at the denominator.']]);
+    $r = $this->postJson($this->url, ['text' => 'ngisize', 'context' => ['type' => 'topic', 'topic' => $this->topic->uuid, 'language' => 'zu']], $this->h)->json('data');
+    $this->postJson("/api/v1/learners/{$this->kid->uuid}/lum/messages/{$r['reply']['uuid']}/report", [], $this->h)->assertOk();
+    expect(DB::table('glossary_terms')->where('term', 'denominator')->value('reports'))->toBe(1);
+    $shown = $this->getJson("/api/v1/learners/{$this->kid->uuid}/lum/conversations/{$r['conversation']}", $this->h)->json('data.messages');
+    expect(collect($shown)->firstWhere('uuid', $r['reply']['uuid'])['withdrawn'])->toBeTrue();
 });

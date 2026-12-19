@@ -9,9 +9,9 @@ export const uiLocales = ['en', 'zu'] as const;
 export type UiLocale = (typeof uiLocales)[number];
 
 /**
- * App strings. English is complete; isiZulu keys are scaffolded and
- * filled by Lumora's language reviewers (full isiZulu UI at launch).
- * Missing isiZulu strings fall back to English.
+ * App strings. English and isiZulu are complete for these keys (isiZulu is
+ * AI-generated with automatic checks, Sprint 6B). Missing strings fall back
+ * to English.
  */
 const dictionaries: Record<string, Partial<Strings>> = { en, zu };
 

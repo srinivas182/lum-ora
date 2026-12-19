@@ -9,6 +9,7 @@ use App\Domain\Content\ContentCoverage;
 use App\Domain\Content\ContentEngine;
 use App\Domain\Platform\PlatformSettings;
 use App\Http\Controllers\Controller;
+use App\Jobs\BuildGlossary;
 use App\Jobs\ProcessContentItem;
 use App\Models\ContentCheck;
 use App\Models\ContentItem;
@@ -57,6 +58,9 @@ final class HqContentController extends Controller
             'grade' => $grade->only(['id', 'code', 'name']),
             'subjects' => $subjects->map(fn (Subject $s): array => $s->only(['id', 'code', 'name'])),
             'subject' => $subject?->only(['id', 'code', 'name']),
+            'glossary' => $subject === null ? [] : DB::table('glossary_terms')->where('subject_id', $subject->id)->where('language', 'zu')->orderBy('term')
+                ->get(['id', 'term', 'translation', 'source', 'status', 'reports'])->map(fn (object $g): array => (array) $g),
+            'keepEnglishTerms' => $subject === null ? true : (bool) DB::table('subjects')->where('id', $subject->id)->value('keep_english_terms'),
             'language' => $language,
             'languages' => collect(CurriculumSeeder::LANGUAGES)->except('sasl')->map(fn (string $n, string $c): array => ['code' => $c, 'name' => $n])->values(),
             'target' => $settings->int('content_items_per_topic'),
@@ -116,6 +120,32 @@ final class HqContentController extends Controller
         $queued = $this->coverage->queue($topic, $this->language($request), $this->user($request));
 
         return back()->with('status', $queued !== null ? "Generating content for “{$topic->title}”." : 'That topic is already being generated.');
+    }
+
+    /** Sprint 6B: build the subject's isiZulu glossary (two models agree), or change how terms are shown. */
+    public function glossary(Request $request): RedirectResponse
+    {
+        Gate::authorize('hq.content.edit');
+        $data = $request->validate(['subject_id' => ['required', 'exists:subjects,id'], 'action' => ['required', 'in:build,keep_english,translate_terms']]);
+        if ($data['action'] === 'build') {
+            $this->ensureAi();
+            BuildGlossary::dispatch((int) $data['subject_id'], 'zu');
+
+            return back()->with('status', 'Building the isiZulu glossary. Terms appear here once a second model has checked them.');
+        }
+        DB::table('subjects')->where('id', $data['subject_id'])->update(['keep_english_terms' => $data['action'] === 'keep_english']);
+        activity('content')->causedBy($request->user())->event('glossary_terms_mode')->withProperties($data)->log('Subject term display changed');
+
+        return back()->with('status', 'Saved.');
+    }
+
+    public function withdrawTerm(Request $request, int $term): RedirectResponse
+    {
+        Gate::authorize('hq.content.edit');
+        DB::table('glossary_terms')->where('id', $term)->update(['status' => 'withdrawn', 'updated_at' => now()]);
+        activity('content')->causedBy($request->user())->event('glossary_term_withdrawn')->withProperties(['id' => $term])->log('Glossary term withdrawn');
+
+        return back()->with('status', 'Term withdrawn.');
     }
 
     public function fillSubject(Request $request): RedirectResponse

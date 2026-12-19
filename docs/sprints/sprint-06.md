@@ -1,6 +1,6 @@
 # Sprint 6 · Lum AI experience and parents
 
-Phase 1 (Launch) · Weeks 13–14 · Teams A and B · **Status: approved 18 Dec 2026; revised 18 Dec 2026 for fully automatic content (S6-5); in build: 6A delivered 19 Dec 2026**
+Phase 1 (Launch) · Weeks 13–14 · Teams A and B · **Status: approved 18 Dec 2026; revised 18 Dec 2026 for fully automatic content (S6-5); in build: 6A and 6B delivered 19 Dec 2026**
 
 ---
 
@@ -65,6 +65,26 @@ Phase 1 (Launch) · Weeks 13–14 · Teams A and B · **Status: approved 18 Dec 
 - **Age banner**: under 14, "Your grown-up can see these chats."; from 14, "Your chats with Lumi are private." The full age rules come in 6C.
 - **API**: `POST /learners/{uuid}/lum/messages/{message}/feedback`; `context.tool` on messages; replies now carry `choices`, `tool` and `feedback`.
 - **Tests**: `LumAiTest` now has 11 tests (choices and feedback; Studio tools and the age check), and `HqAiTest` covers ratings. Checks: Pest passed 322 of 322, core tests passed 67 of 67, Larastan reported 0 errors, typecheck passed, and the Vite build and Expo Android export both completed.
+
+## 3b. What 6B delivered (19 Dec 2026)
+
+- **"Explain this"** on every coaching question, and **"✦ Explain my answer"** on every wrong answer (web and app).
+  - Before answering, Lumi explains what the question asks and the idea it needs, never the answer.
+  - After answering, Lumi looks at the learner's own answer: what they did right, where it went wrong, then the worked solution step by step.
+  - `POST /learners/{uuid}/lum/explain` (item, response, language). It runs through the same checks as any Lum AI message (plan, test lock, maths, leak, moderation).
+- **English ⇄ isiZulu toggle** in every chat. It starts in isiZulu for learners whose home language it is, and switching it re-explains the last explanation in the other language. Subject terms stay in English with the isiZulu beside them, configurable per subject in HQ (`subjects.keep_english_terms`). Read-aloud uses each reply's language.
+- **Glossary without human review** (S6-5): `glossary_terms`.
+  - One model proposes terms from a subject's published lessons. A second model, a different provider when one is set up, confirms each one, and only confirmed terms are used.
+  - Builds only ever add new terms: a weekly rebuild (`glossary:build`, Sundays 03:10) never undoes an HQ withdrawal or resets report counts.
+  - HQ → Content has a glossary card: build or add terms, keep terms in English or not, and withdraw a term.
+- **Checks on every isiZulu reply**:
+  - Agreed terms go into the prompt. Any subject term used in English without its isiZulu gets an "Amagama: term — translation" line added.
+  - A second model translates the reply back into English, and the maths, answer-leak and moderation checks run again on that translation. A reply that fails is replaced with a safe isiZulu coaching line, and the back-translation is kept with the message.
+- **Report wording**: learners (and parents viewing chats) can report a Lumi reply. It is withdrawn ("Lumi will say it another way") and the learner gets a new wording. The subject terms it used count towards their entry: after 3 reports a term is rewritten and checked again by the second model.
+- **Fixed in 5C's answer-leak check**: an answer at the end of a sentence ("…yi-5/8.") was missed, because the full stop was read as a decimal point. The tests caught it.
+- **isiZulu UI strings**: every key in `packages/i18n` now has isiZulu (AI-generated, under the same report-and-replace rule), and a test checks full coverage and matching placeholders. Two English lines that still said Lum AI was "coming" are updated.
+  - **Not yet:** much of the text on the screens built in Sprints 3–6 is written in the screens themselves rather than in `packages/i18n`, so it shows in English for isiZulu users. Moving it into the dictionary is listed for the Sprint 7 spec.
+- **Tests**: `LumAiTest` (16 tests): explain before and after, isiZulu with glossary, back-translation fallback, glossary build, rebuild and replace, report. Also `HqGlossaryTest`. Checks: Pest passed 328 of 328, Larastan reported 0 errors, typecheck and all JS tests passed, and the Vite build and Expo Android export both completed.
 
 ## 4. Team A specification
 

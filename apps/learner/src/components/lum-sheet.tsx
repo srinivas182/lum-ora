@@ -49,7 +49,11 @@ const REASONS = [
  * study tools and formatting. Checked replies are revealed word by word; Stop
  * ends a reply at once.
  */
-export function LumSheet({ visible, onClose, context, title, lesson }: { visible: boolean; onClose: () => void; context: LumContext; title?: string; lesson?: { title: string; text: string; topic: string } | null }) {
+export function LumSheet({ visible, onClose, context, title, lesson, explain }: {
+  visible: boolean; onClose: () => void; context: LumContext; title?: string; lesson?: { title: string; text: string; topic: string } | null;
+  /** "Explain this" (Sprint 6B): open straight into an explanation of the question or the learner's own answer. */
+  explain?: { item: string; response: unknown | null } | null;
+}) {
   const { world } = useWorld();
   const { learner, learnerToken, guardianToken } = useSession();
   const token = learnerToken ?? guardianToken;
@@ -70,6 +74,8 @@ export function LumSheet({ visible, onClose, context, title, lesson }: { visible
   const [reasonFor, setReasonFor] = useState<string | null>(null);
   const [typing, setTyping] = useState(!little);
   const [showLesson, setShowLesson] = useState(false);
+  const [lang, setLang] = useState<'en' | 'zu'>(learner?.home_language === 'zu' ? 'zu' : 'en');
+  const lastExplain = useRef<{ item: string; response: unknown | null } | null>(null);
   const pending = useRef(0);
   const studio = world.key === 'future';
   const hasTopic = context.type !== 'free';
@@ -100,8 +106,47 @@ export function LumSheet({ visible, onClose, context, title, lesson }: { visible
 
   useEffect(() => {
     if (!visible || !base) return;
-    request<{ data: LumStatus }>('GET', base, undefined, token).then((r) => setStatus(r.data)).catch((e) => setError(messageOf(e)));
+    request<{ data: LumStatus }>('GET', base, undefined, token).then((r) => {
+      setStatus(r.data);
+      if (explain && r.data.available) void explainNow(explain, lang);
+    }).catch((e) => setError(messageOf(e)));
+    // Once each time the sheet opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible, base, token]);
+
+  async function explainNow(what: { item: string; response: unknown | null }, inLanguage: 'en' | 'zu') {
+    lastExplain.current = what;
+    const ticket = ++pending.current;
+    setBusy(true);
+    setError(undefined);
+    try {
+      const r = await request<{ data: LumReply }>('POST', `${base}/explain`, { item: what.item, response: what.response, language: inLanguage, conversation }, token);
+      if (ticket !== pending.current) return;
+      setConversation(r.data.conversation);
+      setMessages((m) => [...m, r.data.question, r.data.reply]);
+      setReveal({ uuid: r.data.reply.uuid, words: 0 });
+      setStatus((s) => (s ? { ...s, remaining_today: r.data.remaining_today } : s));
+      if (little) void deviceReadAloud.speak(speakable(r.data.reply.text), { language: inLanguage });
+    } catch (e) {
+      if (ticket !== pending.current) return;
+      if (e instanceof ApiError && (e.status === 423 || e.status === 429)) setStatus((s) => (s ? { ...s, available: false, message: e.message } : s));
+      else setError(messageOf(e));
+    } finally {
+      if (ticket === pending.current) setBusy(false);
+    }
+  }
+
+  function switchLanguage(next: 'en' | 'zu') {
+    if (next === lang) return;
+    setLang(next);
+    if (lastExplain.current && messages.some((m) => m.role === 'lumi') && !busy) void explainNow(lastExplain.current, next);
+  }
+
+  async function reportWording(m: LumMessage) {
+    setMessages((all) => all.map((x) => (x.uuid === m.uuid ? { ...x, withdrawn: true } : x)));
+    await request('POST', `${base}/messages/${m.uuid}/report`, {}, token).catch(() => undefined);
+    void send({ text: lang === 'zu' ? 'Ngicela usho lokho ngenye indlela.' : 'Can you say that another way?', input: 'text' });
+  }
 
   async function send(body: { text?: string; image?: string; input: 'text' | 'voice' | 'photo'; tool?: LumTool }) {
     if (busy || !base) return;
@@ -114,7 +159,7 @@ export function LumSheet({ visible, onClose, context, title, lesson }: { visible
       if (body.image) form.append('image', { uri: body.image, name: 'question.jpg', type: 'image/jpeg' } as unknown as Blob);
       form.append('input', body.input);
       if (conversation) form.append('conversation', conversation);
-      Object.entries({ ...context, tool: body.tool }).forEach(([k, v]) => v !== undefined && form.append(`context[${k}]`, typeof v === 'boolean' ? (v ? '1' : '0') : String(v)));
+      Object.entries({ ...context, tool: body.tool, language: lang }).forEach(([k, v]) => v !== undefined && form.append(`context[${k}]`, typeof v === 'boolean' ? (v ? '1' : '0') : String(v)));
       const r = await request<{ data: LumReply }>('POST', `${base}/messages`, form, token);
       if (ticket !== pending.current) return; // stopped while waiting
       setConversation(r.data.conversation);
@@ -123,7 +168,7 @@ export function LumSheet({ visible, onClose, context, title, lesson }: { visible
       setStatus((s) => (s ? { ...s, remaining_today: r.data.remaining_today } : s));
       setText('');
       setInput('text');
-      if (little) void deviceReadAloud.speak(speakable(r.data.reply.text), { language });
+      if (little) void deviceReadAloud.speak(speakable(r.data.reply.text), { language: lang });
       setTimeout(() => scroll.current?.scrollToEnd({ animated: true }), 50);
     } catch (e) {
       if (ticket !== pending.current) return;
@@ -189,6 +234,13 @@ export function LumSheet({ visible, onClose, context, title, lesson }: { visible
             <Text style={[styles.h2, { color: c.text }]}>{little ? 'Talk to Lumi' : 'Ask Lumi'}</Text>
             <Text style={[styles.small, { color: c.textMuted }]}>{title ?? 'Your learning coach'}{status?.remaining_today != null ? ` · ${status.remaining_today} questions left today` : ''}</Text>
           </View>
+          <View style={[styles.langs, { borderColor: c.border }]} accessibilityRole="radiogroup" accessibilityLabel="Language">
+            {(['en', 'zu'] as const).map((l) => (
+              <Pressable key={l} accessibilityRole="radio" accessibilityState={{ checked: lang === l }} onPress={() => switchLanguage(l)} style={[styles.lang, lang === l && { backgroundColor: c.primary }]}>
+                <Text style={[styles.small, { color: lang === l ? c.onPrimary : c.text }]}>{l === 'en' ? 'EN' : 'isiZulu'}</Text>
+              </Pressable>
+            ))}
+          </View>
           <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} style={styles.icon}><Text style={[styles.h2, { color: c.text }]}>×</Text></Pressable>
         </View>
 
@@ -213,21 +265,23 @@ export function LumSheet({ visible, onClose, context, title, lesson }: { visible
               <View key={m.uuid} style={{ gap: 8 }}>
                 <View style={[styles.bubble, m.role === 'learner' ? { alignSelf: 'flex-end', backgroundColor: c.primary } : { alignSelf: 'flex-start', backgroundColor: c.surface, borderColor: c.border, borderWidth: 1 }]}>
                   {m.input === 'photo' && m.role === 'learner' && <Text style={[styles.small, { color: c.onPrimary }]}>📷 Photo</Text>}
-                  {m.role === 'lumi' && !little
+                  {m.withdrawn ? <Text style={[styles.body, { color: c.textMuted, fontStyle: 'italic' }]}>Thanks for telling us. Lumi will say it another way.</Text>
+                    : m.role === 'lumi' && !little
                     ? <RichText text={text} maths={studio} style={{ ...styles.body, color: c.text }} />
                     : <Text style={[styles.body, { color: m.role === 'learner' ? c.onPrimary : c.text, fontSize: little && m.role === 'lumi' ? 20 : 15 }]}>{text}</Text>}
-                  {m.role === 'lumi' && reveal?.uuid !== m.uuid && (
+                  {m.role === 'lumi' && reveal?.uuid !== m.uuid && !m.withdrawn && (
                     <View style={styles.chips}>
                       {m.sources.map((src) => (
                         <Pressable key={src.topic} accessibilityRole="link" onPress={() => { onClose(); router.push(`/topic/${src.topic}`); }} style={[styles.chip, { backgroundColor: c.accentSoft }]}>
                           <Text style={[styles.small, { color: c.text }]}>From your lesson: {src.title}</Text>
                         </Pressable>
                       ))}
-                      <Pressable accessibilityRole="button" accessibilityLabel="Read aloud" onPress={() => void deviceReadAloud.speak(speakable(m.text), { language })} style={styles.tiny}><Text>🔊</Text></Pressable>
+                      <Pressable accessibilityRole="button" accessibilityLabel="Read aloud" onPress={() => void deviceReadAloud.speak(speakable(m.text), { language: m.language ?? 'en' })} style={styles.tiny}><Text>🔊</Text></Pressable>
                       {!little && (
                         <>
                           <Pressable accessibilityRole="button" accessibilityLabel="Helpful" accessibilityState={{ selected: m.feedback === 'up' }} onPress={() => void rate(m, 'up')} style={[styles.tiny, m.feedback === 'up' && styles.picked]}><Text>👍</Text></Pressable>
                           <Pressable accessibilityRole="button" accessibilityLabel="Not helpful" accessibilityState={{ selected: m.feedback === 'down' }} onPress={() => void rate(m, 'down')} style={[styles.tiny, m.feedback === 'down' && styles.picked]}><Text>👎</Text></Pressable>
+                          <Pressable accessibilityRole="button" onPress={() => void reportWording(m)}><Text style={[styles.small, { color: c.textMuted, textDecorationLine: 'underline' }]}>Report wording</Text></Pressable>
                         </>
                       )}
                     </View>
@@ -345,5 +399,7 @@ const styles = StyleSheet.create({
   choice: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 64, borderWidth: 2, borderRadius: 28, paddingHorizontal: 18 },
   choiceText: { fontFamily: fontFamily.heading, fontSize: 20 },
   littleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 16 },
+  langs: { flexDirection: 'row', borderWidth: 1, borderRadius: 999, padding: 2 },
+  lang: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 6 },
   bigMic: { width: 84, height: 84, borderRadius: 42, alignItems: 'center', justifyContent: 'center' },
 });

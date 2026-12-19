@@ -94,3 +94,4 @@ Schedule::command('plans:refresh')->dailyAt('00:40')->withoutOverlapping();
 Schedule::call(fn () => app(MasteryService::class)->flagReviews())->name('mastery-reviews')->dailyAt('02:40');
 
 Schedule::command('lum:prune')->hourly()->name('lum-prune')->withoutOverlapping();
+Schedule::command('glossary:build')->weeklyOn(0, '03:10')->name('glossary-build')->withoutOverlapping();

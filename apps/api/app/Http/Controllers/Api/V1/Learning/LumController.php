@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Api\V1\Learning;
 use App\Domain\Consent\ConsentLedger;
 use App\Domain\Consent\ConsentPurpose;
 use App\Domain\Learners\AgeWorld;
+use App\Domain\Lum\Glossary;
 use App\Domain\Lum\LumTutor;
 use App\Domain\Lum\LumUnavailable;
 use App\Domain\Speech\SpeechToText;
@@ -16,6 +17,7 @@ use App\Models\AiMessage;
 use App\Models\LearnerProfile;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 
@@ -55,6 +57,9 @@ final class LumController extends Controller
             'context.attempts' => ['nullable', 'integer', 'min:0', 'max:50'],
             'context.finished' => ['nullable', 'boolean'],
             'context.tool' => ['nullable', 'in:summarise,quiz,explain_differently,flashcards'],
+            'context.language' => ['nullable', 'in:en,zu'],
+            'context.explain' => ['nullable', 'boolean'],
+            'context.response' => ['nullable'],
         ]);
         $conversation = isset($data['conversation']) ? AiConversation::query()->where('uuid', $data['conversation'])->where('learner_profile_id', $learner->id)->first() : null;
         try {
@@ -86,6 +91,49 @@ final class LumController extends Controller
         }
 
         return response()->json(['data' => ['text' => $text]]);
+    }
+
+    /**
+     * "Explain this" (Sprint 6B) on a question or a wrong answer: explains the
+     * learner's own answer step by step after they answered, or what the
+     * question asks (never the answer) before.
+     */
+    public function explain(Request $request, LearnerProfile $learner): JsonResponse
+    {
+        $data = $request->validate([
+            'item' => ['required', 'uuid'],
+            'response' => ['nullable'],
+            'language' => ['nullable', 'in:en,zu'],
+            'conversation' => ['nullable', 'uuid'],
+        ]);
+        $request->merge([
+            'text' => ($data['language'] ?? 'en') === 'zu' ? 'Ngicela uchaze lo mbuzo.' : 'Explain this question.',
+            'input' => 'text',
+            'context' => ['type' => 'item', 'item' => $data['item'], 'explain' => true, 'finished' => array_key_exists('response', $data) && $data['response'] !== null,
+                'attempts' => array_key_exists('response', $data) && $data['response'] !== null ? 1 : 0, 'response' => $data['response'] ?? null, 'language' => $data['language'] ?? 'en'],
+        ]);
+
+        return $this->ask($request, $learner);
+    }
+
+    /**
+     * Learners and parents can report Lumi's wording (Sprint 6B): the reply is
+     * withdrawn, the subject terms in it count towards replacing their
+     * glossary entries, and the learner can ask Lumi to say it another way.
+     */
+    public function report(Request $request, LearnerProfile $learner, AiMessage $message, Glossary $glossary): JsonResponse
+    {
+        Gate::authorize('view', $learner);
+        abort_unless($message->learner_profile_id === $learner->id && $message->role === 'lumi', 404);
+        $message->update(['flags' => ['reported' => true, 'withdrawn' => true] + (array) $message->flags]);
+        $conversation = AiConversation::query()->find($message->ai_conversation_id);
+        $language = $message->extras['language'] ?? null;
+        if (is_string($language) && $conversation?->topic_id !== null) {
+            $subjectId = (int) DB::table('topics')->where('id', $conversation->topic_id)->value('subject_id');
+            $glossary->report($subjectId, $language, array_values(array_filter((array) ($message->extras['terms'] ?? []), 'is_string')));
+        }
+
+        return response()->json(['data' => ['withdrawn' => true]]);
     }
 
     /** Thumbs up or down on a Lumi reply, with an optional reason (Sprint 6A; feeds HQ quality review). */
@@ -154,6 +202,7 @@ final class LumController extends Controller
             'uuid' => $m->uuid, 'role' => $m->role, 'text' => $m->text, 'input' => $m->input, 'rung' => $m->rung,
             'sources' => $m->sources ?? [], 'helplines' => (bool) ($m->flags['helplines'] ?? false),
             'choices' => $m->extras['choices'] ?? [], 'tool' => $m->extras['tool'] ?? null, 'feedback' => $m->feedback,
+            'language' => $m->extras['language'] ?? 'en', 'withdrawn' => (bool) ($m->flags['withdrawn'] ?? false),
             'has_image' => $m->image_path !== null && Storage::disk('local')->exists($m->image_path),
             'created_at' => $m->created_at->toIso8601String(),
         ];

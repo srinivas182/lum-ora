@@ -32,8 +32,8 @@ export const en = {
   'home.afternoon': 'Good afternoon',
   'home.evening': 'Good evening',
   'home.little.lumi': 'Hi {name}! Tap a picture to play.',
-  'home.rising.lumi': 'Hi {name}! Your learning path starts after onboarding.',
-  'home.future.lumi': 'Hi {name}, I’m Lumi, your coach. Ask me anything once Lum AI arrives.',
+  'home.rising.lumi': 'Hi {name}! Let’s learn something new today.',
+  'home.future.lumi': 'Hi {name}, I’m Lumi, your coach. Ask me anything.',
   'home.askLumi': 'Ask Lumi anything…',
   // Doors
   'door.explore': 'Explore',
@@ -42,7 +42,7 @@ export const en = {
   'door.me': 'Me',
   'door.home': 'Home',
   'door.explore.soon': 'Discovery activities and your Strength Map are coming soon.',
-  'door.learn.soon': 'Your grade’s lessons and Lum AI are coming soon.',
+  'door.learn.soon': 'Your grade’s lessons are being prepared.',
   'door.build.soon': 'The Skills Workbench is coming soon.',
   // Me and settings
   'me.world': 'Your world',

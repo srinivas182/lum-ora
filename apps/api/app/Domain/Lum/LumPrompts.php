@@ -37,7 +37,15 @@ final class LumPrompts
         'flashcards' => 'Make 5 flashcards for this topic from the passages, as a list of "**front** — back" lines.',
     ];
 
-    public static function system(AgeWorld $world, ?int $rung, bool $photo = false, ?string $tool = null): string
+    /** "Explain this" (Sprint 6B) before and after the learner has answered. */
+    public const EXPLAIN_BEFORE = 'The learner pressed "Explain this" before answering. Explain what the question is asking and the idea it needs, in simple steps, WITHOUT solving it or giving the answer.';
+
+    public const EXPLAIN_AFTER = 'The learner pressed "Explain this" after answering. Look at THEIR answer: say kindly what they did right, where it went wrong (if it did), then explain the correct way step by step using the worked solution.';
+
+    /**
+     * @param  list<\stdClass>  $glossary  subject terms with their home-language explanation
+     */
+    public static function system(AgeWorld $world, ?int $rung, bool $photo = false, ?string $tool = null, string $language = 'en', array $glossary = [], ?string $explain = null, bool $keepEnglishTerms = true): string
     {
         $tone = match ($world) {
             AgeWorld::Little => 'The learner is 1 to 7 years old. Use very short sentences (at most 3), simple words, warmth and encouragement. Your reply is read aloud.',
@@ -49,6 +57,16 @@ final class LumPrompts
         $photo = $photo ? "\n\nThe question came from a photo the learner took; it has been transcribed for you." : '';
         if ($tool !== null && isset(self::TOOLS[$tool])) {
             $ladder .= "\n\nThe learner chose a study tool. ".self::TOOLS[$tool];
+        }
+        if ($explain !== null) {
+            $ladder = "\n\n".($explain === 'after' ? self::EXPLAIN_AFTER : self::EXPLAIN_BEFORE);
+        }
+        if ($language === 'zu') {
+            $terms = implode("\n", array_map(fn (\stdClass $t): string => "{$t->term} — {$t->translation}", array_slice($glossary, 0, 80)));
+            $ladder .= "\n\nWrite your reply in isiZulu as spoken by South African learners, clear and simple."
+                .($keepEnglishTerms ? ' Keep subject terms in English and put the isiZulu beside them, like "numerator — inombolo engenhla".' : '')
+                .($terms !== '' ? "\nUse these agreed explanations for subject terms:\n{$terms}" : '')
+                .' Keep numbers and maths in digits and symbols.';
         }
         $format = match ($world) {
             AgeWorld::Little => ' Also give "choices": two or three very short answers the child could tap to reply, each {"emoji": one emoji, "text": at most 4 words}.',

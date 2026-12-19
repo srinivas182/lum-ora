@@ -104,6 +104,8 @@ Route::prefix('hq')->name('hq.')->group(function (): void {
         Route::put('/content/blueprints', [HqContentController::class, 'saveBlueprint'])->name('content.blueprints.save');
         Route::delete('/content/blueprints/{blueprint}', [HqContentController::class, 'deleteBlueprint'])->whereNumber('blueprint')->name('content.blueprints.delete');
         Route::post('/content/fill-subject', [HqContentController::class, 'fillSubject'])->name('content.fill-subject');
+        Route::post('/content/glossary', [HqContentController::class, 'glossary'])->name('content.glossary');
+        Route::post('/content/glossary/{term}/withdraw', [HqContentController::class, 'withdrawTerm'])->whereNumber('term')->name('content.glossary.withdraw');
         Route::post('/content/topics/{topic}/fill', [HqContentController::class, 'fill'])->name('content.fill');
         Route::put('/content/items/{item:uuid}', [HqContentController::class, 'update'])->name('content.items.update');
         Route::post('/content/items/{item:uuid}/withdraw', [HqContentController::class, 'withdraw'])->name('content.items.withdraw');

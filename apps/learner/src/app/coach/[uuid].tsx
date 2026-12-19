@@ -43,6 +43,8 @@ export default function CoachScreen() {
   const [phase, setPhase] = useState<Phase>('question');
   const [example, setExample] = useState<number | null>(null);
   const [lum, setLum] = useState(false);
+  const [explain, setExplain] = useState<{ item: string; response: unknown | null } | null>(null);
+  const [lastResponse, setLastResponse] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   const [offline, setOffline] = useState(false);
@@ -98,6 +100,7 @@ export default function CoachScreen() {
       const ms = Date.now() - shownAt.current;
       const data = local.current ? await answerLocal(local.current, learner!.uuid, question as LocalQuestion, response, ms) : (await request<{ data: CoachAnswerReply }>('POST', `${base}/coach/${session!.uuid}/answers`, { item: question.uuid, response, ms }, token)).data;
       setReply(data);
+      setLastResponse(response);
       setPhase('feedback');
       if (little) void deviceReadAloud.speak(data.correct ? 'Well done!' : (data.feedback?.message ?? 'Let’s look at it together.'), { language: lang });
     } catch (e) {
@@ -164,9 +167,10 @@ export default function CoachScreen() {
           <View style={styles.row}>
             <Pressable accessibilityRole="button" accessibilityLabel="Read the question to me" onPress={() => void deviceReadAloud.speak(question.read_aloud ?? question.stem, { language: lang })} style={[styles.pill, { borderColor: c.border }]}><Text style={[styles.pillText, { color: c.text }]}>🔊</Text></Pressable>
             {examples.length > 0 && <Pressable accessibilityRole="button" onPress={() => setExample(0)} style={[styles.pill, { borderColor: c.border }]}><Text style={[styles.pillText, { color: c.text }]}>Show me an example</Text></Pressable>}
-            {!local.current && <Pressable accessibilityRole="button" onPress={() => setLum(true)} style={[styles.pill, { borderColor: c.border }]}><Text style={[styles.pillText, { color: c.text }]}>✦ Ask Lumi</Text></Pressable>}
+            {!local.current && <Pressable accessibilityRole="button" onPress={() => { setExplain(null); setLum(true); }} style={[styles.pill, { borderColor: c.border }]}><Text style={[styles.pillText, { color: c.text }]}>✦ Ask Lumi</Text></Pressable>}
+            {!local.current && phase === 'question' && <Pressable accessibilityRole="button" onPress={() => { setExplain({ item: question.uuid, response: null }); setLum(true); }} style={[styles.pill, { borderColor: c.border }]}><Text style={[styles.pillText, { color: c.text }]}>Explain this</Text></Pressable>}
           </View>
-          <LumSheet visible={lum} onClose={() => setLum(false)} title={lesson?.title}
+          <LumSheet visible={lum} onClose={() => { setLum(false); setExplain(null); }} title={lesson?.title} explain={explain}
             lesson={lesson?.explanation ? { title: lesson.title, text: lesson.explanation.body.paragraphs.join(' '), topic: uuid } : null}
             context={{ type: 'item', item: question.uuid, attempts: phase === 'feedback' ? 1 : 0, finished: phase === 'feedback' }} />
           <QuestionView key={question.uuid} question={question} disabled={busy || phase === 'feedback'} onAnswer={(r) => void answer(r)} />
@@ -178,6 +182,11 @@ export default function CoachScreen() {
                   <Text style={[styles.h2, { color: c.text }]}>{reply.partial > 0 ? 'Nearly there.' : little ? 'Let’s look at it together.' : 'Not quite.'}</Text>
                   {reply.feedback?.message && <Text style={[styles.bold, { color: c.text }]}>{reply.feedback.message}</Text>}
                   {reply.feedback?.solution.map((s, i) => <Text key={i} style={[styles.body, { color: c.text }]}>{i + 1}. {s}</Text>)}
+                  {!local.current && (
+                    <Pressable accessibilityRole="button" onPress={() => { setExplain({ item: question.uuid, response: lastResponse }); setLum(true); }} style={[styles.pill, { borderColor: c.border, alignSelf: 'flex-start', backgroundColor: c.surface }]}>
+                      <Text style={[styles.pillText, { color: c.text }]}>✦ Explain my answer</Text>
+                    </Pressable>
+                  )}
                 </View>
               )}
               {reply.offer_help && (

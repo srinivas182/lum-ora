@@ -109,6 +109,8 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         Route::post('learners/{learner}/lum/transcribe', [LumController::class, 'transcribe'])->middleware('throttle:lum')->name('learners.lum.transcribe');
         Route::get('learners/{learner}/lum/conversations', [LumController::class, 'index'])->name('learners.lum.index');
         Route::get('learners/{learner}/lum/conversations/{conversation:uuid}', [LumController::class, 'show'])->withoutScopedBindings()->name('learners.lum.show');
+        Route::post('learners/{learner}/lum/explain', [LumController::class, 'explain'])->middleware('throttle:lum')->name('learners.lum.explain');
+        Route::post('learners/{learner}/lum/messages/{message:uuid}/report', [LumController::class, 'report'])->withoutScopedBindings()->name('learners.lum.report');
         Route::post('learners/{learner}/lum/messages/{message:uuid}/feedback', [LumController::class, 'feedback'])->withoutScopedBindings()->name('learners.lum.feedback');
         Route::post('learners/{learner}/lum/conversations/{conversation:uuid}/save', [LumController::class, 'save'])->withoutScopedBindings()->name('learners.lum.save');
         Route::put('learners/{learner}/weekly-goal', [CalendarController::class, 'update'])->name('learners.weekly-goal.update');
