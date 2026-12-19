@@ -180,6 +180,12 @@ All third-party providers are configured in **HQ → Integrations**, never in se
 - `App\Domain\Careers\Video\CareerVideoStudio` (`writeScript`, `render`, `poll`, `run`, `forPage`) and `HeyGenPresenter` (HeyGen v3: `POST /v3/videos`, `GET /v3/videos/{id}`, `x-api-key`). The provider is `heygen` in the new `IntegrationCategory::Presenter`.
 - `career_videos` (one per career and world: `rising`, `future`). Files go to the `public` disk under `career-videos/`. Each render inserts an `ai_usage` row (purpose `career_video`) costing `career_video_cost_cents`.
 
+## 4x. Skills Workbench (Sprint 9)
+
+- Engine: `@lumora/core` `workbench.ts`, and `App\Domain\Workbench\WorkbenchEngine` (PHP port). Any change to one must change the other and `workbench.fixtures.json`, which both test suites run.
+- `App\Domain\Workbench\Workbench`: skills for the learner's age, linear unlocking, attempts, and server-side tests. On the first pass it adds Strength Map evidence (`challenge`) and a `portfolio_items` entry.
+- `App\Domain\Learners\LearnerSession::isLearner()`: true only for the learner's own session (teen, child token or website child mode), never for the guardian scope.
+
 ## 5. API
 
 Versioned under `/api/v1`, JSON, rate-limited to 120 requests per minute per user or IP.

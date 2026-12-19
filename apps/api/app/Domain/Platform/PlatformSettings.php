@@ -38,6 +38,7 @@ final class PlatformSettings
         'strength_weight_activity' => ['label' => 'Strength Map: weight of a discovery activity (%)', 'help' => 'How much one discovery answer counts. Default 100.', 'default' => 100, 'min' => 0, 'max' => 200],
         'strength_weight_mastery' => ['label' => 'Strength Map: weight of mastery (%)', 'help' => 'How much a topic reaching confident or mastered counts for its subject’s areas. Default 60.', 'default' => 60, 'min' => 0, 'max' => 200],
         'strength_weight_spark' => ['label' => 'Strength Map: weight of a parent’s Spark Card (%)', 'help' => 'How much a parent’s answer counts for ages 1–7. Default 40.', 'default' => 40, 'min' => 0, 'max' => 200],
+        'strength_weight_challenge' => ['label' => 'Strength Map: weight of a passed Workbench challenge (%)', 'help' => 'How much passing a build challenge counts for its skill’s areas. Default 100.', 'default' => 100, 'min' => 0, 'max' => 200],
         'strength_half_life_months' => ['label' => 'Strength Map: half-life (months)', 'help' => 'Evidence counts half as much after this long, so the map follows the child as they grow. Default 12.', 'default' => 12, 'min' => 3, 'max' => 60],
         // Sprint 8B: how often every career record is fact-checked again.
         // Sprint 8D: AI Career Video Studio.

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\V1\Learning;
 
 use App\Domain\Careers\CareerMatcher;
+use App\Domain\Learners\LearnerSession;
 use App\Http\Controllers\Controller;
 use App\Models\Career;
 use App\Models\LearnerProfile;
@@ -62,12 +63,7 @@ final class CareersController extends Controller
     /** Saving is the learner's own choice: a teen, or a child session (not the parent's own login). */
     private function canSave(Request $request, LearnerProfile $learner): bool
     {
-        $user = $request->user();
-        if ($user === null || ! Gate::allows('personalise', $learner)) {
-            return false;
-        }
-
-        return $learner->user_id === $user->id || $user->canUseAbility('learner:'.$learner->uuid) && ! $user->canUseAbility('guardian');
+        return LearnerSession::isLearner($request->user(), $learner);
     }
 
     private function lang(LearnerProfile $learner, ?string $lang): string

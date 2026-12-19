@@ -587,7 +587,7 @@ export interface StrengthArea {
   interest: number | null;
   ability: number | null;
   says: string;
-  why: { note: string; source: 'activity' | 'mastery' | 'spark_card' | 'lum_ai_topic'; kind: 'interest' | 'ability'; at: string }[];
+  why: { note: string; source: 'activity' | 'mastery' | 'spark_card' | 'lum_ai_topic' | 'challenge'; kind: 'interest' | 'ability'; at: string }[];
 }
 export interface StrengthMapView {
   areas: StrengthArea[];
@@ -639,3 +639,24 @@ export interface CareerPage extends CareerCard {
   video: { status: 'ready' | 'script'; url: string | null; poster: string | null; script: string; made_with_ai: true; duration: number | null } | null;
   can_save: boolean;
 }
+
+/** Sprint 9: Skills Workbench. Scenes, parts and results use the shapes in `@lumora/core` workbench. */
+export type ChallengeState = 'open' | 'locked' | 'passed';
+export interface WorkbenchSkill {
+  key: string; name: string; description: string; icon: string; colour: string; passed: number; total: number;
+  levels: { number: number; name: string; challenges: { uuid: string; title: string; minutes: number; state: ChallengeState }[] }[];
+}
+export interface WorkbenchStepView { text: string; hint: string; check: Record<string, unknown> | null }
+export interface WorkbenchPart { kind: 'pier' | 'beam' | 'block' | 'brace'; material: 'wood' | 'steel' | 'concrete' | 'stone'; length: number; depth: number; x: number; y: number; z?: number }
+export interface WorkbenchCheck { key: string; passed: boolean; message: string; params: Record<string, string | number> }
+export interface WorkbenchResult { passed: boolean; checks: WorkbenchCheck[]; stats: { parts: number; cost: number; height: number; spans: { from: number; to: number; carries: number }[] } }
+export interface ChallengeView {
+  uuid: string; title: string; brief: string; minutes: number;
+  skill: { key: string; name: string; icon: string; colour: string }; level: { number: number; name: string };
+  scene: { width: number; height: number; depth?: number; ground: number[]; road?: number };
+  parts: { kind: WorkbenchPart['kind']; materials: WorkbenchPart['material'][]; lengths?: number[]; depths?: number[] }[];
+  tests: Record<string, unknown>[]; steps: WorkbenchStepView[]; start: WorkbenchPart[];
+  attempt: { uuid: string; design: WorkbenchPart[]; result: WorkbenchResult | null; passed: boolean } | null;
+  passed: boolean; next: string | null; can_build: boolean;
+}
+export interface ChallengeTestReply { result: WorkbenchResult; passed: boolean; first_pass: boolean; next: string | null }

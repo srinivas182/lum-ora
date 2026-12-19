@@ -6,3 +6,4 @@ export * from './calendar';
 export * from './rich-text';
 export * from './strengths';
 export * from './careers';
+export * from './workbench';
