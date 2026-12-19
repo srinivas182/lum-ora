@@ -190,6 +190,7 @@ function LearningCard({ learner, token }: { learner: Learner; token: string | nu
       {tests?.tests_included === false && (
         <Text style={styles.result}>Full topic tests are part of Premium and Platinum. {learner.first_name} can take a short 5-question check on each topic now. {learner.first_name} never sees this message.</Text>
       )}
+      <DailyTarget learner={learner} token={token} />
       {mastery && (
         <Text style={styles.result}>
           Mastery: {(['mastered', 'confident', 'practising'] as const).map((l) => `${mastery.topics.filter((t) => t.level === l).length} ${MASTERY_LABEL[l].toLowerCase()}`).join(' · ')}
@@ -219,6 +220,27 @@ function LearningCard({ learner, token }: { learner: Learner; token: string | nu
         </View>
       ))}
     </Card>
+  );
+}
+
+/** Topics offered on the child's home each day (Sprint 5A). */
+function DailyTarget({ learner, token }: { learner: Learner; token: string | null }) {
+  const [value, setValue] = useState<number | null>(null);
+  useEffect(() => {
+    request<{ data: { daily_target: number } }>('GET', `/learners/${learner.uuid}/home`, undefined, token).then((r) => setValue(r.data.daily_target)).catch(() => undefined);
+  }, [learner.uuid, token]);
+  if (value === null) return null;
+  const pick = (n: number) => { setValue(n); void request('PUT', `/learners/${learner.uuid}/home`, { daily_target: n }, token).catch(() => undefined); };
+  return (
+    <View style={{ gap: 6, marginBottom: 8 }}>
+      <Text style={styles.subject}>Topics a day</Text>
+      <View style={{ flexDirection: 'row', gap: 6 }} accessibilityRole="radiogroup">
+        {[1, 2, 3, 4, 5, 6].map((n) => (
+          <Text key={n} accessibilityRole="radio" accessibilityState={{ checked: value === n }} onPress={() => pick(n)}
+            style={{ fontFamily: fontFamily.headingBold, fontSize: 15, minWidth: 40, textAlign: 'center', paddingVertical: 10, borderRadius: 12, overflow: 'hidden', backgroundColor: value === n ? '#17202D' : '#F5F7FA', color: value === n ? '#FFFFFF' : '#17202D' }}>{n}</Text>
+        ))}
+      </View>
+    </View>
   );
 }
 

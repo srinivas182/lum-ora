@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { AvatarFigure } from '../../components/avatar';
 import LearnLayout, { type LearnPageProps } from '../../components/LearnLayout';
 import { Lumi } from '../../components/ui';
-import { api, type AvatarState } from '../../lib/api';
+import { api, MASTERY_LABEL, type AvatarState, type LearnerHomeView } from '../../lib/api';
 import { speak } from '../../lib/speech';
 
 const greeting = () => {
@@ -17,11 +17,27 @@ export default function Home({ learner }: LearnPageProps) {
     const world = learner.world.key;
     const w = worlds[world];
     const name = learner.display_name;
-    const line = world === 'little' ? `Hi ${name}! Tap a picture to play.` : world === 'rising' ? `Hi ${name}! Your learning path starts after onboarding.` : `Hi ${name}, I'm Lumi, your coach.`;
+    const [home, setHome] = useState<LearnerHomeView | null>(null);
+    const next = home?.continue ?? null;
+    const first = home?.today.find((t) => t.ready);
+    const line = next
+        ? `Welcome back, ${name}! Let’s finish ${next.title}.`
+        : first
+          ? world === 'little' ? `Hi ${name}! Let’s play ${first.title}.` : `Hi ${name}! Next up: ${first.title}.`
+          : world === 'little' ? `Hi ${name}! Tap a picture to play.` : `Hi ${name}, I'm Lumi, your coach.`;
     const [grew, setGrew] = useState<AvatarState | null>(null);
 
     useEffect(() => {
-        if (world === 'little') speak(line, learner.home_language);
+        api<{ data: LearnerHomeView }>('GET', `/api/v1/learners/${learner.uuid}/home`).then((r) => setHome(r.data)).catch(() => setHome(null));
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+
+    useEffect(() => {
+        if (world === 'little' && home !== null) speak(line, learner.home_language);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [home]);
+
+    useEffect(() => {
         if (learner.avatar_set) api<{ data: AvatarState }>('GET', `/api/v1/learners/${learner.uuid}/avatar`).then((r) => r.data.grew_up && setGrew(r.data)).catch(() => undefined);
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
@@ -59,11 +75,7 @@ export default function Home({ learner }: LearnPageProps) {
                 {world !== 'future' && <button type="button" aria-label="Read aloud" onClick={() => speak(line, learner.home_language)} className="ml-auto rounded-full p-2 text-xl">🔊</button>}
             </div>
 
-            {world === 'future' && (
-                <div className="flex items-center justify-between rounded-full border px-5 py-3" style={{ background: w.colors.surface, borderColor: w.colors.border, color: w.colors.textMuted }}>
-                    <span>✦ Ask Lumi anything…</span><span className="text-xs font-bold">Lum AI arrives in Sprint 5</span>
-                </div>
-            )}
+            {home && <LearnBlocks home={home} world={world} />}
 
             <div className={world === 'little' ? 'grid grid-cols-3 gap-4' : 'grid gap-3 sm:grid-cols-3'}>
                 {doors.map((d) => (
@@ -74,5 +86,144 @@ export default function Home({ learner }: LearnPageProps) {
                 ))}
             </div>
         </LearnLayout>
+    );
+}
+
+const coachHref = (topic: string, focus?: string) => `/learn/topics/${topic}/coach${focus ? `?focus=${encodeURIComponent(focus)}` : ''}`;
+
+/** Today, continue, review, weak skills and the term path, per world (Sprint 5A). */
+function LearnBlocks({ home, world }: { home: LearnerHomeView; world: keyof typeof worlds }) {
+    const w = worlds[world];
+    const card = { background: w.colors.surface, borderColor: w.colors.border, borderRadius: w.radius.lg };
+    const c = home.continue;
+    const continueHref = c ? (c.kind === 'coach' ? coachHref(c.topic) : `/learn/topics/${c.topic}/test`) : null;
+    const [query, setQuery] = useState('');
+
+    if (!home.available) return null;
+
+    if (world === 'little') {
+        return (
+            <section aria-label="Today" className="grid gap-4 sm:grid-cols-3">
+                {home.today.map((t, i) => (
+                    <Link key={t.topic} href={t.ready ? coachHref(t.topic) : `/learn/topics/${t.topic}`} onClick={() => speak(t.title)}
+                        className="flex min-h-40 flex-col items-center justify-center gap-2 border-2 p-5 text-center font-display text-2xl font-extrabold motion-safe:transition motion-safe:hover:-translate-y-1"
+                        style={{ ...card, background: i === 0 ? w.colors.accentSoft : w.colors.surface }}>
+                        <span aria-hidden className="text-6xl">{['🔢', '🔤', '🌱', '🎨', '🧩', '⭐'][i % 6]}</span>
+                        {t.title}
+                        {t.mastery === 'mastered' && <span className="text-sm">★ {MASTERY_LABEL.mastered}</span>}
+                    </Link>
+                ))}
+            </section>
+        );
+    }
+
+    const today = (
+        <section aria-label="Today" className="border p-5" style={card}>
+            <h2 className="font-display text-xl font-extrabold">Today</h2>
+            {home.today.length === 0 ? <p className="mt-2" style={{ color: w.colors.textMuted }}>All done for this term’s plan. Try a review or explore a new topic.</p> : (
+                <ul className="mt-3 space-y-2">
+                    {home.today.map((t) => (
+                        <li key={t.topic}>
+                            <Link href={t.ready ? coachHref(t.topic) : `/learn/topics/${t.topic}`} className="flex items-center justify-between gap-3 rounded-2xl border px-4 py-3 hover:shadow-sm" style={{ borderColor: w.colors.border }}>
+                                <span>
+                                    <span className="block text-xs font-bold" style={{ color: w.colors.textMuted }}>{t.kind === 'catch_up' && t.ready_for ? `Getting ready for ${t.ready_for}` : t.subject}</span>
+                                    <span className="font-display text-lg font-extrabold">{t.title}</span>
+                                </span>
+                                <span className="shrink-0 text-xs font-bold" style={{ color: w.colors.textMuted }}>{t.ready ? (t.mastery === 'not_started' ? 'Start' : MASTERY_LABEL[t.mastery]) : 'Coming soon'}</span>
+                            </Link>
+                        </li>
+                    ))}
+                </ul>
+            )}
+        </section>
+    );
+
+    const extras = (
+        <>
+            {home.review.length > 0 && (
+                <section aria-label="Time for a quick review" className="border p-5" style={card}>
+                    <h2 className="font-display text-lg font-extrabold">Time for a quick review</h2>
+                    <div className="mt-2 flex flex-wrap gap-2">{home.review.map((t) => <Link key={t.topic} href={coachHref(t.topic)} className="rounded-full border px-3 py-1.5 font-bold" style={{ borderColor: w.colors.border }}>↻ {t.title}</Link>)}</div>
+                </section>
+            )}
+            {home.weak.length > 0 && (
+                <section aria-label="Let's strengthen" className="border p-5" style={card}>
+                    <h2 className="font-display text-lg font-extrabold">Let’s strengthen</h2>
+                    <ul className="mt-2 space-y-2">
+                        {home.weak.map((t) => (
+                            <li key={t.topic}><Link href={coachHref(t.topic, t.skill)} className="block rounded-2xl px-4 py-2.5 font-bold" style={{ background: w.colors.accentSoft }}>{t.title} · <span className="font-normal">practise {t.skill}</span></Link></li>
+                        ))}
+                    </ul>
+                </section>
+            )}
+        </>
+    );
+
+    const resume = c && continueHref && (
+        <Link href={continueHref} className="flex items-center justify-between gap-3 border-2 p-4" style={{ ...card, borderColor: w.colors.primary }}>
+            <span><span className="block text-xs font-bold" style={{ color: w.colors.textMuted }}>{c.kind === 'coach' ? 'Continue coaching' : 'Finish your test'}</span><span className="font-display text-lg font-extrabold">{c.title}</span></span>
+            <span className="rounded-full px-4 py-2 font-display font-extrabold" style={{ background: w.colors.primary, color: w.colors.onPrimary }}>Continue{c.length ? ` · ${Math.min(c.answered ?? 0, c.length)}/${c.length}` : ''}</span>
+        </Link>
+    );
+
+    if (world === 'rising') {
+        return (
+            <>
+                {resume}
+                {today}
+                {home.trail.length > 0 && (
+                    <section aria-label={`Term ${home.term} trail`} className="border p-5" style={card}>
+                        <h2 className="font-display text-lg font-extrabold">My Term {home.term} trail</h2>
+                        <ol className="mt-4 flex gap-3 overflow-x-auto pb-2">
+                            {home.trail.map((t) => {
+                                const now = home.today.some((d) => d.topic === t.topic);
+                                return (
+                                    <li key={t.topic} className="flex w-28 shrink-0 flex-col items-center gap-1 text-center">
+                                        <Link href={`/learn/topics/${t.topic}`} aria-label={`${t.title}${t.done ? ', done' : ''}`} className="flex h-12 w-12 items-center justify-center rounded-full border-4 font-extrabold"
+                                            style={{ borderColor: w.colors.accent, background: t.done ? w.colors.accent : now ? w.colors.accentSoft : w.colors.surface, color: t.done ? '#fff' : w.colors.text }}>
+                                            {t.done ? '✓' : t.mastery === 'mastered' ? '★' : ''}
+                                        </Link>
+                                        <span className="text-xs font-bold">{t.title}</span>
+                                    </li>
+                                );
+                            })}
+                        </ol>
+                    </section>
+                )}
+                {extras}
+            </>
+        );
+    }
+
+    const found = query.trim().length > 1 ? home.trail.filter((t) => t.title.toLowerCase().includes(query.trim().toLowerCase())).slice(0, 6) : [];
+    return (
+        <>
+            <div className="relative">
+                <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search my topics" aria-label="Search my topics"
+                    className="w-full rounded-full border px-5 py-3" style={{ borderColor: w.colors.border, background: w.colors.surface }} />
+                {found.length > 0 && (
+                    <ul className="absolute z-10 mt-1 w-full rounded-2xl border bg-white p-2 shadow" style={{ borderColor: w.colors.border }}>
+                        {found.map((t) => <li key={t.topic}><Link href={`/learn/topics/${t.topic}`} className="block rounded-xl px-3 py-2 hover:bg-lumora-canvas">{t.title} <span className="text-xs" style={{ color: w.colors.textMuted }}>· {t.subject}</span></Link></li>)}
+                    </ul>
+                )}
+            </div>
+            {resume}
+            <div className="grid gap-4 lg:grid-cols-2">
+                {today}
+                <section aria-label="This term by subject" className="border p-5" style={card}>
+                    <h2 className="font-display text-lg font-extrabold">Term {home.term} by subject</h2>
+                    <ul className="mt-3 space-y-3">
+                        {home.week.map((s, i) => (
+                            <li key={i}>
+                                <div className="flex justify-between text-sm font-bold"><span>{s.subject}</span><span style={{ color: w.colors.textMuted }}>{s.done} of {s.total}</span></div>
+                                <div className="mt-1 h-2 overflow-hidden rounded-full" style={{ background: w.colors.accentSoft }}><div className="h-full rounded-full" style={{ width: `${s.total ? (s.done / s.total) * 100 : 0}%`, background: w.colors.primary }} /></div>
+                                {s.next && <span className="text-xs" style={{ color: w.colors.textMuted }}>Next: {s.next}</span>}
+                            </li>
+                        ))}
+                    </ul>
+                </section>
+            </div>
+            {extras}
+        </>
     );
 }

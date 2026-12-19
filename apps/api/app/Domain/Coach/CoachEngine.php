@@ -55,11 +55,18 @@ final class CoachEngine
     }
 
     /** Starts a session for a topic, or resumes the open one. */
-    public function start(LearnerProfile $learner, Topic $topic): CoachSession
+    /**
+     * @param  string|null  $focus  a skill to practise first (Sprint 5A: "weak topics" open the exact skill)
+     */
+    public function start(LearnerProfile $learner, Topic $topic, ?string $focus = null): CoachSession
     {
         abort_unless($this->access->canRead($learner, $topic), 404);
         $open = CoachSession::query()->where('learner_profile_id', $learner->id)->where('topic_id', $topic->id)->where('status', 'in_progress')->latest('id')->first();
         if ($open !== null) {
+            if ($focus !== null && ($open->state['focus'] ?? null) !== $focus) {
+                $open->update(['state' => ['focus' => $focus] + $open->state]);
+            }
+
             return $open;
         }
         // S4-3: Standard has a weekly number of coaching sessions (Monday 00:00 Johannesburg).
@@ -81,7 +88,7 @@ final class CoachEngine
             'level_start' => $level,
             'level_end' => $level,
             'explanation_seen' => CoachSession::query()->where('learner_profile_id', $learner->id)->where('topic_id', $topic->id)->where('explanation_seen', true)->exists(),
-            'state' => ['difficulty' => $level, 'right' => 0, 'wrong' => 0, 'current' => null, 'asked' => [], 'length' => self::LENGTH[$learner->world()->value]],
+            'state' => ['difficulty' => $level, 'right' => 0, 'wrong' => 0, 'current' => null, 'asked' => [], 'length' => self::LENGTH[$learner->world()->value], 'focus' => $focus],
             'started_at' => now(),
         ]);
     }
@@ -265,6 +272,15 @@ final class CoachEngine
         if ($unseenAtTarget < self::LOW_BAND) {
             // Ask the content engine for more (no-op when a fill is already queued or AI is off).
             rescue(fn () => $this->coverage->queue(Topic::query()->findOrFail($session->topic_id), $session->language, null), report: false);
+        }
+
+        // A focused session asks about its skill in the first half (when the bank has it).
+        $focus = $state['focus'] ?? null;
+        if (is_string($focus) && $focus !== '' && count($asked) < intdiv((int) ($state['length'] ?? 10), 2) + 1) {
+            $focused = $base()->whereJsonContains('skills', $focus)->whereNotIn('id', $asked)->orderByRaw('ABS(difficulty - ?)', [$target])->inRandomOrder()->first();
+            if ($focused !== null) {
+                return $focused;
+            }
         }
 
         return $base()->whereNotIn('id', $exclude)->orderByRaw('ABS(difficulty - ?)', [$target])->inRandomOrder()->first()

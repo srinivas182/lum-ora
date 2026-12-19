@@ -19,6 +19,7 @@ type Phase = 'explain' | 'question' | 'feedback' | 'summary';
  * The Studio has keyboard shortcuts (Enter: next, E: example).
  */
 export default function Coach({ learner, topicUuid }: LearnPageProps & { topicUuid: string }) {
+    const focus = typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('focus');
     const base = `/api/v1/learners/${learner.uuid}`;
     const world = learner.world.key;
     const w = worlds[world];
@@ -37,7 +38,7 @@ export default function Coach({ learner, topicUuid }: LearnPageProps & { topicUu
 
     useEffect(() => {
         Promise.all([
-            api<{ data: CoachSessionView }>('POST', `${base}/topics/${topicUuid}/coach`),
+            api<{ data: CoachSessionView }>('POST', `${base}/topics/${topicUuid}/coach`, focus ? { focus } : {}),
             api<{ data: TopicLesson }>('GET', `${base}/topics/${topicUuid}/lesson`),
         ]).then(([s, l]) => {
             setSession(s.data);

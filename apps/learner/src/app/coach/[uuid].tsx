@@ -25,7 +25,7 @@ interface LocalRun { topic: OfflineTopic; ladder: { difficulty: number; right: n
  * answers for the server to re-mark.
  */
 export default function CoachScreen() {
-  const { uuid } = useLocalSearchParams<{ uuid: string }>();
+  const { uuid, focus } = useLocalSearchParams<{ uuid: string; focus?: string }>();
   const { learner, learnerToken, guardianToken } = useSession();
   const { world } = useWorld();
   const token = learnerToken ?? guardianToken;
@@ -52,7 +52,7 @@ export default function CoachScreen() {
     (async () => {
       if (await isOnline()) {
         const [s, l] = await Promise.all([
-          request<{ data: CoachSessionView }>('POST', `${base}/topics/${uuid}/coach`, {}, token),
+          request<{ data: CoachSessionView }>('POST', `${base}/topics/${uuid}/coach`, focus ? { focus } : {}, token),
           request<{ data: TopicLesson }>('GET', `${base}/topics/${uuid}/lesson`, undefined, token),
         ]);
         setSession(s.data);

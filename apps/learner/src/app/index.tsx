@@ -1,10 +1,11 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import Svg, { Circle, Path } from 'react-native-svg';
+import Svg, { Path } from 'react-native-svg';
 import { Avatar } from '@/components/avatar';
 import { DoorCard } from '@/components/door-card';
 import { GrewUp } from '@/components/grew-up';
+import { LearnBlocks, useLearnerHome } from '@/components/learn-home';
 import { LumiSays } from '@/components/lumi';
 import { PinGate } from '@/components/pin-gate';
 import { Notice, WorldScreen } from '@/components/ui';
@@ -17,9 +18,10 @@ import { useLowData } from '@/theme/low-data';
 import { fontFamily, useWorld } from '@/theme/world';
 
 /**
- * Home in the learner's own world. Sprint 1 shows the shell: greeting, Lumi
- * and the three doors. There are no points, levels or streak counters (v1.1);
- * the learning path (Rising) and daily rings (Future) fill in after onboarding.
+ * Home in the learner's own world: greeting, Lumi, today's topics, where to
+ * continue, reviews and skills to strengthen (Sprint 5A), the term trail
+ * (Rising) or term-by-subject view (Studio), and the three doors. No points,
+ * levels or streak counters (v1.1).
  */
 export default function Home() {
   const { world, justArrived, dismissArrival } = useWorld();
@@ -30,7 +32,13 @@ export default function Home() {
   const c = world.colors;
   const name = learner?.display_name ?? '';
 
-  const lumiLine = world.key === 'little' ? t('home.little.lumi', { name }) : world.key === 'rising' ? t('home.rising.lumi', { name }) : t('home.future.lumi', { name });
+  const home = useLearnerHome();
+  const first = home?.today.find((x) => x.ready);
+  const lumiLine = home?.continue
+    ? `Welcome back, ${name}! Let’s finish ${home.continue.title}.`
+    : first
+      ? world.key === 'little' ? `Hi ${name}! Let’s play ${first.title}.` : `Hi ${name}! Next up: ${first.title}.`
+      : world.key === 'little' ? t('home.little.lumi', { name }) : world.key === 'rising' ? t('home.rising.lumi', { name }) : t('home.future.lumi', { name });
 
   return (
     <WorldScreen footer={<WorldNav />}>
@@ -69,32 +77,7 @@ export default function Home() {
         <LumiSays text={lumiLine} />
       </View>
 
-      {world.key === 'future' && (
-        <Pressable accessibilityRole="button" accessibilityHint={t('home.askLumiSoon')} style={[styles.command, { backgroundColor: c.surface, borderColor: c.border }]} disabled>
-          <Text style={[styles.commandText, { color: c.textMuted }]}>✦ {t('home.askLumi')}</Text>
-          <Text style={[styles.soon, { color: c.textMuted }]}>{t('home.askLumiSoon')}</Text>
-        </Pressable>
-      )}
-
-      {world.key === 'rising' && (
-        <View style={[styles.path, { backgroundColor: c.surface, borderColor: c.border, borderRadius: world.radius.lg }]}>
-          <Svg width="100%" height={70} viewBox="0 0 320 70" preserveAspectRatio="none">
-            <Path d="M10 55 C80 10 140 70 210 30 S300 20 310 15" stroke={c.accentSoft} strokeWidth={14} fill="none" strokeLinecap="round" />
-            <Path d="M10 55 C80 10 140 70 210 30 S300 20 310 15" stroke={c.accent} strokeWidth={3} strokeDasharray="2 8" fill="none" strokeLinecap="round" />
-            {[[10, 55], [160, 45], [310, 15]].map(([x, y], i) => <Circle key={i} cx={x} cy={y} r={8} fill={i === 0 ? c.accent : c.surface} stroke={c.accent} strokeWidth={3} />)}
-          </Svg>
-          <Text style={[styles.pathText, { color: c.text }]}>{t('home.rising.path')}</Text>
-        </View>
-      )}
-
-      {world.key === 'future' && (
-        <View style={[styles.rings, { backgroundColor: c.surface, borderColor: c.border, borderRadius: world.radius.lg }]}>
-          <Svg width={84} height={84} viewBox="0 0 84 84">
-            {[36, 27, 18].map((r) => <Circle key={r} cx={42} cy={42} r={r} stroke="#E6EBF2" strokeWidth={7} fill="none" />)}
-          </Svg>
-          <Text style={[styles.ringsText, { color: c.textMuted }]}>{t('home.future.rings')}</Text>
-        </View>
-      )}
+      {home && <LearnBlocks home={home} />}
 
       <View style={world.key === 'little' ? styles.doorsRow : styles.doorsCol}>
         <DoorCard door="explore" />
@@ -115,13 +98,6 @@ const styles = StyleSheet.create({
   lock: { borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   chip: { alignSelf: 'flex-start', fontFamily: fontFamily.bodyBold, fontSize: 12, borderWidth: 1, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
   hero: { padding: 16, borderWidth: 1 },
-  command: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', borderWidth: 1, borderRadius: 999, paddingHorizontal: 18, minHeight: 48 },
-  commandText: { fontFamily: fontFamily.body, fontSize: 15 },
-  soon: { fontFamily: fontFamily.bodyBold, fontSize: 11 },
-  path: { padding: 16, borderWidth: 1, gap: 8 },
-  pathText: { fontFamily: fontFamily.headingBold, fontSize: 15 },
-  rings: { padding: 16, borderWidth: 1, flexDirection: 'row', alignItems: 'center', gap: 16 },
-  ringsText: { flex: 1, fontFamily: fontFamily.bodyBold, fontSize: 14 },
   doorsRow: { flexDirection: 'row', gap: 12 },
   doorsCol: { gap: 12 },
 });

@@ -1,6 +1,6 @@
 # Sprint 5 · Learning path and Lum AI core
 
-Phase 1 (Launch) · Weeks 11–12 · Teams A and B · **Status: approved 18 Dec 2026; revised 18 Dec 2026 to add photo questions (S5-5)**
+Phase 1 (Launch) · Weeks 11–12 · Teams A and B · **Status: approved 18 Dec 2026; revised 18 Dec 2026 to add photo questions (S5-5); in build: 5A delivered 19 Dec 2026**
 
 ---
 
@@ -49,6 +49,20 @@ Phase 1 (Launch) · Weeks 11–12 · Teams A and B · **Status: approved 18 Dec 
 | **5D** | B | Providers, fallback, limits, cost tracking and budgets in HQ |
 
 ---
+
+## 3a. What 5A delivered (19 Dec 2026)
+
+- **One call for the home**: `GET /learners/{uuid}/home` (`App\Domain\Home\LearnerHome`) returns today's topics, where to continue, topics due a review, skills to strengthen, this term's trail and term-by-subject progress. In tests the response stays well under 15 KB.
+- **Today**: the next unfinished plan items taken one subject at a time, catch-up first, up to a daily target. The default is 2 topics for Little, 3 for Rising and 4 for Studio. A parent can change it from 1 to 6 (`PUT /learners/{uuid}/home`; the child's session cannot). Catch-up stops say "Getting ready for …".
+- **Continue**: the unfinished coaching session from the last 14 days, showing how far it got, or the topic check or test still in progress.
+- **Weak topics → exact skill**: skills answered below 60% in the last 30 days (at least 3 answers, the latest 10 counted) in topics not yet mastered. Each opens the coach focused on that skill, which asks about it in the first half of the session (`focus` on `POST …/coach`). Under the coaching model (S4-5) this replaces the old "lesson step" link.
+- **Per world, web and app, same design**:
+  - Sunny Clay: big picture cards for today, and Lumi reads out what is next.
+  - Sunrise Trail: Continue, Today, the term trail (done ✓, mastered ★, today highlighted), review and strengthen.
+  - The Studio: search my topics, Continue, Today beside the term by subject, review and strengthen.
+- **Lumi's line** now speaks to what comes next ("Welcome back! Let's finish …" or "Next up: …"). The Sprint 1 placeholders (trail, rings, "Lum AI arrives…") are gone. The Ask Lumi bar comes back working in 5C.
+- **Parents**: "Topics a day" in the Learning tab (web) and card (app).
+- **Tests**: `LearnerHomeTest` (4 tests). Checks: Pest passed 304 of 304, Larastan reported 0 errors, typecheck and all JS tests passed, and the Vite build and Expo Android export both completed.
 
 ## 4. Team A specification
 

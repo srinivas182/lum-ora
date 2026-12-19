@@ -306,6 +306,7 @@ function LearningTab({ learner }: { learner: Learner }) {
                     <Link href={`/parent/children/${learner.uuid}?tab=plan`} className="mt-2 inline-block font-bold underline">See plans</Link>
                 </Card>
             )}
+            <DailyTarget learnerUuid={learner.uuid} name={learner.first_name} />
             {mastery && (
                 <Card>
                     <h2 className="font-display text-lg font-extrabold">Mastery</h2>
@@ -364,5 +365,27 @@ function LearningTab({ learner }: { learner: Learner }) {
                 </div>
             </Card>
         </div>
+    );
+}
+
+/** Topics offered on the child's home each day (Sprint 5A). */
+function DailyTarget({ learnerUuid, name }: { learnerUuid: string; name: string }) {
+    const [value, setValue] = useState<number | null>(null);
+    const [saved, setSaved] = useState(false);
+    useEffect(() => {
+        api<{ data: { daily_target: number } }>('GET', `/api/v1/learners/${learnerUuid}/home`).then((r) => setValue(r.data.daily_target)).catch(() => undefined);
+    }, [learnerUuid]);
+    if (value === null) return null;
+    return (
+        <Card>
+            <label className="flex flex-wrap items-center justify-between gap-3">
+                <span><span className="block font-display text-lg font-extrabold">Topics a day</span><span className="text-sm text-lumora-muted">How many topics {name}’s home suggests for today.</span></span>
+                <select value={value} onChange={(e) => { const v = Number(e.target.value); setValue(v); setSaved(false); void api('PUT', `/api/v1/learners/${learnerUuid}/home`, { daily_target: v }).then(() => setSaved(true)); }}
+                    className="min-h-11 rounded-xl border border-lumora-line px-3 font-bold">
+                    {[1, 2, 3, 4, 5, 6].map((n) => <option key={n} value={n}>{n}</option>)}
+                </select>
+            </label>
+            {saved && <p className="mt-1 text-sm text-lumora-muted">Saved.</p>}
+        </Card>
     );
 }
