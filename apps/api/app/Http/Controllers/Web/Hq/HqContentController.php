@@ -1,0 +1,180 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Web\Hq;
+
+use App\Domain\Ai\AiGateway;
+use App\Domain\Content\ContentCoverage;
+use App\Domain\Content\ContentEngine;
+use App\Domain\Platform\PlatformSettings;
+use App\Http\Controllers\Controller;
+use App\Jobs\ProcessContentItem;
+use App\Models\ContentCheck;
+use App\Models\ContentItem;
+use App\Models\ContentJob;
+use App\Models\ContentVersion;
+use App\Models\Grade;
+use App\Models\Subject;
+use App\Models\Topic;
+use App\Models\User;
+use Database\Seeders\CurriculumSeeder;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+use Inertia\Inertia;
+use Inertia\Response;
+
+/**
+ * HQ → Content (S3-9): coverage per topic, the AI budget, bulk generation,
+ * and every item with its versions, checks and reports. Items publish
+ * themselves; HQ can edit, withdraw, roll back or try a draft again.
+ */
+final class HqContentController extends Controller
+{
+    public function __construct(private readonly ContentEngine $engine, private readonly ContentCoverage $coverage) {}
+
+    public function index(Request $request, AiGateway $ai, PlatformSettings $settings): Response
+    {
+        Gate::authorize('hq.content');
+        $language = $this->language($request);
+        $grades = Grade::query()->orderBy('sort')->get(['id', 'code', 'name']);
+        $grade = $grades->firstWhere('code', $request->query('grade')) ?? $grades->firstWhere('code', '4') ?? $grades->first();
+        abort_if($grade === null, 404);
+        $subjects = $grade->subjects()->orderBy('sort')->orderBy('name')->get(['subjects.id', 'subjects.code', 'subjects.name']);
+        $subject = $subjects->firstWhere('code', $request->query('subject')) ?? $subjects->firstWhere('code', 'MATH') ?? $subjects->first();
+
+        $topics = $subject === null ? collect() : Topic::query()->active()->where('grade_id', $grade->id)->where('subject_id', $subject->id)->orderBy('term')->orderBy('sequence')->get();
+        $cov = $this->coverage->forTopics($topics, $language);
+        $jobs = ContentJob::query()->whereIn('topic_id', $topics->pluck('id'))->where('language', $language)->latest('id')->get()->unique('topic_id')->keyBy('topic_id');
+
+        $selected = $topics->firstWhere('uuid', $request->query('topic'));
+
+        return Inertia::render('hq/Content', [
+            'grades' => $grades,
+            'grade' => $grade->only(['id', 'code', 'name']),
+            'subjects' => $subjects->map(fn (Subject $s): array => $s->only(['id', 'code', 'name'])),
+            'subject' => $subject?->only(['id', 'code', 'name']),
+            'language' => $language,
+            'languages' => collect(CurriculumSeeder::LANGUAGES)->except('sasl')->map(fn (string $n, string $c): array => ['code' => $c, 'name' => $n])->values(),
+            'target' => $settings->int('content_items_per_topic'),
+            'budget' => ['spent' => round($ai->monthSpendUsd(), 2), 'limit' => $settings->int('ai_monthly_budget_usd')],
+            'aiReady' => $ai->available(),
+            'topics' => $topics->map(fn (Topic $t): array => [
+                'uuid' => $t->uuid, 'id' => $t->id, 'term' => $t->term, 'title' => $t->title,
+                'coverage' => $cov[$t->id],
+                'job' => ($j = $jobs->get($t->id)) !== null ? ['status' => $j->status, 'published' => $j->published, 'failed' => $j->failed, 'note' => $j->note, 'at' => $j->updated_at->diffForHumans()] : null,
+            ])->values(),
+            'selected' => $selected === null ? null : $this->items($selected, $language),
+        ]);
+    }
+
+    public function fill(Request $request, Topic $topic): RedirectResponse
+    {
+        Gate::authorize('hq.content');
+        $this->ensureAi();
+        $queued = $this->coverage->queue($topic, $this->language($request), $this->user($request));
+
+        return back()->with('status', $queued !== null ? "Generating content for “{$topic->title}”." : 'That topic is already being generated.');
+    }
+
+    public function fillSubject(Request $request): RedirectResponse
+    {
+        Gate::authorize('hq.content');
+        $this->ensureAi();
+        $data = $request->validate(['grade_id' => ['required', 'exists:grades,id'], 'subject_id' => ['required', 'exists:subjects,id']]);
+        $count = 0;
+        foreach (Topic::query()->active()->where('grade_id', $data['grade_id'])->where('subject_id', $data['subject_id'])->get() as $topic) {
+            $count += $this->coverage->queue($topic, $this->language($request), $this->user($request)) !== null ? 1 : 0;
+        }
+
+        return back()->with('status', "Generating content for {$count} topics.");
+    }
+
+    public function update(Request $request, ContentItem $item): RedirectResponse
+    {
+        Gate::authorize('hq.content.edit');
+        $data = $request->validate(['body' => ['required', 'string', 'max:30000']]);
+        $body = json_decode($data['body'], true);
+        if (! is_array($body)) {
+            return back()->withErrors(['body' => 'That is not valid JSON.']);
+        }
+        $problems = $this->engine->edit($item, $body, $this->user($request));
+
+        return $problems === []
+            ? back()->with('status', 'Saved and published.')
+            : back()->with('error', 'Saved as a new version but not published: '.implode(' ', array_slice($problems, 0, 3)));
+    }
+
+    public function withdraw(Request $request, ContentItem $item): RedirectResponse
+    {
+        Gate::authorize('hq.content');
+        $this->engine->withdraw($item, 'Withdrawn in HQ', $this->user($request));
+
+        return back()->with('status', 'Withdrawn. A replacement is being written.');
+    }
+
+    public function rollback(Request $request, ContentItem $item, ContentVersion $version): RedirectResponse
+    {
+        Gate::authorize('hq.content.edit');
+
+        return $this->engine->rollback($item, $version, $this->user($request))
+            ? back()->with('status', "Version {$version->number} is live again.")
+            : back()->with('error', 'Only a version that passed every check can go live.');
+    }
+
+    public function retry(ContentItem $item): RedirectResponse
+    {
+        Gate::authorize('hq.content');
+        $this->ensureAi();
+        abort_unless($item->status === 'draft', 422, 'Only drafts can be tried again.');
+        $item->update(['status' => 'checking', 'attempts' => 0]);
+        ProcessContentItem::dispatch($item->id);
+
+        return back()->with('status', 'Trying again.');
+    }
+
+    /** @return array<string, mixed> */
+    private function items(Topic $topic, string $language): array
+    {
+        $items = ContentItem::query()->where('topic_id', $topic->id)->where('language', $language)->whereNot('status', 'archived')
+            ->with(['versions'])->orderByRaw("CASE type WHEN 'explanation' THEN 0 WHEN 'worked_example' THEN 1 ELSE 2 END")->orderBy('difficulty')->orderBy('id')->get();
+        $checks = ContentCheck::query()->whereIn('content_version_id', $items->pluck('current_version_id')->filter())->get()->groupBy('content_version_id');
+
+        return [
+            'uuid' => $topic->uuid,
+            'title' => $topic->title,
+            'items' => $items->map(function (ContentItem $i) use ($checks): array {
+                $current = $i->versions->firstWhere('id', $i->current_version_id);
+
+                return [
+                    'uuid' => $i->uuid, 'type' => $i->type, 'difficulty' => $i->difficulty, 'status' => $i->status, 'reports' => $i->reports_count,
+                    'source' => $i->source, 'published_version' => $i->versions->firstWhere('id', $i->published_version_id)?->number,
+                    'body' => $current?->body,
+                    'checks' => ($checks->get($i->current_version_id) ?? collect())->map(fn (ContentCheck $c): array => ['check' => $c->check, 'result' => $c->result, 'details' => $c->details])->values(),
+                    'versions' => $i->versions->map(fn (ContentVersion $v): array => ['id' => $v->id, 'number' => $v->number, 'model' => $v->model, 'by_human' => $v->created_by_user_id !== null, 'at' => $v->created_at->toDateTimeString()])->values(),
+                ];
+            })->values(),
+        ];
+    }
+
+    private function language(Request $request): string
+    {
+        $language = (string) $request->input('language', 'en');
+
+        return array_key_exists($language, CurriculumSeeder::LANGUAGES) && $language !== 'sasl' ? $language : 'en';
+    }
+
+    private function ensureAi(): void
+    {
+        abort_unless(app(AiGateway::class)->available(), 422, 'Set up an AI provider in HQ → Integrations first.');
+    }
+
+    private function user(Request $request): User
+    {
+        /** @var User $user */
+        $user = $request->user();
+
+        return $user;
+    }
+}

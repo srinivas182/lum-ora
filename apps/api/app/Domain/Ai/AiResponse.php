@@ -14,7 +14,7 @@ final readonly class AiResponse
         public string $model,
         public int $inputTokens,
         public int $outputTokens,
-        public int $costMicroCents = 0,
+        public int $costMicroUsd = 0,
     ) {}
 
     /**

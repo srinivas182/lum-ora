@@ -1,6 +1,6 @@
 # Sprint 3 · Onboarding and curriculum
 
-Phase 1 (Launch) · Weeks 7–8 · Teams A and B · **Status: approved 18 Dec 2026; revised 18 Dec 2026 for the AI coaching model and fully automatic content (S3-8 to S3-10); in build: 3A delivered 19 Dec 2026** (roadmap in the [Sprints 3–7 review](https://claude.ai/artifact/UsTNpo7zoyPYVwhfm1RiQq))
+Phase 1 (Launch) · Weeks 7–8 · Teams A and B · **Status: approved 18 Dec 2026; revised 18 Dec 2026 for the AI coaching model and fully automatic content (S3-8 to S3-10); in build: 3A and 3B delivered 19 Dec 2026** (roadmap in the [Sprints 3–7 review](https://claude.ai/artifact/UsTNpo7zoyPYVwhfm1RiQq))
 
 ---
 
@@ -66,6 +66,20 @@ Every learner-facing screen ships in both codebases (Inertia web, Expo app) in t
 - **HQ → Curriculum** (admins and content editors): grade picker, subjects ordered by how they are chosen with live topic counts, versions with checks and "Make live", topics by term with outcomes, inline editing, and prerequisite search with a loop check. Everything is audited. *Deviation:* the spec's separate curriculum role is covered by the existing `content_editor` role.
 - **Learner API**: `GET/PUT /learners/{uuid}/subjects` (Grades 10–12 are locked after the first choice; only a parent can change them, recorded with `approved_by_user_id`), `GET /learners/{uuid}/subjects/{code}/topics` (live topics of the learner's own grade only), `GET /learners/{uuid}/topics/{uuid}` (own grade or a catch-up item in the plan, from 3D). Shared types in `@lumora/api-client`. The subject-choice screens on web and app ship with onboarding in 3C.
 - **Still needed:** the DBE documents are read once an AI provider account is set up in HQ; until then CSV import works.
+
+## 3b. What 3B delivered (19 Dec 2026)
+
+- **Content model**: `content_items` (explanation, worked example, practice question; difficulty 1–5; language; draft, checking, published, withdrawn or archived), `content_versions` (body, prompt, provider, model, cost), `content_checks`, `content_reports`, `content_jobs`, `media_assets`. Body schemas v1 are validated on every version; AI diagrams are SVG shown only as images and are refused if they carry scripts, events or links.
+- **Fully automatic engine (S3-9)**: per topic and language it fills 1 explanation, 2 worked examples and the question bank (target from HQ → Settings, default 40, spread over five levels, generated in batches of up to 8). Each item goes through four checks in order: **schema → maths verify → moderation → second-model review**. A failing item is rewritten with the problems as feedback, up to three attempts, then left as a draft for HQ. Learners only ever receive published versions.
+  - *Maths verify*: every numeric answer carries an arithmetic check expression that a small built-in parser evaluates (no code is executed). It catches a wrong key, a second correct option, and numeric maths answers without working.
+  - *Moderation*: OpenAI's free moderation endpoint when OpenAI is enabled, plus a fixed list of words never shown to children; otherwise the reviewer's "safe" judgement.
+  - *Review*: on a different provider from the writer whenever a second one is set up; accuracy, CAPS alignment, age-appropriateness, language and bias must all meet the pass mark (default 4 of 5) and the item must be safe.
+- **Report a problem**: the item disappears at once for the learner who reported it. The reviewer rechecks it with the report in mind and keeps it or withdraws it. Two learners reporting the same version withdraw it for everyone. A withdrawn item is replaced automatically and archived once its replacement is live.
+- **Budget**: every AI call is costed; bulk jobs pause at the monthly budget (HQ → Settings) and HQ shows the month's spend. Learner-facing AI is never paused by this budget.
+- **Coverage top-up**: `content:top-up` runs daily at 01:30 and queues topics below target, Mathematics, English and the sciences first (S3-6).
+- **HQ → Content** (admins and content editors; reviewers can view, withdraw and retry but not edit): coverage per topic and level, the last run, "Fill" per topic or for the whole subject, and each item with its checks, review scores, JSON, versions, Edit (a new version through the same checks), Withdraw and replace, Try again, and roll back to any version that passed every check.
+- **Learner API**: `GET /learners/{uuid}/topics/{uuid}/lesson` (published explanation and worked examples in the learner's language, falling back to English; "Coming soon" when empty) and `POST /learners/{uuid}/content/{uuid}/report`. Shared types in `@lumora/api-client`. The lesson view with "Report a problem" appears on web and app with the plan in 3D; practice questions are served by the coach player in Sprint 4.
+- **Not sent to any provider**: learner data of any kind.
 
 ## 4. Team B specification
 

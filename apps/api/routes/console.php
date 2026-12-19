@@ -2,6 +2,7 @@
 
 use App\Domain\Access\Role;
 use App\Domain\Billing\BillingService;
+use App\Domain\Content\ContentCoverage;
 use App\Domain\Identity\TokenIssuer;
 use App\Models\LearnerProfile;
 use App\Models\MessageLog;
@@ -66,3 +67,10 @@ Artisan::command('lumora:hq-admin {email} {--name=Lumora HQ}', function (string 
 
     return 0;
 })->purpose('Create or reset the first Lumora HQ admin');
+
+// Content engine (Sprint 3B): top up topics below the target question count,
+// priority subjects first, within the monthly AI budget.
+Artisan::command('content:top-up {--limit=25} {--language=en}', function (ContentCoverage $coverage): void {
+    $this->info('Queued '.$coverage->topUp((int) $this->option('limit'), (string) $this->option('language')).' topics.');
+})->purpose('Queue content generation for topics below target');
+Schedule::command('content:top-up')->dailyAt('01:30')->withoutOverlapping();

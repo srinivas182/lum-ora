@@ -1,0 +1,158 @@
+import { router, useForm, usePage } from '@inertiajs/react';
+import { useState } from 'react';
+import HqLayout, { StatusPill } from '../../components/HqLayout';
+import { Alert, Button, Card, Field, Select } from '../../components/ui';
+
+interface Opt { id?: number; code: string; name: string }
+interface Coverage { explanation: number; worked_example: number; practice: Record<string, number>; draft: number; withdrawn: number }
+interface TopicRow {
+    uuid: string; id: number; term: number; title: string; coverage: Coverage;
+    job: { status: string; published: number; failed: number; note: string | null; at: string } | null;
+}
+interface Check { check: string; result: 'pass' | 'fail'; details: Record<string, unknown> | null }
+interface Item {
+    uuid: string; type: 'explanation' | 'worked_example' | 'practice_item'; difficulty: number | null; status: string; reports: number; source: string;
+    published_version: number | null; body: Record<string, unknown> | null; checks: Check[];
+    versions: { id: number; number: number; model: string | null; by_human: boolean; at: string }[];
+}
+interface Props {
+    grades: Opt[]; grade: Opt; subjects: Opt[]; subject: Opt | null; language: string; languages: Opt[]; target: number;
+    budget: { spent: number; limit: number }; aiReady: boolean; topics: TopicRow[];
+    selected: { uuid: string; title: string; items: Item[] } | null;
+}
+
+const statusTone: Record<string, 'green' | 'yellow' | 'grey' | 'red' | 'dark'> = { published: 'green', checking: 'yellow', draft: 'grey', withdrawn: 'red', queued: 'yellow', running: 'yellow', done: 'green', paused: 'red', failed: 'red' };
+const typeLabel = { explanation: 'Explanation', worked_example: 'Worked example', practice_item: 'Question' };
+
+/**
+ * HQ → Content: coverage of every live topic, the month's AI spend, bulk
+ * generation and each item's versions, checks and reports. Items publish
+ * themselves when every automatic check passes (S3-9).
+ */
+export default function Content(props: Props) {
+    const { grades, grade, subjects, subject, language, languages, target, budget, aiReady, topics, selected } = props;
+    const go = (params: Record<string, string>) => router.get('/hq/content', { grade: grade.code, subject: subject?.code ?? '', language, ...params }, { preserveScroll: true, preserveState: true });
+    const perLevel = Math.ceil(target / 5);
+    const pct = budget.limit > 0 ? Math.min(100, Math.round((budget.spent / budget.limit) * 100)) : 100;
+
+    return (
+        <HqLayout title="Content">
+            <div className="mb-5 grid gap-4 lg:grid-cols-[1fr_320px]">
+                <div className="flex flex-wrap items-end gap-3">
+                    <Field label="Grade" htmlFor="grade"><Select id="grade" value={grade.code} onChange={(e) => router.get('/hq/content', { grade: e.target.value, language })}>{grades.map((g) => <option key={g.code} value={g.code}>{g.name}</option>)}</Select></Field>
+                    <Field label="Subject" htmlFor="subject"><Select id="subject" value={subject?.code ?? ''} onChange={(e) => go({ subject: e.target.value })}>{subjects.map((s) => <option key={s.code} value={s.code}>{s.name}</option>)}</Select></Field>
+                    <Field label="Language" htmlFor="language"><Select id="language" value={language} onChange={(e) => go({ language: e.target.value })}>{languages.map((l) => <option key={l.code} value={l.code}>{l.name}</option>)}</Select></Field>
+                    {subject && aiReady && topics.length > 0 && (
+                        <Button onClick={() => router.post('/hq/content/fill-subject', { grade_id: grade.id, subject_id: subject.id, language }, { preserveScroll: true })}>Fill every topic</Button>
+                    )}
+                </div>
+                <Card className="!p-4">
+                    <p className="text-sm font-bold">AI spend this month</p>
+                    <p className="font-display text-2xl font-extrabold">US${budget.spent.toFixed(2)} <span className="text-base font-bold text-lumora-muted">of {budget.limit}</span></p>
+                    <div className="mt-2 h-2 rounded-full bg-lumora-canvas" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Budget used">
+                        <div className={`h-2 rounded-full ${pct >= 90 ? 'bg-[#B42318]' : 'bg-lumora-yellow'}`} style={{ width: `${pct}%` }} />
+                    </div>
+                    <p className="mt-1 text-xs text-lumora-muted">Bulk generation pauses at the limit (HQ → Settings).</p>
+                </Card>
+            </div>
+
+            {!aiReady && <div className="mb-5"><Alert tone="warning">No AI provider is set up, so nothing can be generated yet. Add one in HQ → Integrations → AI.</Alert></div>}
+
+            <Card className="overflow-x-auto !p-0">
+                <table className="w-full text-sm">
+                    <thead className="bg-lumora-canvas text-left text-xs uppercase tracking-wide text-lumora-muted">
+                        <tr>
+                            <th className="px-4 py-3">Topic</th><th className="px-2 py-3">Explanation</th><th className="px-2 py-3">Examples</th>
+                            {[1, 2, 3, 4, 5].map((d) => <th key={d} className="px-2 py-3 text-center">Level {d}</th>)}
+                            <th className="px-2 py-3">Needs attention</th><th className="px-2 py-3">Last run</th><th className="px-4 py-3" />
+                        </tr>
+                    </thead>
+                    <tbody className="divide-y divide-lumora-line">
+                        {topics.map((t) => (
+                            <tr key={t.uuid} className={selected?.uuid === t.uuid ? 'bg-lumora-yellow/20' : ''}>
+                                <td className="px-4 py-3"><button type="button" className="text-left font-bold hover:underline" onClick={() => go({ topic: t.uuid })}>T{t.term} · {t.title}</button></td>
+                                <td className="px-2 py-3">{t.coverage.explanation > 0 ? '✓' : '—'}</td>
+                                <td className="px-2 py-3">{t.coverage.worked_example}/2</td>
+                                {[1, 2, 3, 4, 5].map((d) => {
+                                    const n = t.coverage.practice[d] ?? 0;
+                                    return <td key={d} className={`px-2 py-3 text-center ${n >= perLevel ? 'text-[#067647]' : n === 0 ? 'text-lumora-muted' : ''}`}>{n}/{perLevel}</td>;
+                                })}
+                                <td className="px-2 py-3">{t.coverage.draft + t.coverage.withdrawn > 0 ? <StatusPill tone="red">{t.coverage.draft} draft · {t.coverage.withdrawn} withdrawn</StatusPill> : null}</td>
+                                <td className="px-2 py-3">{t.job ? <span title={t.job.note ?? ''}><StatusPill tone={statusTone[t.job.status] ?? 'grey'}>{t.job.status}</StatusPill> <span className="text-xs text-lumora-muted">{t.job.at}</span></span> : '—'}</td>
+                                <td className="px-4 py-3 text-right">{aiReady && <Button variant="ghost" className="!py-1.5 text-xs" onClick={() => router.post(`/hq/content/topics/${t.id}/fill`, { language }, { preserveScroll: true })}>Fill</Button>}</td>
+                            </tr>
+                        ))}
+                        {topics.length === 0 && <tr><td colSpan={11} className="px-4 py-6 text-lumora-muted">No live topics for this subject yet. Build them in HQ → Curriculum first.</td></tr>}
+                    </tbody>
+                </table>
+            </Card>
+
+            {selected && (
+                <section className="mt-6" aria-label={`Items for ${selected.title}`}>
+                    <h2 className="mb-3 font-display text-xl font-extrabold">{selected.title}</h2>
+                    <div className="space-y-3">
+                        {selected.items.map((i) => <ItemCard key={i.uuid} item={i} />)}
+                        {selected.items.length === 0 && <Card><p className="text-sm text-lumora-muted">Nothing generated yet.</p></Card>}
+                    </div>
+                </section>
+            )}
+        </HqLayout>
+    );
+}
+
+function preview(item: Item): string {
+    const b = item.body ?? {};
+    return String(b.title ?? b.problem ?? b.stem ?? '');
+}
+
+function ItemCard({ item }: { item: Item }) {
+    const canEdit = !!usePage<{ auth: { can: Record<string, boolean> } | null }>().props.auth?.can.content_edit;
+    const [open, setOpen] = useState(false);
+    const [editing, setEditing] = useState(false);
+    const form = useForm({ body: JSON.stringify(item.body, null, 2) });
+
+    return (
+        <Card className="!p-4">
+            <div className="flex flex-wrap items-center gap-2">
+                <StatusPill tone={statusTone[item.status] ?? 'grey'}>{item.status}</StatusPill>
+                <span className="text-xs font-bold uppercase text-lumora-muted">{typeLabel[item.type]}{item.difficulty ? ` · level ${item.difficulty}` : ''}{item.source === 'human' ? ' · edited' : ''}</span>
+                {item.reports > 0 && <StatusPill tone="red">{item.reports} report{item.reports > 1 ? 's' : ''}</StatusPill>}
+                <button type="button" className="min-w-0 flex-1 truncate text-left font-bold hover:underline" onClick={() => setOpen(!open)}>{preview(item)}</button>
+                {item.checks.map((c) => <StatusPill key={c.check} tone={c.result === 'pass' ? 'green' : 'red'}>{c.check.replace('_', ' ')}</StatusPill>)}
+            </div>
+            {open && (
+                <div className="mt-3 space-y-3 text-sm">
+                    {item.checks.filter((c) => c.result === 'fail').map((c) => (
+                        <Alert key={c.check} tone="error">{c.check.replace('_', ' ')}: {String((c.details?.note as string) ?? ((c.details?.problems as string[]) ?? []).join(' '))}</Alert>
+                    ))}
+                    {item.checks.find((c) => c.check === 'ai_review')?.details?.scores ? (
+                        <p className="text-lumora-muted">Review scores: {Object.entries(item.checks.find((c) => c.check === 'ai_review')!.details!.scores as Record<string, number>).map(([k, v]) => `${k.replace('_', ' ')} ${v}`).join(' · ')}</p>
+                    ) : null}
+                    {editing ? (
+                        <form onSubmit={(e) => { e.preventDefault(); form.put(`/hq/content/items/${item.uuid}`, { preserveScroll: true, onSuccess: () => setEditing(false) }); }} className="space-y-2">
+                            <textarea aria-label="Item JSON" rows={14} className="w-full rounded-xl border border-lumora-line p-3 font-mono text-xs" value={form.data.body} onChange={(e) => form.setData('body', e.target.value)} />
+                            {form.errors.body && <Alert tone="error">{form.errors.body}</Alert>}
+                            <div className="flex gap-2"><Button type="submit" loading={form.processing}>Save and check</Button><Button type="button" variant="ghost" onClick={() => setEditing(false)}>Cancel</Button></div>
+                        </form>
+                    ) : (
+                        <pre className="max-h-80 overflow-auto rounded-xl bg-lumora-canvas p-3 text-xs">{JSON.stringify(item.body, null, 2)}</pre>
+                    )}
+                    <div className="flex flex-wrap items-center gap-2">
+                        {canEdit && !editing && <Button variant="ghost" className="!py-1.5 text-xs" onClick={() => setEditing(true)}>Edit</Button>}
+                        {item.status === 'published' && <Button variant="ghost" className="!py-1.5 text-xs" onClick={() => router.post(`/hq/content/items/${item.uuid}/withdraw`, {}, { preserveScroll: true })}>Withdraw and replace</Button>}
+                        {item.status === 'draft' && <Button variant="ghost" className="!py-1.5 text-xs" onClick={() => router.post(`/hq/content/items/${item.uuid}/retry`, {}, { preserveScroll: true })}>Try again</Button>}
+                        <span className="text-xs text-lumora-muted">Versions:</span>
+                        {item.versions.map((v) => (
+                            <span key={v.id} className="text-xs">
+                                v{v.number}{v.by_human ? ' (HQ)' : ''}{v.number === item.published_version ? ' · live' : ''}
+                                {canEdit && v.number !== item.published_version && (
+                                    <button type="button" className="ml-1 font-bold text-lumora-coral underline" onClick={() => router.post(`/hq/content/items/${item.uuid}/rollback/${v.id}`, {}, { preserveScroll: true })}>use</button>
+                                )}
+                            </span>
+                        ))}
+                    </div>
+                </div>
+            )}
+        </Card>
+    );
+}

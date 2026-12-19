@@ -66,6 +66,8 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('hq.refunds', fn (User $user): bool => $user->hasRole(Role::HqAdmin->value));
         Gate::define('hq.families', fn (User $user): bool => $user->hasAnyRole([Role::HqAdmin->value, Role::Support->value]));
         Gate::define('hq.curriculum', fn (User $user): bool => $user->hasAnyRole([Role::HqAdmin->value, Role::ContentEditor->value]));
+        Gate::define('hq.content', fn (User $user): bool => $user->hasAnyRole([Role::HqAdmin->value, Role::ContentEditor->value, Role::ContentReviewer->value]));
+        Gate::define('hq.content.edit', fn (User $user): bool => $user->hasAnyRole([Role::HqAdmin->value, Role::ContentEditor->value]));
         Gate::define('hq.audit', fn (User $user): bool => $user->hasAnyRole([Role::HqAdmin->value, Role::Support->value]));
 
         // Live connection tests for the messaging providers used from Sprint 1.
