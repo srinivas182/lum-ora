@@ -83,7 +83,7 @@ Phase 1 (Launch) · Weeks 17–18 · Teams A and B · **Status: plan approved 19
 - **Moved to 8C**: editing sort and order groups in the HQ discovery editor.
 - **Tests**: new `CareerLibraryTest` (5 tests: import with no duplicates and balanced areas; write and fact-check; failed check stays draft and stops after three tries; yearly re-check skips HQ edits; HQ editing and permissions). Checks: Pest passed 371 of 371, Larastan reported 0 errors, typecheck passed, and the Vite build completed. No app changes (HQ is web only).
 
-## 3c. What 8C delivered (19 Dec 2026)
+## 3c. What 8C delivered (19 Dec 2026, PR #34)
 
 - **Careers in Explore on the website and in the app** (same design), below the Strength Map and discovery activities:
   - **Ages 8–13**: "Careers that use your strengths"; **14–18**: "Your career matches", with a percent match (numbers only for The Studio, like the map).
@@ -98,6 +98,7 @@ Phase 1 (Launch) · Weeks 17–18 · Teams A and B · **Status: plan approved 19
 - **HQ discovery editor**: items can now be sort (with 2–3 groups) or order play tasks, with the strength they show; moved here from 8B.
 - **Shared code**: `@lumora/core` `careers.ts` (`whyLines`, `nqfLabel`, `careerSpeech`, with tests); 50 new English and isiZulu strings; `CareerCard`, `CareerPage`, `CareersOverview` types.
 - **API**: `GET learners/{uuid}/careers` (`?all=1&area=&q=` to browse), `GET …/careers/{slug}`, `POST/DELETE …/careers/{slug}/save`, `GET …/helpers`.
+- **Fix**: the Strength Map now orders evidence from the same second by when it was recorded, so "Why this?" is stable (a CI test had been flaky).
 - **Tests**: new `CareersExploreTest` (5), `DiscoveryTest` +1 (HQ sort task), `CareerLibraryTest` updated. Checks: Pest passed 377 of 377, Larastan reported 0 errors, typecheck and all JS tests passed, and the Vite build and Expo Android export both completed.
 
 ## 4. Specification
