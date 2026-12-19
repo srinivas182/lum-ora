@@ -48,6 +48,7 @@ Route::middleware(['auth', 'role:parent|learner'])->prefix('learn')->name('learn
     Route::get('/avatar', [LearnController::class, 'avatar'])->name('avatar');
     Route::get('/portfolio', [LearnController::class, 'portfolio'])->name('portfolio');
     Route::get('/onboarding', [LearnController::class, 'onboarding'])->name('onboarding');
+    Route::get('/topics/{topic}', [LearnController::class, 'topic'])->name('topic');
     Route::get('/{door}', [LearnController::class, 'door'])->whereIn('door', ['explore', 'learn', 'build'])->name('door');
 });
 
@@ -86,6 +87,7 @@ Route::prefix('hq')->name('hq.')->group(function (): void {
         Route::patch('/staff/{staff}', [HqStaffController::class, 'update'])->whereNumber('staff')->name('staff.update');
 
         Route::get('/curriculum', [HqCurriculumController::class, 'index'])->name('curriculum');
+        Route::put('/curriculum/calendar', [HqCurriculumController::class, 'calendar'])->name('curriculum.calendar');
         Route::post('/curriculum/upload', [HqCurriculumController::class, 'upload'])->name('curriculum.upload');
         Route::post('/curriculum/versions/{version}/activate', [HqCurriculumController::class, 'activate'])->name('curriculum.activate');
         Route::put('/curriculum/topics/{topic}', [HqCurriculumController::class, 'updateTopic'])->name('curriculum.topics.update');

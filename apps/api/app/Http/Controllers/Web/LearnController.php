@@ -16,6 +16,7 @@ use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -107,7 +108,16 @@ final class LearnController extends Controller
     {
         abort_unless(in_array($door, ['explore', 'learn', 'build'], true), 404);
 
-        return $this->page($request, 'learn/Door', ['door' => $door]);
+        // Sprint 3D: the Learn door is the learner's plan.
+        return $door === 'learn' ? $this->page($request, 'learn/Plan') : $this->page($request, 'learn/Door', ['door' => $door]);
+    }
+
+    /** A topic: its explanation and worked examples (S3-10), with "Report a problem". */
+    public function topic(Request $request, string $topic): Response|RedirectResponse
+    {
+        abort_unless(Str::isUuid($topic), 404);
+
+        return $this->page($request, 'learn/Topic', ['topicUuid' => $topic]);
     }
 
     /** @param  array<string, mixed>  $props */

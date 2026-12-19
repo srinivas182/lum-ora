@@ -304,3 +304,29 @@ export interface PlacementResult {
   strengthen: { title: string; grade: string; earlier_grade: boolean }[];
   secure_up_to: { title: string; grade: string } | null;
 }
+
+/** One step in the personal plan (Sprint 3D). */
+export interface PlanItem {
+  topic: string;
+  title: string;
+  grade: string;
+  term: number;
+  /** "catch_up": an earlier topic placed before the one that needs it. */
+  kind: 'grade' | 'catch_up';
+  /** "Needed for Fractions" ("Why this?"). */
+  reason: string | null;
+  needs_work: boolean;
+  status: 'todo' | 'done';
+  /** False until the topic's lesson is published ("Coming soon"). */
+  ready: boolean;
+}
+
+/** GET /learners/{uuid}/plan */
+export interface LearnerPlan {
+  available: boolean;
+  year?: number;
+  term?: number;
+  subjects: { code: string; name: string; items: PlanItem[]; done: number; total: number }[];
+  /** Up to three next steps across subjects, catch-up first. */
+  today: PlanItem[];
+}

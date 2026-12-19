@@ -6,7 +6,7 @@ import OwnLoginFlow from '../../components/OwnLoginFlow';
 import { ChildBadge, ChildFields, childProblems, ConsentList, type ChildDraft, type ConsentItem } from '../../components/family';
 import ParentLayout from '../../components/ParentLayout';
 import { Alert, ArrowLeft, Button, Card, Field, TextInput, WorldChip } from '../../components/ui';
-import { api, messageOf, type Grade, type Learner } from '../../lib/api';
+import { api, messageOf, type Grade, type Learner, type LearnerPlan, type PlacementResult } from '../../lib/api';
 
 interface ConsentState {
     policy_version: string;
@@ -32,18 +32,19 @@ interface ExportEntry {
     expires_at: string | null;
 }
 
-type Tab = 'privacy' | 'avatar' | 'plan' | 'profile' | 'login' | 'close';
+type Tab = 'learning' | 'privacy' | 'avatar' | 'plan' | 'profile' | 'login' | 'close';
 
 const when = (iso: string) => new Date(iso).toLocaleString('en-ZA', { dateStyle: 'medium', timeStyle: 'short' });
 const sourceLabel: Record<string, string> = { sign_up: 'At sign-up', centre: 'Privacy Centre', re_consent: 'Re-confirmed', close: 'Profile closed', support: 'Via support' };
 
 /** One child: Consent & Privacy Centre, avatar, plan and payments, profile, own login (13+), close profile. */
 export default function Child({ learner, grades, languages }: { learner: Learner; grades: Grade[]; languages: Record<string, string> }) {
-    const [tab, setTab] = useState<Tab>(() => (typeof window === 'undefined' ? null : (['plan', 'avatar'] as const).find((t) => t === new URLSearchParams(window.location.search).get('tab'))) ?? 'privacy');
+    const [tab, setTab] = useState<Tab>(() => (typeof window === 'undefined' ? null : (['learning', 'plan', 'avatar'] as const).find((t) => t === new URLSearchParams(window.location.search).get('tab'))) ?? 'learning');
     const tabs: { key: Tab; label: string; show: boolean }[] = [
+        { key: 'learning', label: 'Learning', show: true },
         { key: 'privacy', label: 'Consent & privacy', show: true },
         { key: 'avatar', label: 'Avatar', show: true },
-        { key: 'plan', label: 'Plan', show: true },
+        { key: 'plan', label: 'Subscription', show: true },
         { key: 'profile', label: 'Profile', show: true },
         { key: 'login', label: 'Own login', show: learner.can_have_own_login || learner.has_own_login },
         { key: 'close', label: 'Close profile', show: true },
@@ -72,6 +73,7 @@ export default function Child({ learner, grades, languages }: { learner: Learner
                 ))}
             </div>
 
+            {tab === 'learning' && <LearningTab learner={learner} />}
             {tab === 'privacy' && <Privacy learner={learner} />}
             {tab === 'avatar' && <AvatarBuilder learnerUuid={learner.uuid} name={learner.first_name} onSaved={() => router.reload({ only: ['learner'] })} />}
             {tab === 'plan' && <PlanTab learner={learner} />}
@@ -266,5 +268,70 @@ function CloseProfile({ learner }: { learner: Learner }) {
             </Field>
             <Button variant="danger" loading={busy} disabled={name !== learner.first_name} onClick={close}>Close profile</Button>
         </Card>
+    );
+}
+
+/**
+ * The child's learning plan for the parent (Sprint 3D): this term's topics per
+ * subject, catch-up with "Why this?", and what the placement check found.
+ */
+function LearningTab({ learner }: { learner: Learner }) {
+    const [plan, setPlan] = useState<LearnerPlan | null>(null);
+    const [results, setResults] = useState<PlacementResult[]>([]);
+    const [why, setWhy] = useState<string | null>(null);
+    const [error, setError] = useState<string>();
+
+    useEffect(() => {
+        Promise.all([
+            api<{ data: LearnerPlan }>('GET', `/api/v1/learners/${learner.uuid}/plan`),
+            api<{ data: PlacementResult[] }>('GET', `/api/v1/learners/${learner.uuid}/placements/results`),
+        ]).then(([p, r]) => { setPlan(p.data); setResults(r.data); }).catch((e) => setError(messageOf(e)));
+    }, [learner.uuid]);
+
+    if (error) return <Alert tone="error">{error}</Alert>;
+    if (!plan) return <p className="text-lumora-muted">Loading…</p>;
+    if (!learner.onboarded) return <Card><p className="font-bold">{learner.first_name} hasn’t finished getting started yet.</p><p className="mt-1 text-sm text-lumora-muted">Open Lumora for {learner.first_name} to choose a grade, languages and goals. Their plan appears here afterwards.</p></Card>;
+    if (!plan.available) return <Card><p className="font-bold">No plan yet.</p><p className="mt-1 text-sm text-lumora-muted">Children under Grade R play and explore; there is no school plan.</p></Card>;
+
+    return (
+        <div className="space-y-5">
+            {results.map((r) => (
+                <Card key={r.subject.code}>
+                    <p className="font-display text-lg font-extrabold">
+                        {r.strengthen.length === 0 ? `${r.subject.name}: ready for this term’s work.` : `We found ${r.strengthen.length} topic${r.strengthen.length === 1 ? '' : 's'} to strengthen in ${r.subject.name}.`}
+                    </p>
+                    {r.strengthen.length > 0 && <ul className="mt-2 list-disc pl-5 text-sm">{r.strengthen.map((s) => <li key={s.title}>{s.title} <span className="text-lumora-muted">({s.grade})</span></li>)}</ul>}
+                    {r.secure_up_to && <p className="mt-2 text-sm text-lumora-muted">Secure up to: {r.secure_up_to.title} ({r.secure_up_to.grade})</p>}
+                </Card>
+            ))}
+            <Card>
+                <h2 className="font-display text-lg font-extrabold">Plan for Term {plan.term}, {plan.year}</h2>
+                <div className="mt-3 space-y-5">
+                    {plan.subjects.map((s) => (
+                        <section key={s.code} aria-label={s.name}>
+                            <p className="font-bold">{s.name} <span className="font-normal text-lumora-muted">· {s.done} of {s.total} done</span></p>
+                            {s.items.length === 0 ? <p className="text-sm text-lumora-muted">Topics coming soon.</p> : (
+                                <ol className="mt-2 space-y-1.5">
+                                    {s.items.map((i) => (
+                                        <li key={i.topic} className="flex flex-wrap items-center gap-2 text-sm">
+                                            <span aria-hidden>{i.status === 'done' ? '✓' : '○'}</span>
+                                            <span className={i.kind === 'catch_up' ? 'font-bold' : ''}>{i.title}</span>
+                                            {i.kind === 'catch_up' && (
+                                                <>
+                                                    <span className="rounded-full bg-lumora-yellow/40 px-2 py-0.5 text-xs font-bold">Catch-up · {i.grade}</span>
+                                                    <button type="button" className="text-xs font-bold underline" aria-expanded={why === i.topic} onClick={() => setWhy(why === i.topic ? null : i.topic)}>Why this?</button>
+                                                    {why === i.topic && <span className="basis-full pl-6 text-lumora-muted">{i.reason}. The placement check showed this earlier topic needs another look first.</span>}
+                                                </>
+                                            )}
+                                            {i.needs_work && i.kind === 'grade' && <span className="text-xs text-lumora-muted">needs practice</span>}
+                                        </li>
+                                    ))}
+                                </ol>
+                            )}
+                        </section>
+                    ))}
+                </div>
+            </Card>
+        </div>
     );
 }

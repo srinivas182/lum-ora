@@ -6,6 +6,7 @@ namespace App\Domain\Onboarding;
 
 use App\Domain\Curriculum\LearnerSubjects;
 use App\Domain\Placement\PlacementEngine;
+use App\Domain\Plan\PlanGenerator;
 use App\Models\Grade;
 use App\Models\LearnerProfile;
 use App\Models\Subject;
@@ -26,7 +27,7 @@ final class OnboardingService
 {
     public const REQUIRED = ['grade', 'languages', 'subjects'];
 
-    public function __construct(private readonly LearnerSubjects $subjects, private readonly PlacementEngine $placement) {}
+    public function __construct(private readonly LearnerSubjects $subjects, private readonly PlacementEngine $placement, private readonly PlanGenerator $plans) {}
 
     /** Ages 1–3 (before school): the parent answers, no placement. */
     public function isEarly(LearnerProfile $learner): bool
@@ -138,6 +139,7 @@ final class OnboardingService
         }
         if ($learner->onboarded_at === null) {
             $learner->update(['onboarded_at' => now()]);
+            $this->plans->generate($learner, 'onboarding');
             activity('learning')->performedOn($learner)->causedBy($by)->event('onboarded')->log('Onboarding finished');
         }
     }

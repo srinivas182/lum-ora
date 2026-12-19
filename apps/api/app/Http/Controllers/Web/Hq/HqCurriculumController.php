@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Web\Hq;
 
 use App\Domain\Ai\AiGateway;
 use App\Domain\Curriculum\CurriculumBuilder;
+use App\Domain\Curriculum\SchoolCalendar;
 use App\Http\Controllers\Controller;
 use App\Jobs\BuildCurriculumFromDocument;
 use App\Models\CurriculumVersion;
@@ -75,7 +76,44 @@ final class HqCurriculumController extends Controller
             'versions' => $versions,
             'topics' => $topics,
             'aiReady' => $ai->available(),
+            'calendar' => collect([now()->year, now()->year + 1])->map(fn (int $y): array => [
+                'year' => $y,
+                'terms' => DB::table('school_terms')->where('year', $y)->orderBy('term')->get(['term', 'starts_on', 'ends_on'])
+                    ->map(fn ($t): array => ['term' => (int) $t->term, 'starts_on' => (string) $t->starts_on, 'ends_on' => (string) $t->ends_on])->values(),
+            ]),
+            'currentTerm' => app(SchoolCalendar::class)->current(),
         ]);
+    }
+
+    /** HQ → Curriculum → School calendar: the four term dates for a year. */
+    public function calendar(Request $request): RedirectResponse
+    {
+        Gate::authorize('hq.curriculum');
+        $data = $request->validate([
+            'year' => ['required', 'integer', 'min:2026', 'max:2040'],
+            'terms' => ['required', 'array', 'size:4'],
+            'terms.*.starts_on' => ['required', 'date_format:Y-m-d'],
+            'terms.*.ends_on' => ['required', 'date_format:Y-m-d'],
+        ]);
+        $previousEnd = null;
+        foreach (array_values($data['terms']) as $i => $t) {
+            $n = $i + 1;
+            if (substr($t['starts_on'], 0, 4) !== (string) $data['year'] || substr($t['ends_on'], 0, 4) !== (string) $data['year']) {
+                return back()->withErrors(["terms.{$i}.starts_on" => "Term {$n} must fall in {$data['year']}."]);
+            }
+            if ($t['ends_on'] <= $t['starts_on'] || ($previousEnd !== null && $t['starts_on'] <= $previousEnd)) {
+                return back()->withErrors(["terms.{$i}.starts_on" => "Term {$n} must start after the previous term ends and end after it starts."]);
+            }
+            $previousEnd = $t['ends_on'];
+        }
+        DB::transaction(function () use ($data): void {
+            foreach (array_values($data['terms']) as $i => $t) {
+                DB::table('school_terms')->updateOrInsert(['year' => $data['year'], 'term' => $i + 1], ['starts_on' => $t['starts_on'], 'ends_on' => $t['ends_on'], 'updated_at' => now(), 'created_at' => now()]);
+            }
+        });
+        activity('curriculum')->causedBy($request->user())->withProperties(['year' => $data['year']])->event('calendar_updated')->log('School calendar updated');
+
+        return back()->with('status', "School calendar for {$data['year']} saved. Plans move to a new term the night it starts.");
     }
 
     public function upload(Request $request): RedirectResponse
