@@ -2,7 +2,7 @@ import { careerSpeech, nqfLabel } from '@lumora/core';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { WhyThis } from '@/components/careers';
+import { CareerVideo, WhyThis } from '@/components/careers';
 import { WorldScreen } from '@/components/ui';
 import { WorldNav } from '@/components/world-nav';
 import { useT } from '@/i18n/use-t';
@@ -70,7 +70,7 @@ export default function CareerScreen() {
                   <WhyThis why={page.match.why} />
                 </View>
               )}
-              <Text style={[styles.section, box, styles.small, { color: c.textMuted }]}>🎬 {t('careers.video.soon')}</Text>
+              <CareerVideo video={page.video} name={page.name} locale={locale} />
               <Section title={t('careers.about')}><Text style={[styles.body, { color: c.text }]}>{page.about}</Text></Section>
               <Section title={t('careers.day')}><Text style={[styles.body, { color: c.text }]}>{page.day}</Text></Section>
               {page.skills.length > 0 && (

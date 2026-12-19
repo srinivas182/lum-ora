@@ -11,7 +11,10 @@ interface Selected {
     name: Partial<T>; about: T | null; day: T | null; skills: { en: string[]; zu: string[] } | null; little: (T & { name?: T }) | null;
     nqf_min: number | null; nqf_max: number | null; sources: { label: string; url: string }[]; checked_at: string | null; checks: Record<string, unknown> | null;
     areas: Record<string, number>; subjects: Record<string, string>; paths: { route: string; nqf: number; description: Partial<T>; duration: string | null }[];
+    videos: Record<string, Video>;
 }
+interface Video { world: string; status: string; script: Partial<T>; checks: { review?: { pass?: boolean; problems?: string[] }; problems?: string[]; words?: number } | null; error: string | null; attempts: number; avatar: string | null; url: string | null; poster: string | null }
+interface Studio { presenter: boolean; remaining: number; ready: number; scripted: number }
 interface Props {
     canEdit: boolean; ai: boolean;
     filters: { status: string; area: string; q: string; helpers: boolean };
@@ -19,6 +22,7 @@ interface Props {
     areas: { key: string; icon: string; name: string }[];
     subjects: { id: number; name: string }[];
     balance: { areas: Record<string, number>; nqf: [string, number][]; routes: Record<string, number>; published: number; total: number };
+    videoStudio: Studio;
 }
 
 const ROUTES: Record<string, string> = { university: 'University', uot: 'University of technology', tvet: 'TVET college', learnership: 'Learnership', apprenticeship: 'Apprenticeship', short_course: 'Short course' };
@@ -26,7 +30,7 @@ const tone = (s: string) => (s === 'published' ? 'bg-emerald-100 text-emerald-80
 const t = (v: Partial<T> | null | undefined): T => ({ en: v?.en ?? '', zu: v?.zu ?? '' });
 
 /** HQ → Careers (Sprint 8B): the career library, balance check and editor. */
-export default function Careers({ canEdit, ai, filters, careers, selected, areas, subjects, balance }: Props) {
+export default function Careers({ canEdit, ai, filters, careers, selected, areas, subjects, balance, videoStudio }: Props) {
     const [q, setQ] = useState(filters.q);
     const go = (patch: Record<string, string | null>) => {
         const next: Record<string, string> = {};
@@ -110,7 +114,7 @@ export default function Careers({ canEdit, ai, filters, careers, selected, areas
                             {careers.length === 0 && <li className="px-4 py-6 text-sm text-lumora-muted">No careers match.</li>}
                         </ul>
                     </Card>
-                    {selected ? <Editor key={selected.slug} career={selected} canEdit={canEdit} ai={ai} areas={areas} subjects={subjects} /> : <Card><p className="text-sm text-lumora-muted">Choose a career to see and edit it.</p></Card>}
+                    {selected ? <div className="space-y-5"><Editor key={selected.slug} career={selected} canEdit={canEdit} ai={ai} areas={areas} subjects={subjects} /><VideoStudio career={selected} canEdit={canEdit} ai={ai} studio={videoStudio} /></div> : <Card><p className="text-sm text-lumora-muted">Choose a career to see and edit it.</p></Card>}
                 </div>
             </div>
         </HqLayout>
@@ -242,6 +246,54 @@ function Editor({ career, canEdit, ai, areas, subjects }: { career: Selected; ca
 
             {canEdit && <Button onClick={save}>Save and publish</Button>}
             <p className="text-xs text-lumora-muted">Saving marks the career as edited in HQ: the yearly automatic rewrite leaves it alone.</p>
+        </Card>
+    );
+}
+
+const FORMATS: Record<string, string> = { rising: '8–13 · about 60 seconds', future: '14–18 · about 90 seconds' };
+const VTONE: Record<string, string> = { ready: 'bg-emerald-100 text-emerald-800', rendering: 'bg-sky-100 text-sky-800', scripted: 'bg-amber-100 text-amber-800', rejected: 'bg-red-100 text-red-800', failed: 'bg-red-100 text-red-800' };
+
+/** HQ → Careers → Career Video Studio (Sprint 8D): scripts per age, checks, and the AI presenter video. */
+function VideoStudio({ career, canEdit, ai, studio }: { career: Selected; canEdit: boolean; ai: boolean; studio: Studio }) {
+    return (
+        <Card className="space-y-4">
+            <div>
+                <h2 className="font-display text-lg font-extrabold">Career Video Studio</h2>
+                <p className="text-sm text-lumora-muted">
+                    Scripts are written and checked automatically (moderation, then a second model against this record). Videos are made by the AI presenter, labelled “Made with AI”, and reused by every learner.
+                    {' '}{studio.presenter ? `${studio.remaining} more video(s) can be made this month.` : 'No presenter is connected (HQ → Integrations → AI presenter videos): learners get the script with read-aloud.'}
+                    {' '}{studio.ready} ready, {studio.scripted} waiting.
+                </p>
+            </div>
+            {career.status !== 'published' && <Alert tone="info">Videos start once the career is published.</Alert>}
+            {Object.entries(FORMATS).map(([world, label]) => {
+                const v = career.videos[world];
+                const problems = v?.checks?.review?.problems?.length ? v.checks.review.problems : (v?.checks?.problems ?? []);
+                return (
+                    <div key={world} className="space-y-2 rounded-2xl border border-lumora-line p-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                            <p className="font-bold">{label}</p>
+                            {v && <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${VTONE[v.status] ?? 'bg-slate-100'}`}>{v.status}{v.attempts > 0 && v.status === 'rejected' ? ` · try ${v.attempts} of 3` : ''}</span>}
+                        </div>
+                        {v?.url && <video controls preload="none" poster={v.poster ?? undefined} src={v.url} className="w-full rounded-xl bg-black" aria-label={`${career.name.en} video, ${label}`} />}
+                        {v && v.script.en && (
+                            <details>
+                                <summary className="cursor-pointer text-sm font-bold">Script{v.checks?.words ? ` (${v.checks.words} words)` : ''}</summary>
+                                <p className="mt-2 whitespace-pre-line text-sm">{v.script.en}</p>
+                                <p className="mt-2 whitespace-pre-line text-sm text-lumora-muted">{v.script.zu}</p>
+                            </details>
+                        )}
+                        {problems.length > 0 && <p className="text-sm text-red-700">{problems.join(' · ')}</p>}
+                        {v?.error && <p className="text-sm text-red-700">{v.error}</p>}
+                        {canEdit && career.status === 'published' && (
+                            <div className="flex flex-wrap gap-2">
+                                <Button variant="ghost" disabled={!ai} onClick={() => router.post(`/hq/careers/${career.slug}/videos/${world}/script`, {}, { preserveScroll: true })}>{v ? 'Write the script again' : 'Write the script now'}</Button>
+                                {v?.status === 'scripted' && <Button disabled={!studio.presenter || studio.remaining <= 0} onClick={() => router.post(`/hq/careers/${career.slug}/videos/${world}/render`, {}, { preserveScroll: true })}>Make the video now</Button>}
+                            </div>
+                        )}
+                    </div>
+                );
+            })}
         </Card>
     );
 }

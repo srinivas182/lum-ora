@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Careers;
 
+use App\Domain\Careers\Video\CareerVideoStudio;
 use App\Domain\Learners\AgeWorld;
 use App\Domain\Strengths\StrengthMap;
 use App\Models\Career;
@@ -33,7 +34,7 @@ final class CareerMatcher
     /** No more than this many suggestions share a main area, so the list never narrows to one kind of job. */
     public const MAX_PER_AREA = 3;
 
-    public function __construct(private readonly StrengthMap $map) {}
+    public function __construct(private readonly StrengthMap $map, private readonly CareerVideoStudio $videos) {}
 
     /** @return array{world: string, starter: bool, sharpen: bool, matches: list<array<string, mixed>>, saved: list<array<string, mixed>>, helpers: list<array<string, mixed>>} */
     public function overview(LearnerProfile $learner, string $lang): array
@@ -115,7 +116,7 @@ final class CareerMatcher
             'ofo_code' => $career->ofo_code,
             'sources' => $career->sources ?? [],
             'checked_at' => $career->checked_at?->toDateString(),
-            'video' => null, // Sprint 8D
+            'video' => $this->videos->forPage($career, $world->value, $lang),
         ];
     }
 

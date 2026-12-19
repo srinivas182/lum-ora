@@ -635,6 +635,7 @@ export interface CareerPage extends CareerCard {
   paths: { route: CareerRoute; nqf: number; description: string; duration: string | null }[];
   areas: { key: string; name: string; icon: string; weight: number }[];
   ofo_code: string | null; sources: { label: string; url: string }[]; checked_at: string | null;
-  video: { url: string; poster: string | null; label: string } | null;
+  /** Sprint 8D: the AI presenter video when ready, otherwise its checked script for read-aloud; null for 1–7 or before a script has passed. */
+  video: { status: 'ready' | 'script'; url: string | null; poster: string | null; script: string; made_with_ai: true; duration: number | null } | null;
   can_save: boolean;
 }

@@ -1,6 +1,6 @@
 # Sprint 8 · Discovery activities and careers
 
-Phase 1 (Launch) · Weeks 17–18 · Teams A and B · **Status: plan approved 19 Dec 2026 (Sprints 7–14 review); spec written 19 Dec 2026; in build**
+Phase 1 (Launch) · Weeks 17–18 · Teams A and B · **Status: delivered 19 Dec 2026 (8A–8D, PRs #32–#36)**
 
 ---
 
@@ -100,6 +100,21 @@ Phase 1 (Launch) · Weeks 17–18 · Teams A and B · **Status: plan approved 19
 - **API**: `GET learners/{uuid}/careers` (`?all=1&area=&q=` to browse), `GET …/careers/{slug}`, `POST/DELETE …/careers/{slug}/save`, `GET …/helpers`.
 - **Fix**: the Strength Map now orders evidence from the same second by when it was recorded, so "Why this?" is stable (a CI test had been flaky).
 - **Tests**: new `CareersExploreTest` (5), `DiscoveryTest` +1 (HQ sort task), `CareerLibraryTest` updated. Checks: Pest passed 377 of 377, Larastan reported 0 errors, typecheck and all JS tests passed, and the Vite build and Expo Android export both completed.
+
+## 3d. What 8D delivered (19 Dec 2026)
+
+- **AI Career Video Studio v1** (S8-4):
+  - **Scripts for each age group**: about 60 seconds (≈150 words) for 8–13 in simple words, and about 90 seconds (≈220 words) for 14–18 with study routes and NQF levels. Each script is written from the career record, in English (spoken) and isiZulu (shown under the video).
+  - **Checks**: length for the age group, moderation, then a second model checks the script against the career record. It also checks the age fit, that there are no salary promises and no real people, gender-neutral wording, and that the isiZulu means the same. Rejected scripts get three tries, and a passing script is never replaced by a failed rewrite.
+  - **HeyGen** is in **HQ → Integrations → AI presenter videos** (new category). It needs the API key, presenter avatar IDs (a mix of genders and skin tones, rotated across careers) and an optional voice.
+    - It uses the **v3 API** (`POST /v3/videos`, `GET /v3/videos/{id}`), because v1 and v2 reached end of support on 31 Oct 2026.
+    - It requests 720p, 16:9, with SRT captions. The connection test calls `GET /v3/avatars`.
+  - **Rendering**: `career-videos:run` runs every 10 minutes. It polls renders, downloads finished videos and posters into Lumora's storage, writes missing scripts (10 per run) and starts new videos. A render is marked failed if HeyGen reports a failure or after 6 hours.
+  - **Budget**: two new settings, *Career videos: most made per month* (default 20, 0 stops new videos) and *cost per video* (default $2), which is counted in the AI budget. Nothing is made when the AI budget is used up.
+- **Career page** (website and app): "Meet the job in a short video" with a **Made with AI** label and the script under it in the learner's language. Until the video is ready, it offers "Listen to the script" (read-aloud). There are no videos for ages 1–7. The app plays videos with `expo-video` (SDK 58).
+- **HQ → Careers → Career Video Studio**: status for each age group, the script and its checks, "Write the script now/again", "Make the video now" (within the cap), and a preview player. All actions are audited.
+- **Tests**: new `CareerVideoStudioTest` (5: script → render → poll → stored, with cost counted; page shows video or script and nothing for 1–7; rejected and too-short scripts and the three-try limit; cap, budget and no-presenter guards, and failed renders; HQ actions). Checks: Pest passed 382 of 382, Larastan reported 0 errors, typecheck and all JS tests passed, and the Vite build and Expo Android export both completed.
+- **Sprint 8 is complete.**
 
 ## 4. Specification
 

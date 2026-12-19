@@ -53,7 +53,8 @@
         {
           "color": "#FF7A59"
         }
-      ]
+      ],
+      "expo-video"
     ],
     "experiments": {
       "typedRoutes": true,

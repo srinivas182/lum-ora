@@ -1,9 +1,10 @@
 import { careerSpeech, nqfLabel, whyLines } from '@lumora/core';
+import { useVideoPlayer, VideoView } from 'expo-video';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useT } from '@/i18n/use-t';
-import { request, type CareerCard, type CareerHelper, type CareersOverview } from '@/lib/api';
+import { request, type CareerCard, type CareerHelper, type CareerPage, type CareersOverview } from '@/lib/api';
 import { useSession } from '@/session/session';
 import { deviceReadAloud } from '@/speech/read-aloud';
 import { fontFamily, useWorld } from '@/theme/world';
@@ -132,6 +133,41 @@ export function WhyThis({ why }: { why: NonNullable<CareerCard['match']>['why'] 
   );
 }
 
+/** Sprint 8D: the AI presenter video ("Made with AI") with its script; read-aloud until the video is ready. */
+export function CareerVideo({ video, name, locale }: { video: CareerPage['video']; name: string; locale: string }) {
+  const { world } = useWorld();
+  const t = useT();
+  const c = world.colors;
+  const [open, setOpen] = useState(false);
+  const box = { backgroundColor: c.surface, borderColor: c.border, borderRadius: world.radius.lg };
+  if (!video) return <Text style={[styles.tile, box, styles.small, { color: c.textMuted }]}>🎬 {t('careers.video.soon')}</Text>;
+  return (
+    <View style={[styles.tile, box]} accessibilityLabel={t('careers.video.title')}>
+      <View style={styles.row}>
+        <Text style={[styles.title, { color: c.text, flex: 1 }]}>🎬 {t('careers.video.title')}</Text>
+        <Text style={[styles.badge, { backgroundColor: c.accentSoft, color: c.text }]}>✨ {t('careers.video.label')}</Text>
+      </View>
+      {video.status === 'ready' && video.url ? <Player url={video.url} label={`${name} · ${t('careers.video.label')}`} /> : (
+        <>
+          <Text style={[styles.small, { color: c.textMuted }]}>{t('careers.video.script')}</Text>
+          <Pressable accessibilityRole="button" onPress={() => void deviceReadAloud.speak(video.script, { language: locale })} style={[styles.save, { borderColor: c.border, alignSelf: 'flex-start', minHeight: world.touchTarget }]}>
+            <Text style={[styles.bold, { color: c.text }]}>🔊 {t('careers.video.listen')}</Text>
+          </Pressable>
+        </>
+      )}
+      <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)}>
+        <Text style={[styles.bold, { color: c.accentText, textDecorationLine: 'underline', fontSize: 14 }]}>{t('careers.video.transcript')}</Text>
+      </Pressable>
+      {open && <Text style={[styles.body, { color: c.text }]}>{video.script}</Text>}
+    </View>
+  );
+}
+
+function Player({ url, label }: { url: string; label: string }) {
+  const player = useVideoPlayer(url);
+  return <VideoView player={player} nativeControls contentFit="contain" fullscreenOptions={{ enable: true }} accessibilityLabel={label} style={{ width: '100%', aspectRatio: 16 / 9, backgroundColor: '#000', borderRadius: 12 }} />;
+}
+
 /** The parent's view (Sprint 8C): top matches and what the child saved; helpers for 1–7. */
 export function ParentCareersCard({ learnerUuid, name, token }: { learnerUuid: string; name: string; token: string | null }) {
   const t = useT();
@@ -187,6 +223,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
   save: { borderWidth: 1, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 8, minHeight: 40, justifyContent: 'center' },
   why: { gap: 4, borderRadius: 16, padding: 12 },
+  badge: { fontFamily: fontFamily.bodyBold, fontSize: 12, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4, overflow: 'hidden' },
   parent: { gap: 10, backgroundColor: '#FFFFFF', borderRadius: 20, borderWidth: 1, borderColor: '#E6E9EF', padding: 16 },
   parentTitle: { fontFamily: fontFamily.heading, fontSize: 18, color: '#17202D' },
   parentBold: { fontFamily: fontFamily.bodyBold, fontSize: 15, color: '#17202D' },

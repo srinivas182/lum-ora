@@ -17,6 +17,7 @@ enum IntegrationCategory: string
     case Storage = 'storage';
     case Push = 'push';
     case Images = 'images';
+    case Presenter = 'presenter';
 
     public function label(): string
     {
@@ -25,6 +26,7 @@ enum IntegrationCategory: string
             self::WhatsApp => 'WhatsApp',
             self::Ai => 'AI',
             self::Live => 'Live classes',
+            self::Presenter => 'AI presenter videos',
             default => ucfirst($this->value),
         };
     }

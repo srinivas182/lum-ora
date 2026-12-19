@@ -105,3 +105,4 @@ Schedule::command('notifications:daily birthdays')->dailyAt('06:30')->timezone('
 Schedule::command('notifications:weekly-summary')->hourly()->sundays()->timezone('Africa/Johannesburg')->name('weekly-summary')->withoutOverlapping();
 Schedule::command('careers:top-up --limit=25')->dailyAt('04:10')->name('careers-top-up')->withoutOverlapping();
 Schedule::command('careers:recheck --limit=25')->weeklyOn(2, '04:20')->name('careers-recheck')->withoutOverlapping();
+Schedule::command('career-videos:run')->everyTenMinutes()->name('career-videos')->withoutOverlapping();

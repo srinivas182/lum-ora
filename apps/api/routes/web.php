@@ -135,6 +135,8 @@ Route::prefix('hq')->name('hq.')->group(function (): void {
         Route::put('/careers/{career:slug}', [HqCareersController::class, 'update'])->name('careers.update');
         Route::post('/careers/{career:slug}/status', [HqCareersController::class, 'status'])->name('careers.status');
         Route::post('/careers/{career:slug}/write', [HqCareersController::class, 'write'])->name('careers.write');
+        Route::post('/careers/{career:slug}/videos/{world}/script', [HqCareersController::class, 'videoScript'])->whereIn('world', ['rising', 'future'])->name('careers.videos.script');
+        Route::post('/careers/{career:slug}/videos/{world}/render', [HqCareersController::class, 'videoRender'])->whereIn('world', ['rising', 'future'])->name('careers.videos.render');
         Route::get('/discovery', [HqDiscoveryController::class, 'index'])->name('discovery');
         Route::post('/discovery', [HqDiscoveryController::class, 'store'])->name('discovery.store');
         Route::post('/discovery/generate', [HqDiscoveryController::class, 'generate'])->name('discovery.generate');
