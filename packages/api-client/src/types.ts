@@ -245,7 +245,7 @@ export interface TopicLesson {
 export type ContentReportReason = 'wrong_answer' | 'confusing' | 'typo' | 'inappropriate' | 'other';
 
 /** Onboarding steps (Sprint 3C). Placement is skipped for ages 1–3; subjects appear in Grades 10–12. */
-export type OnboardingStep = 'grade' | 'languages' | 'subjects' | 'avatar' | 'goals' | 'placement';
+export type OnboardingStep = 'grade' | 'languages' | 'subjects' | 'avatar' | 'goals' | 'discover' | 'placement';
 
 export interface SubjectChoice extends SubjectSummary {
   /** "What is this subject?" (Grades 10–12). */
@@ -277,6 +277,8 @@ export interface OnboardingState {
   subjects: { maths: SubjectChoice[]; electives: SubjectChoice[]; electives_count: number; chosen: string[] };
   goals: { set: 'early' | 'little' | 'rising' | 'future'; max: number; options: { key: string; label: string }[]; chosen: string[]; aim: string | null };
   placement: { code: string; name: string; status: PlacementStatus; session: string | null }[];
+  /** Sprint 8A: the starter discovery activity for the onboarding step. */
+  discover?: { activity: string; title: string } | null;
 }
 
 /** A placement question. Never carries the answer. */
@@ -601,7 +603,7 @@ export type DiscoveryKind = 'picture_choice' | 'play' | 'scenario' | 'ability' |
 export interface DiscoverySummary { uuid: string; kind: DiscoveryKind; title: string; intro: string; minutes: number; focus: string | null; done?: boolean }
 export interface DiscoveryList { suggested: DiscoverySummary | null; activities: DiscoverySummary[] }
 export interface DiscoveryOptionView { id: number; label: string; icon: string | null; image: string | null }
-export interface DiscoveryItemView { id: number; kind: 'choice' | 'ability'; prompt: string; image: string | null; options: DiscoveryOptionView[] }
+export interface DiscoveryItemView { id: number; kind: 'choice' | 'ability' | 'sort' | 'order'; prompt: string; image: string | null; options: DiscoveryOptionView[]; /** Sprint 8A: sort/order play tasks use the learning drag-and-drop renderer. */ question?: LearnerQuestion }
 export interface DiscoveryPlay extends DiscoverySummary { attempt: string; answered: number[]; items: DiscoveryItemView[] }
 export interface DiscoveryFinish { areas: { key: string; name: string; icon: string; colour: string; glow: number; says: string }[] }
 

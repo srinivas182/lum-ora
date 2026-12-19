@@ -143,6 +143,52 @@ class DiscoverySeeder extends Seeder
                     self::choice('Which question did you enjoy most?', 'Yimuphi umbuzo owuthokozele kakhulu?', [$o('The taxi times', 'Izikhathi zetekisi', $s('thinking', 0.6)), $o('The recipe', 'Iresiphi', $s('thinking', 0.4, 'interest', 'people', 0.3)), $o('The plant', 'Isitshalo', $s('nature', 0.7)), $o('The gears', 'Amagiya', $s('making', 0.7))]),
                 ],
             ],
+            // Sprint 8A: play tasks (sort and order), one per world.
+            [
+                'world' => 'little', 'kind' => 'play', 'focus' => 'leading', 'setting' => 'township', 'minutes' => 2,
+                'title' => self::t('Tidy-up time', 'Isikhathi sokuhlanza'),
+                'intro' => self::t('Help put everything where it belongs!', 'Siza ukubeka yonke into lapho ihlala khona!'),
+                'items' => [
+                    ['kind' => 'sort', 'prompt' => self::t('Put each thing where it lives.', 'Beka into ngayinye lapho ihlala khona.'),
+                        'groups' => [self::t('Toy box', 'Ibhokisi lamathoyizi'), self::t('Kitchen', 'Ekhishini')],
+                        'signals' => [['area' => 'leading', 'kind' => 'ability', 'value' => 0.8], ['area' => 'thinking', 'kind' => 'ability', 'value' => 0.4]],
+                        'options' => [$o('Ball', 'Ibhola', [], '⚽') + ['group' => 0], $o('Spoon', 'Isipuni', [], '🥄') + ['group' => 1], $o('Teddy', 'Ithedi', [], '🧸') + ['group' => 0], $o('Cup', 'Inkomishi', [], '🥤') + ['group' => 1]]],
+                    self::choice('Which job do you like best?', 'Yimuphi umsebenzi owuthanda kakhulu?', [$o('Tidying up', 'Ukuhlanza', $s('leading', 0.7), '🧹'), $o('Helping someone', 'Ukusiza othile', $s('people', 0.7), '🤝'), $o('Building something', 'Ukwakha okuthile', $s('making', 0.7), '🧱')]),
+                    ['kind' => 'order', 'prompt' => self::t('Put the morning in order.', 'Beka ukusa ngokulandelana.'),
+                        'signals' => [['area' => 'thinking', 'kind' => 'ability', 'value' => 0.8]],
+                        'options' => [$o('Wake up', 'Vuka', [], '😴'), $o('Wash', 'Geza', [], '🛁'), $o('Eat breakfast', 'Dla ibhulakufesi', [], '🥣'), $o('Go to school', 'Hamba uye esikoleni', [], '🎒')]],
+                ],
+            ],
+            [
+                'world' => 'rising', 'kind' => 'play', 'focus' => 'nature', 'setting' => 'rural', 'minutes' => 4,
+                'title' => self::t('Garden puzzles', 'Izimfumbe zengadi'),
+                'intro' => self::t('Sort and order things from the school garden.', 'Hlunga futhi ulandelanise izinto zasengadini yesikole.'),
+                'items' => [
+                    ['kind' => 'order', 'prompt' => self::t('Put the growing steps in order.', 'Beka izinyathelo zokukhula ngokulandelana.'),
+                        'signals' => [['area' => 'nature', 'kind' => 'ability', 'value' => 0.8]],
+                        'options' => [$o('Plant the seed', 'Tshala imbewu', [], '🌰'), $o('Water it', 'Yinisele', [], '💧'), $o('A shoot comes up', 'Kuvela ihlumela', [], '🌱'), $o('Flowers open', 'Izimbali ziyavuleka', [], '🌻')]],
+                    ['kind' => 'sort', 'prompt' => self::t('Living or not living?', 'Kuyaphila noma akuphili?'),
+                        'groups' => [self::t('Living', 'Kuyaphila'), self::t('Not living', 'Akuphili')],
+                        'signals' => [['area' => 'nature', 'kind' => 'ability', 'value' => 0.8]],
+                        'options' => [$o('Worm', 'Isibungu', [], '🪱') + ['group' => 0], $o('Stone', 'Itshe', [], '🪨') + ['group' => 1], $o('Tree', 'Isihlahla', [], '🌳') + ['group' => 0], $o('Spade', 'Ifosholo', [], '🪏') + ['group' => 1], $o('Bird', 'Inyoni', [], '🐦') + ['group' => 0]]],
+                    self::choice('Which garden job would you pick?', 'Yimuphi umsebenzi wasengadini ongawukhetha?', [$o('Find out why plants grow', 'Thola ukuthi kungani izitshalo zikhula', $s('nature')), $o('Build a fence', 'Yakha uthango', $s('making')), $o('Plan who waters on which day', 'Hlela ukuthi ubani onisela ngaluphi usuku', $s('leading')), $o('Paint a sign for the garden', 'Penda uphawu lwengadi', $s('creating'))]),
+                ],
+            ],
+            [
+                'world' => 'future', 'kind' => 'scenario', 'focus' => 'leading', 'setting' => 'city', 'minutes' => 6,
+                'title' => self::t('Running a fundraiser', 'Ukuqhuba umcimbi wokuqoqa imali'),
+                'intro' => self::t('Your youth group is raising money for a school trip.', 'Iqembu lakho lentsha liqoqa imali yohambo lwesikole.'),
+                'items' => [
+                    ['kind' => 'order', 'prompt' => self::t('Put the planning steps in a sensible order.', 'Beka izinyathelo zokuhlela ngokulandelana okunengqondo.'),
+                        'signals' => [['area' => 'leading', 'kind' => 'ability', 'value' => 0.8]],
+                        'options' => [$o('Agree on the goal', 'Vumelanani ngomgomo', []), $o('Make a budget', 'Yenza isabelomali', []), $o('Book the venue', 'Bhukha indawo', []), $o('Tell people about it', 'Tshela abantu ngakho', [])]],
+                    ['kind' => 'sort', 'prompt' => self::t('Needs or nice-to-haves for the trip?', 'Okudingekayo noma okuhle ukuba nakho ohambweni?'),
+                        'groups' => [self::t('Need', 'Kuyadingeka'), self::t('Nice to have', 'Kuhle ukuba nakho')],
+                        'signals' => [['area' => 'leading', 'kind' => 'ability', 'value' => 0.6], ['area' => 'thinking', 'kind' => 'ability', 'value' => 0.4]],
+                        'options' => [$o('Transport', 'Ezokuthutha', []) + ['group' => 0], $o('Permission slips', 'Amafomu emvume', []) + ['group' => 0], $o('Matching T-shirts', 'Izikibha ezifanayo', []) + ['group' => 1], $o('Water and lunch', 'Amanzi nokudla kwasemini', []) + ['group' => 0], $o('A speaker for music', 'Isipikha somculo', []) + ['group' => 1]]],
+                    self::choice('Which part would you lead?', 'Iyiphi ingxenye ongayihola?', [$o('The budget and money', 'Isabelomali nemali', $s('thinking', 0.6, 'interest', 'leading', 0.4)), $o('The posters and social media', 'Amaphosta nezinkundla zokuxhumana', $s('creating')), $o('Talking to sponsors', 'Ukukhuluma nabaxhasi', $s('leading')), $o('Looking after everyone on the day', 'Ukunakekela wonke umuntu ngalolo suku', $s('people'))]),
+                ],
+            ],
         ];
     }
 }

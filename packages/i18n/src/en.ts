@@ -472,6 +472,11 @@ export const en = {
   'ui.about-topics': ', about {topics}',
   'ui.safety-alerts-30-days': '{n} safety alerts in the last 30 days.',
   'ui.age': 'Age {age}',
+  'onboarding.discover.child': 'Let’s light up your Strength Map',
+  'onboarding.discover.parent': 'Discover what they enjoy',
+  'onboarding.discover.little': 'Pick what you love!',
+  'onboarding.discover.skip': 'Skip for now',
+  'onboarding.discover.body': 'A few quick choices. There are no wrong answers.',
 } as const;
 
 export type Strings = { [K in keyof typeof en]: string };
