@@ -34,10 +34,7 @@ export const en = {
   'home.little.lumi': 'Hi {name}! Tap a picture to play.',
   'home.rising.lumi': 'Hi {name}! Your learning path starts after onboarding.',
   'home.future.lumi': 'Hi {name}, I’m Lumi, your coach. Ask me anything once Lum AI arrives.',
-  'home.rising.path': 'Your learning path starts soon',
-  'home.future.rings': 'Daily rings for Explore, Learn and Build start after onboarding',
   'home.askLumi': 'Ask Lumi anything…',
-  'home.askLumiSoon': 'Lum AI arrives in Sprint 6',
   // Doors
   'door.explore': 'Explore',
   'door.learn': 'Learn',

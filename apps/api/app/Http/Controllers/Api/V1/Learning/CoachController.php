@@ -19,11 +19,12 @@ final class CoachController extends Controller
 {
     public function __construct(private readonly CoachEngine $coach) {}
 
-    public function start(LearnerProfile $learner, Topic $topic): JsonResponse
+    public function start(Request $request, LearnerProfile $learner, Topic $topic): JsonResponse
     {
         Gate::authorize('personalise', $learner);
+        $focus = $request->validate(['focus' => ['nullable', 'string', 'max:60']])['focus'] ?? null;
 
-        return response()->json(['data' => $this->present($this->coach->start($learner, $topic))], 201);
+        return response()->json(['data' => $this->present($this->coach->start($learner, $topic, $focus))], 201);
     }
 
     public function show(LearnerProfile $learner, CoachSession $session): JsonResponse

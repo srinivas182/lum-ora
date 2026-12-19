@@ -443,3 +443,27 @@ export const MASTERY_LABEL: Record<MasteryLevel, string> = {
   confident: 'Confident',
   mastered: 'Mastered',
 };
+
+/** Sprint 5A: one topic on the Learn home. */
+export interface HomeTopic {
+  topic: string;
+  title: string;
+  subject: string | null;
+  mastery: MasteryLevel;
+  ready: boolean;
+}
+
+/** GET /learners/{uuid}/home: the whole Learn home in one call (< 15 KB). */
+export interface LearnerHomeView {
+  available: boolean;
+  term: number | null;
+  daily_target: number;
+  today: (HomeTopic & { kind: 'grade' | 'catch_up'; ready_for: string | null })[];
+  continue: { kind: 'coach' | 'check' | 'test'; uuid: string; topic: string; title: string; answered?: number; length?: number } | null;
+  /** Each opens the coach focused on the skill. */
+  weak: { topic: string; title: string; subject: string | null; skill: string }[];
+  review: HomeTopic[];
+  /** This term's path (Rising, Studio); empty for Little Builders. */
+  trail: (HomeTopic & { done: boolean })[];
+  week: { subject: string | null; done: number; total: number; next: string | null }[];
+}
