@@ -7,6 +7,7 @@ import { DoorCard } from '@/components/door-card';
 import { GrewUp } from '@/components/grew-up';
 import { LearnBlocks, useLearnerHome } from '@/components/learn-home';
 import { WeekStrip } from '@/components/learning-calendar';
+import { LumSheet } from '@/components/lum-sheet';
 import { LumiSays } from '@/components/lumi';
 import { PinGate } from '@/components/pin-gate';
 import { Notice, WorldScreen } from '@/components/ui';
@@ -30,6 +31,7 @@ export default function Home() {
   const { enabled: lowData } = useLowData();
   const t = useT();
   const [gate, setGate] = useState(false);
+  const [lum, setLum] = useState(false);
   const c = world.colors;
   const name = learner?.display_name ?? '';
 
@@ -78,6 +80,11 @@ export default function Home() {
         <LumiSays text={lumiLine} />
       </View>
 
+      <Pressable accessibilityRole="button" accessibilityLabel="Ask Lumi" onPress={() => setLum(true)} style={[styles.ask, { backgroundColor: c.surface, borderColor: c.border }]}>
+        <Text style={[styles.askText, { color: c.textMuted }]}>✦ {world.key === 'little' ? 'Ask Lumi' : 'Ask Lumi anything…'}</Text>
+        <Text accessibilityElementsHidden>🎤 📷</Text>
+      </Pressable>
+      <LumSheet visible={lum} onClose={() => setLum(false)} context={{ type: 'free' }} />
       {home && <LearnBlocks home={home} />}
       {home?.learning_week && <WeekStrip week={home.learning_week} />}
 
@@ -100,6 +107,8 @@ const styles = StyleSheet.create({
   lock: { borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   chip: { alignSelf: 'flex-start', fontFamily: fontFamily.bodyBold, fontSize: 12, borderWidth: 1, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
   hero: { padding: 16, borderWidth: 1 },
+  ask: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', borderWidth: 1, borderRadius: 999, paddingHorizontal: 18, minHeight: 48 },
+  askText: { fontFamily: fontFamily.body, fontSize: 15 },
   doorsRow: { flexDirection: 'row', gap: 12 },
   doorsCol: { gap: 12 },
 });

@@ -5,7 +5,7 @@ import { AvatarBadge } from '@/components/avatar';
 import { ContactField, contactValue, type ContactMethod } from '@/components/contact-field';
 import { Card, GrownUpScreen, Row, Toggle } from '@/components/grown-up-ui';
 import { Button, CodeBoxes, Field, Input, Notice } from '@/components/ui';
-import { messageOf, request, type Learner, type LearnerPlan, type PlacementResult, MASTERY_LABEL, type CalendarView, type MasteryView } from '@/lib/api';
+import { messageOf, request, type Learner, type LearnerPlan, type PlacementResult, ApiError, MASTERY_LABEL, type CalendarView, type LumMessage, type MasteryView } from '@/lib/api';
 import { GoalPicker } from '@/components/learning-calendar';
 import { gatePassedRecently } from '@/session/gate-pass';
 import { useSession } from '@/session/session';
@@ -193,6 +193,7 @@ function LearningCard({ learner, token }: { learner: Learner; token: string | nu
       )}
       <DailyTarget learner={learner} token={token} />
       <ParentWeek learner={learner} token={token} />
+      <LumChats learner={learner} token={token} />
       {mastery && (
         <Text style={styles.result}>
           Mastery: {(['mastered', 'confident', 'practising'] as const).map((l) => `${mastery.topics.filter((t) => t.level === l).length} ${MASTERY_LABEL[l].toLowerCase()}`).join(' · ')}
@@ -222,6 +223,32 @@ function LearningCard({ learner, token }: { learner: Learner; token: string | nu
         </View>
       ))}
     </Card>
+  );
+}
+
+/** A younger child's Lumi chats (Sprint 5C): visible to parents until 14, then private. */
+function LumChats({ learner, token }: { learner: Learner; token: string | null }) {
+  const [chats, setChats] = useState<{ uuid: string; topic: string | null; first: string | null; flagged: boolean }[] | null>(null);
+  const [privateNow, setPrivate] = useState(false);
+  const [open, setOpen] = useState<{ uuid: string; messages: LumMessage[] } | null>(null);
+  useEffect(() => {
+    request<{ data: NonNullable<typeof chats> }>('GET', `/learners/${learner.uuid}/lum/conversations`, undefined, token).then((r) => setChats(r.data)).catch((e) => { if (e instanceof ApiError && e.status === 403) setPrivate(true); });
+  }, [learner.uuid, token]);
+  if (privateNow) return <Text style={[styles.item, { marginBottom: 8 }]}>From 14, {learner.first_name}’s Lumi chats are private. You are still told if something suggests they may need support.</Text>;
+  if (!chats) return null;
+  return (
+    <View style={{ gap: 4, marginBottom: 8 }}>
+      <Text style={styles.subject}>Lum AI chats</Text>
+      {chats.length === 0 && <Text style={styles.item}>{learner.first_name} hasn’t asked Lumi anything yet.</Text>}
+      {chats.slice(0, 8).map((c) => (
+        <View key={c.uuid}>
+          <Text accessibilityRole="button" style={styles.item} onPress={() => (open?.uuid === c.uuid ? setOpen(null) : void request<{ data: { messages: LumMessage[] } }>('GET', `/learners/${learner.uuid}/lum/conversations/${c.uuid}`, undefined, token).then((r) => setOpen({ uuid: c.uuid, messages: r.data.messages })))}>
+            {c.flagged ? '⚑ ' : '› '}{c.first ?? 'Photo question'}{c.topic ? ` · ${c.topic}` : ''}
+          </Text>
+          {open?.uuid === c.uuid && open.messages.map((m) => <Text key={m.uuid} style={[styles.why, { textDecorationLine: 'none' }]}>{m.role === 'lumi' ? 'Lumi' : learner.first_name}: {m.text}</Text>)}
+        </View>
+      ))}
+    </View>
   );
 }
 

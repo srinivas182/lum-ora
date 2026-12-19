@@ -101,6 +101,9 @@ final class BuildDataExport implements ShouldQueue
                     'answers' => DB::table('assessment_responses')->join('topics', 'topics.id', '=', 'assessment_responses.topic_id')->where('assessment_responses.learner_profile_id', $learner->id)
                         ->orderBy('assessment_responses.id')->get(['topics.title', 'assessment_responses.response', 'assessment_responses.correct', 'assessment_responses.answered_at'])
                         ->map(fn ($r): array => ['topic' => $r->title, 'response' => json_decode((string) $r->response, true), 'correct' => (bool) $r->correct, 'answered_at' => (string) $r->answered_at])->all(),
+                    'lum_ai_conversations' => DB::table('ai_conversations')->where('learner_profile_id', $learner->id)->orderBy('id')->get(['id', 'context_type', 'saved', 'created_at'])
+                        ->map(fn ($c): array => ['started_at' => (string) $c->created_at, 'about' => $c->context_type, 'saved' => (bool) $c->saved,
+                            'messages' => DB::table('ai_messages')->where('ai_conversation_id', $c->id)->orderBy('id')->get(['role', 'text', 'input', 'created_at'])->map(fn ($m): array => (array) $m)->all()])->all(),
                     'learning_days' => DB::table('learning_days')->where('learner_profile_id', $learner->id)->orderBy('date')->get(['date', 'items', 'seconds'])->map(fn ($r): array => (array) $r)->all(),
                 ],
                 'activity' => Activity::query()

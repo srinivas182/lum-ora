@@ -477,3 +477,44 @@ export interface CalendarView {
   week: LearningWeek;
   can_set_goal: boolean;
 }
+
+/** Sprint 5C: Lum AI. */
+export interface LumStatus {
+  available: boolean;
+  reason: 'consent' | 'plan' | 'test' | 'limit' | 'offline' | null;
+  message: string | null;
+  /** null = unlimited. */
+  remaining_today: number | null;
+  /** Voice consent given by the parent. */
+  voice: boolean;
+  /** A speech service is set up for the app's recorded questions. */
+  server_voice: boolean;
+}
+
+export interface LumMessage {
+  uuid: string;
+  role: 'learner' | 'lumi';
+  text: string;
+  input: 'text' | 'voice' | 'photo';
+  /** Hint ladder 1–4 when helping with a question. */
+  rung: number | null;
+  sources: { topic: string; title: string }[];
+  helplines: boolean;
+  has_image: boolean;
+  created_at: string;
+}
+
+export interface LumContext {
+  type: 'free' | 'item' | 'topic';
+  item?: string;
+  topic?: string;
+  attempts?: number;
+  finished?: boolean;
+}
+
+export interface LumReply {
+  conversation: string;
+  question: LumMessage;
+  reply: LumMessage;
+  remaining_today: number | null;
+}

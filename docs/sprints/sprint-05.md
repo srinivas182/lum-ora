@@ -1,6 +1,6 @@
 # Sprint 5 · Learning path and Lum AI core
 
-Phase 1 (Launch) · Weeks 11–12 · Teams A and B · **Status: approved 18 Dec 2026; revised 18 Dec 2026 to add photo questions (S5-5); in build: 5A and 5B delivered 19 Dec 2026**
+Phase 1 (Launch) · Weeks 11–12 · Teams A and B · **Status: approved 18 Dec 2026; revised 18 Dec 2026 to add photo questions (S5-5); in build: 5A, 5B and 5C delivered 19 Dec 2026**
 
 ---
 
@@ -73,6 +73,40 @@ Phase 1 (Launch) · Weeks 11–12 · Teams A and B · **Status: approved 18 Dec 
 - **API**: `GET /learners/{uuid}/calendar?month=YYYY-MM` (with `can_set_goal`), `PUT /learners/{uuid}/weekly-goal`. The home response now includes `learning_week`.
 - **POPIA export**: now has a `learning` section: goals, subjects, targets, mastery and its history, badges, coaching sessions, checks and tests, answers and learning days.
 - **Checks**: Pest passed 307 of 307, Larastan reported 0 errors, core tests passed 63 of 63, typecheck passed, and the Vite build and Expo Android export both completed.
+
+## 3c. What 5C delivered (19 Dec 2026)
+
+- **Grounded in Lumora's lessons**: published content is split into passages (`content_chunks`: explanation paragraphs, key words, worked examples and each question's worked solution). Passages are re-indexed on every publish and removed when content is withdrawn; `lum:reindex` rebuilds them all. Search covers only the learner's own grade subjects and plan topics, and the current topic always comes first. Each reply links its source ("From your lesson: Common fractions").
+  - *Change from §5.1:* retrieval uses Postgres full-text search, not pgvector embeddings. Passages are short and already limited to the learner's own topics, so exact-term search works well and costs nothing per passage. It also works on any Postgres; the local database has no pgvector. Embeddings can be added later behind `Retriever` without changing anything else.
+- **Hint ladder** (§5.2), one rung per request: nudge → key idea → one step → full explanation. The full explanation comes only after the learner has tried, or once the question is finished. A deterministic check stops the answer slipping out early: a reply that states the question's answer below rung 4 is rewritten, and if it happens again a safe coaching line is sent instead.
+- **Maths check**: every "expression = number" claim in a reply is evaluated (+ − × ÷, brackets, fractions, SA-style thousands). A wrong claim triggers one rewrite, then the safe fallback.
+- **Order of checks for every message**:
+  1. Consent (`ai_tutor`).
+  2. Plan: Standard has no Lum AI; Premium gets 30 messages a day and Platinum 100, counted from 00:00 SAST.
+  3. **Test lock**: no help while a check or test is open (server-enforced).
+  4. Photo safety.
+  5. At-risk signs: never sent to a model. The child gets a caring reply with Childline 116 and SADAG, and the parent is told once a day by e-mail or SMS, without quoting the child.
+  6. Moderation (blocklist plus OpenAI moderation when it is set up).
+  7. Model call.
+  8. Maths check, then answer-leak check.
+  9. Output moderation.
+- **Privacy**: names, phone numbers, e-mail addresses, ID numbers and street addresses are removed before text is sent, and no learner identifiers go to the provider. Conversations are kept 12 months (`lum:prune`, hourly) and are in the POPIA export. Parents can read chats until the child turns 14; after that they are private to the teen.
+- **Photo questions** (S5-5): the camera or an upload, shrunk on the device to 1280 px and about 300 KB. A vision model first checks the photo is safe, then transcribes it. Photos of faces or personal documents are politely refused. Photos are deleted within the hour unless the learner saves the chat, which keeps it for 12 months.
+- **Voice**:
+  - The website uses the browser's own speech recognition.
+  - The app records a short clip (AMR-WB on Android, 16 kHz WAV on iPhone), which `POST …/lum/transcribe` turns into text with Google, or with Azure for WAV.
+  - Either way the learner checks the words before sending.
+  - Voice needs the `voice_input` consent and a speech service set up in HQ.
+- **Screens, web and app, same design**:
+  - "Ask Lumi" bar on the home page.
+  - "✦ Ask Lumi" on every coaching question (passing the question, attempts and finished flag) and on topic pages.
+  - The chat sheet has type, mic and photo controls, plus "Save this chat".
+  - Little Builders hear Lumi's replies.
+  - Parents get a "Lum AI chats" card.
+- **Shared client**: `@lumora/api-client` now sends FormData as multipart, for photo and voice uploads.
+- *Change from §6:* replies arrive whole, not streamed; streaming comes with the full chat in Sprint 6.
+- **Tests**: `LumAiTest` (9 tests): indexing, ladder and answer leaks, maths fallback, test lock, plan and consent limits and the midnight reset, at-risk path and parent alert, photo reading, face refusal and pruning, parent visibility under and over 14, the maths evaluator, and removing personal details. Checks: Pest passed 316 of 316, Larastan reported 0 errors, typecheck and all JS tests passed, and the Vite build and Expo Android export both completed.
+- **Still needs Lumora**: approval of the tone and safety rules (§5.4, in `LumPrompts::RULES`), the final helpline list (`Safety::HELPLINES`), and AI and speech provider accounts.
 
 ## 4. Team A specification
 

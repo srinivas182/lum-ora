@@ -1,0 +1,148 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Api\V1\Learning;
+
+use App\Domain\Consent\ConsentLedger;
+use App\Domain\Consent\ConsentPurpose;
+use App\Domain\Learners\AgeWorld;
+use App\Domain\Lum\LumTutor;
+use App\Domain\Lum\LumUnavailable;
+use App\Domain\Speech\SpeechToText;
+use App\Http\Controllers\Controller;
+use App\Models\AiConversation;
+use App\Models\AiMessage;
+use App\Models\LearnerProfile;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
+
+/** Lum AI for learners (Sprint 5C) and, under 14, their parent's view of it. */
+final class LumController extends Controller
+{
+    public function __construct(private readonly LumTutor $lum) {}
+
+    /** Whether Lum can help now, and how many messages are left today. */
+    public function status(LearnerProfile $learner): JsonResponse
+    {
+        Gate::authorize('personalise', $learner);
+        $why = $this->lum->unavailable($learner);
+
+        return response()->json(['data' => [
+            'available' => $why === null || $why->reason === 'limit',
+            'reason' => $why?->reason,
+            'message' => $why?->getMessage(),
+            'remaining_today' => $this->lum->remainingToday($learner),
+            'voice' => app(ConsentLedger::class)->isGranted($learner, ConsentPurpose::VoiceInput),
+            'server_voice' => app(SpeechToText::class)->available(),
+        ]]);
+    }
+
+    public function ask(Request $request, LearnerProfile $learner): JsonResponse
+    {
+        Gate::authorize('personalise', $learner);
+        $data = $request->validate([
+            'text' => ['required_without:image', 'nullable', 'string', 'max:1500'],
+            'image' => ['nullable', 'image', 'mimes:jpeg,png,webp', 'max:2048'],
+            'input' => ['nullable', 'in:text,voice,photo'],
+            'conversation' => ['nullable', 'uuid'],
+            'context' => ['nullable', 'array'],
+            'context.type' => ['nullable', 'in:free,item,topic'],
+            'context.item' => ['nullable', 'uuid'],
+            'context.topic' => ['nullable', 'uuid'],
+            'context.attempts' => ['nullable', 'integer', 'min:0', 'max:50'],
+            'context.finished' => ['nullable', 'boolean'],
+        ]);
+        $conversation = isset($data['conversation']) ? AiConversation::query()->where('uuid', $data['conversation'])->where('learner_profile_id', $learner->id)->first() : null;
+        try {
+            $result = $this->lum->ask($learner, $conversation, trim((string) ($data['text'] ?? '')), (array) ($data['context'] ?? []), $data['input'] ?? ($request->hasFile('image') ? 'photo' : 'text'), $request->file('image'));
+        } catch (LumUnavailable $e) {
+            return response()->json(['message' => $e->getMessage(), 'reason' => $e->reason], $e->reason === 'limit' ? 429 : 423);
+        }
+
+        return response()->json(['data' => [
+            'conversation' => $result['conversation']->uuid,
+            'question' => $this->message($result['question']),
+            'reply' => $this->message($result['reply']),
+            'remaining_today' => $this->lum->remainingToday($learner),
+        ]], 201);
+    }
+
+    /** Short voice clip from the app → text the learner checks before sending. */
+    public function transcribe(Request $request, LearnerProfile $learner, SpeechToText $stt): JsonResponse
+    {
+        Gate::authorize('personalise', $learner);
+        abort_unless(app(ConsentLedger::class)->isGranted($learner, ConsentPurpose::VoiceInput), 403, 'Voice needs a grown-up’s permission.');
+        $data = $request->validate(['audio' => ['required', 'file', 'max:1024'], 'format' => ['required', 'in:amr-wb,wav']]);
+        try {
+            $text = $stt->transcribe((string) file_get_contents((string) $data['audio']->getRealPath()), $data['format'], $learner->home_language ?? 'en');
+        } catch (\RuntimeException $e) {
+            report($e);
+
+            return response()->json(['message' => 'I couldn’t hear that. Try typing instead.'], 422);
+        }
+
+        return response()->json(['data' => ['text' => $text]]);
+    }
+
+    /** Keep a conversation (and its photos) for 12 months. */
+    public function save(LearnerProfile $learner, AiConversation $conversation): JsonResponse
+    {
+        Gate::authorize('personalise', $learner);
+        abort_unless($conversation->learner_profile_id === $learner->id, 404);
+        $conversation->update(['saved' => true]);
+
+        return response()->json(['data' => ['saved' => true]]);
+    }
+
+    /**
+     * Conversations: the learner's own; a parent sees them while the child is under 14 (§6).
+     */
+    public function index(Request $request, LearnerProfile $learner): JsonResponse
+    {
+        Gate::authorize('view', $learner);
+        $this->parentMaySee($request, $learner);
+        $list = AiConversation::query()->with('topic:id,title')->where('learner_profile_id', $learner->id)->latest('last_message_at')->limit(50)->get();
+
+        return response()->json(['data' => $list->map(fn (AiConversation $c): array => [
+            'uuid' => $c->uuid, 'topic' => $c->topic?->title, 'context_type' => $c->context_type, 'saved' => $c->saved, 'flagged' => $c->flagged,
+            'last_message_at' => $c->last_message_at?->toIso8601String(),
+            'first' => AiMessage::query()->where('ai_conversation_id', $c->id)->where('role', 'learner')->orderBy('id')->value('text'),
+        ])]);
+    }
+
+    public function show(Request $request, LearnerProfile $learner, AiConversation $conversation): JsonResponse
+    {
+        Gate::authorize('view', $learner);
+        abort_unless($conversation->learner_profile_id === $learner->id, 404);
+        $this->parentMaySee($request, $learner);
+
+        return response()->json(['data' => [
+            'uuid' => $conversation->uuid, 'saved' => $conversation->saved,
+            'messages' => $conversation->messages()->orderBy('id')->get()->map(fn (AiMessage $m): array => $this->message($m)),
+        ]]);
+    }
+
+    private function parentMaySee(Request $request, LearnerProfile $learner): void
+    {
+        $user = $request->user();
+        $isLearner = $user !== null && $learner->user_id === $user->id;
+        $childSession = $user !== null && $user->canUseAbility('learner:'.$learner->uuid) && ! $user->canUseAbility('guardian');
+        if (! $isLearner && ! $childSession && $learner->world() === AgeWorld::Future) {
+            abort(403, 'From 14, Lum AI chats are private to the learner.');
+        }
+    }
+
+    /** @return array<string, mixed> */
+    private function message(AiMessage $m): array
+    {
+        return [
+            'uuid' => $m->uuid, 'role' => $m->role, 'text' => $m->text, 'input' => $m->input, 'rung' => $m->rung,
+            'sources' => $m->sources ?? [], 'helplines' => (bool) ($m->flags['helplines'] ?? false),
+            'has_image' => $m->image_path !== null && Storage::disk('local')->exists($m->image_path),
+            'created_at' => $m->created_at->toIso8601String(),
+        ];
+    }
+}
