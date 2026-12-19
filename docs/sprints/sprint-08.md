@@ -83,6 +83,23 @@ Phase 1 (Launch) · Weeks 17–18 · Teams A and B · **Status: plan approved 19
 - **Moved to 8C**: editing sort and order groups in the HQ discovery editor.
 - **Tests**: new `CareerLibraryTest` (5 tests: import with no duplicates and balanced areas; write and fact-check; failed check stays draft and stops after three tries; yearly re-check skips HQ edits; HQ editing and permissions). Checks: Pest passed 371 of 371, Larastan reported 0 errors, typecheck passed, and the Vite build completed. No app changes (HQ is web only).
 
+## 3c. What 8C delivered (19 Dec 2026)
+
+- **Careers in Explore on the website and in the app** (same design), below the Strength Map and discovery activities:
+  - **Ages 8–13**: "Careers that use your strengths"; **14–18**: "Your career matches", with a percent match (numbers only for The Studio, like the map).
+  - **Matching**: Σ(area weight × the learner's interest and ability) ÷ Σ weights, using only published careers. The first three suggestions always come from different main areas, and **no more than three share a main area**, so the list never narrows to one kind of job. Up to 8 suggestions.
+  - **Starter set**: before any evidence, one career per area, with a note to play discovery activities. A map that is still low-confidence everywhere shows "Try more discovery to sharpen these".
+  - **Why this?**: "Uses Making & building, your brightest area. Also uses Thinking & solving." plus up to two things the learner actually did ("You solved “fold a square”").
+  - **Save** (★) on cards and pages; **See all careers** to browse and search every career, filtered by area (S8-3: nothing is ruled out).
+- **Career page**: about, a day in the job, skills, strength areas, school subjects (needed or helpful), study routes with NQF level and duration, "In high demand", source with OFO code and date checked, Listen (read-aloud), and a "video coming soon" note for 8D.
+- **Ages 1–7: People who help us**: picture tiles that read a short line aloud when tapped, never matching. The writer now also gives each helper the simple word a young child uses ("Doctor" / "Udokotela") instead of the job title.
+- **Parent view** (website and app): the child's saved careers and top four matches with the reason; for 1–7, the helpers the child is meeting.
+- **Saving is the child's choice**: a teen or a child session can save; the parent's own login can look but not save.
+- **HQ discovery editor**: items can now be sort (with 2–3 groups) or order play tasks, with the strength they show; moved here from 8B.
+- **Shared code**: `@lumora/core` `careers.ts` (`whyLines`, `nqfLabel`, `careerSpeech`, with tests); 50 new English and isiZulu strings; `CareerCard`, `CareerPage`, `CareersOverview` types.
+- **API**: `GET learners/{uuid}/careers` (`?all=1&area=&q=` to browse), `GET …/careers/{slug}`, `POST/DELETE …/careers/{slug}/save`, `GET …/helpers`.
+- **Tests**: new `CareersExploreTest` (5), `DiscoveryTest` +1 (HQ sort task), `CareerLibraryTest` updated. Checks: Pest passed 377 of 377, Larastan reported 0 errors, typecheck and all JS tests passed, and the Vite build and Expo Android export both completed.
+
 ## 4. Specification
 
 ### 4.1 Play tasks and the starter map (8A)

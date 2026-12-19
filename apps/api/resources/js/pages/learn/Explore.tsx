@@ -2,6 +2,7 @@ import { Link } from '@inertiajs/react';
 import { worlds } from '@lumora/tokens';
 import { useEffect, useState } from 'react';
 import LearnLayout, { type LearnPageProps } from '../../components/LearnLayout';
+import { CareersSection } from '../../components/Careers';
 import { StrengthMap } from '../../components/StrengthMap';
 import { api, type DiscoveryList, type DiscoverySummary, type StrengthMapView } from '../../lib/api';
 import { useLocale, useT } from '../../lib/i18n';
@@ -34,6 +35,7 @@ export default function Explore({ learner }: LearnPageProps) {
                     </>
                 )}
             </section>
+            <CareersSection learnerUuid={learner.uuid} world={world} />
         </LearnLayout>
     );
 

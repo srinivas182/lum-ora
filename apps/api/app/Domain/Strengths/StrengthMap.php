@@ -124,6 +124,38 @@ final class StrengthMap
         return ['areas' => $areas, 'numbers' => $numbers, 'evidence_count' => $evidence->count(), 'updated_at' => $latest === null ? null : Carbon::parse((string) $latest->observed_at)->toIso8601String()];
     }
 
+    /**
+     * Raw scores per area for matching careers (Sprint 8C). Unlike
+     * `forLearner`, the numbers are always returned: they are used on the
+     * server and never shown to under-14s.
+     *
+     * @return array<string, array{interest: ?float, ability: ?float, glow: int, confidence: string, notes: list<string>}>
+     */
+    public function scores(LearnerProfile $learner, ?Carbon $at = null): array
+    {
+        $map = $this->forLearner($learner, 'en', $at);
+        $at ??= now();
+        $byArea = DB::table('strength_evidence')->join('strength_areas', 'strength_areas.id', '=', 'strength_evidence.strength_area_id')
+            ->where('learner_profile_id', $learner->id)->where('observed_at', '<=', $at)->orderByDesc('observed_at')
+            ->get(['strength_areas.key', 'strength_evidence.kind', 'strength_evidence.value', 'strength_evidence.weight', 'strength_evidence.observed_at', 'strength_evidence.note'])->groupBy('key');
+        $out = [];
+        foreach ($map['areas'] as $a) {
+            $key = (string) $a['key'];
+            /** @var Collection<int, object> $items */
+            $items = $byArea->get($key, collect());
+            $notes = [];
+            foreach ($items as $e) {
+                if ((float) $e->value > 0 && $e->note !== '' && ! in_array((string) $e->note, $notes, true)) {
+                    $notes[] = (string) $e->note;
+                }
+            }
+            $out[$key] = ['interest' => $this->score($items->where('kind', 'interest'), $at), 'ability' => $this->score($items->where('kind', 'ability'), $at),
+                'glow' => (int) $a['glow'], 'confidence' => (string) $a['confidence'], 'notes' => array_slice($notes, 0, 3)];
+        }
+
+        return $out;
+    }
+
     /** Monthly snapshot for "how my map changed" (§4.1). */
     public function snapshot(LearnerProfile $learner, ?Carbon $month = null): void
     {

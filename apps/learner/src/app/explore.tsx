@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { CareersSection } from '@/components/careers';
 import { StrengthMap } from '@/components/strength-map';
 import { WorldScreen } from '@/components/ui';
 import { WorldNav } from '@/components/world-nav';
@@ -55,6 +56,7 @@ export default function ExploreScreen() {
           {others.map((a) => card(a))}
         </View>
       )}
+      <CareersSection />
     </WorldScreen>
   );
 }

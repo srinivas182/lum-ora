@@ -8,7 +8,7 @@ type Path = { route: string; nqf: number; description: T; duration: string | nul
 interface Row { slug: string; title: string; ofo_code: string | null; status: string; demand: string | null; source_type: string; helper_icon: string | null; checked_at: string | null; nqf: string | null; problems: string[] }
 interface Selected {
     slug: string; ofo_code: string | null; demand: string | null; status: string; source_type: string; helper_icon: string | null;
-    name: Partial<T>; about: T | null; day: T | null; skills: { en: string[]; zu: string[] } | null; little: T | null;
+    name: Partial<T>; about: T | null; day: T | null; skills: { en: string[]; zu: string[] } | null; little: (T & { name?: T }) | null;
     nqf_min: number | null; nqf_max: number | null; sources: { label: string; url: string }[]; checked_at: string | null; checks: Record<string, unknown> | null;
     areas: Record<string, number>; subjects: Record<string, string>; paths: { route: string; nqf: number; description: Partial<T>; duration: string | null }[];
 }
@@ -176,7 +176,7 @@ function Editor({ career, canEdit, ai, areas, subjects }: { career: Selected; ca
             <Pair label="About" value={about} onChange={setAbout} long disabled={!canEdit} />
             <Pair label="A day in this job" value={day} onChange={setDay} long disabled={!canEdit} />
             <Pair label="Skills, one per line" value={skills} onChange={setSkills} long disabled={!canEdit} />
-            {career.little && <p className="rounded-xl bg-amber-50 p-3 text-sm"><b>For ages 1–7:</b> {career.little.en} <span className="text-lumora-muted">/ {career.little.zu}</span></p>}
+            {career.little && <p className="rounded-xl bg-amber-50 p-3 text-sm"><b>For ages 1–7{career.little.name ? ` (“${career.little.name.en}” / “${career.little.name.zu}”)` : ''}:</b> {career.little.en} <span className="text-lumora-muted">/ {career.little.zu}</span></p>}
             <Field label="People who help us icon (ages 1–7; empty = not shown to little ones)" htmlFor="helper-icon"><TextInput id="helper-icon" disabled={!canEdit} value={icon} onChange={(e) => setIcon(e.target.value)} className="w-24" /></Field>
 
             <div>

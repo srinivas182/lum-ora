@@ -9,6 +9,7 @@ import { Alert, ArrowLeft, Button, Card, Field, TextInput, WorldChip } from '../
 import { api, MASTERY_LABEL, messageOf, type Grade, type Learner, type LearnerPlan, type MasteryView, type PlacementResult, type CalendarView, type LumMessage, ApiError } from '../../lib/api';
 import { GoalPicker } from '../../components/LearningCalendar';
 import { ChildOverview } from '../../components/ParentDashboard';
+import { ParentCareersCard } from '../../components/Careers';
 import { ParentStrengthCard, SparkCards } from '../../components/StrengthMap';
 import { NotificationSettings } from '../../components/NotificationSettings';
 import { tr } from '../../lib/i18n';
@@ -305,6 +306,7 @@ function LearningTab({ learner }: { learner: Learner }) {
             <ChildOverview learnerUuid={learner.uuid} name={learner.first_name} />
             <SparkCards learnerUuid={learner.uuid} name={learner.first_name} />
             <ParentStrengthCard learnerUuid={learner.uuid} name={learner.first_name} world={learner.world.key} />
+            <ParentCareersCard learnerUuid={learner.uuid} name={learner.first_name} world={learner.world.key} />
             <Card><p className="font-bold">{tr('ui.no-plan-yet')}</p><p className="mt-1 text-sm text-lumora-muted">{tr('ui.children-under-grade-r-play-and')}</p></Card>
         </div>
     );
@@ -321,6 +323,7 @@ function LearningTab({ learner }: { learner: Learner }) {
             <ChildOverview learnerUuid={learner.uuid} name={learner.first_name} />
             <SparkCards learnerUuid={learner.uuid} name={learner.first_name} />
             <ParentStrengthCard learnerUuid={learner.uuid} name={learner.first_name} world={learner.world.key} />
+            <ParentCareersCard learnerUuid={learner.uuid} name={learner.first_name} world={learner.world.key} />
             <DailyTarget learnerUuid={learner.uuid} name={learner.first_name} />
             <ParentWeek learnerUuid={learner.uuid} name={learner.first_name} />
             <LumChats learnerUuid={learner.uuid} name={learner.first_name} />

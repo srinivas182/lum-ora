@@ -5,8 +5,9 @@ import { Alert, Button, Card, Field, Select, TextInput } from '../../components/
 
 type T = { en: string; zu: string };
 type Signal = { area: string; kind: 'interest' | 'ability'; value: number };
-type Option = { label: T; icon: string | null; correct: boolean; signals: Signal[] };
-type Item = { kind: 'choice' | 'ability'; prompt: T; difficulty: number | null; options: Option[] };
+type Option = { label: T; icon: string | null; correct: boolean; signals: Signal[]; group?: number | null };
+/** Sprint 8A/8C: sort and order play tasks carry their groups and strength signals on the item. */
+type Item = { kind: 'choice' | 'ability' | 'sort' | 'order'; prompt: T; difficulty: number | null; options: Option[]; groups?: T[] | null; signals?: Signal[] | null };
 type Body = { world: string; kind: string; focus: string | null; setting: string | null; minutes: number; title: T; intro: T; items: Item[] };
 type Checks = Record<string, unknown> | null;
 interface Row { uuid: string; title: string; kind: string; focus: string | null; setting: string | null; status: string; source: string; version: number; plays: number; checks: Checks }
@@ -31,6 +32,25 @@ const blankBody = (world: string, area: string): Body => ({
     title: { en: '', zu: '' }, intro: { en: '', zu: '' },
     items: [0, 1, 2].map(() => ({ kind: 'choice' as const, prompt: { en: '', zu: '' }, difficulty: null, options: [blankOption(area), blankOption(area)] })),
 });
+
+const move = <X,>(list: X[], from: number, to: number): X[] => {
+    const next = [...list];
+    const [x] = next.splice(from, 1);
+    next.splice(to, 0, x!);
+    return next;
+};
+
+/** Switching an item's kind gives it what that kind needs (play tasks: 3+ things, groups, item signals). */
+const retype = (item: Item, kind: Item['kind']): Item => {
+    const play = kind === 'sort' || kind === 'order';
+    const options = play && item.options.length < 3 ? [...item.options, { label: { en: '', zu: '' }, icon: null, correct: false, signals: [] }] : item.options;
+    return {
+        ...item, kind,
+        groups: kind === 'sort' ? (item.groups?.length ? item.groups : [{ en: '', zu: '' }, { en: '', zu: '' }]) : null,
+        signals: play ? (item.signals?.length ? item.signals : [{ area: item.options[0]?.signals[0]?.area ?? 'thinking', kind: 'ability', value: 0.8 }]) : null,
+        options: options.map((o) => ({ ...o, group: kind === 'sort' ? (o.group ?? 0) : null, correct: kind === 'ability' ? o.correct : false })),
+    };
+};
 
 /** HQ → Discovery (Sprint 7B): automatic activities, editor, preview and image library. */
 export default function Discovery({ canEdit, world, areas, counts, activities, selected, generator, images }: Props) {
@@ -188,18 +208,62 @@ function Editor({ initial, areas, canEdit, onSave }: { initial: Body; areas: Pro
                         <div key={i} className="rounded-2xl border border-lumora-line p-3">
                             <div className="flex flex-wrap items-end gap-2">
                                 <span className="font-bold">Item {i + 1}</span>
-                                <div className="w-60"><Select aria-label="Item kind" value={item.kind} disabled={ro} onChange={(e) => setItem(i, { ...item, kind: e.target.value as Item['kind'] })}>
+                                <div className="w-60"><Select aria-label="Item kind" value={item.kind} disabled={ro} onChange={(e) => setItem(i, retype(item, e.target.value as Item['kind']))}>
                                     <option value="choice">Choice (interests)</option><option value="ability">Puzzle (one right answer)</option>
+                                    <option value="sort">Play task: sort into groups</option><option value="order">Play task: put in order</option>
                                 </Select></div>
                                 <div className="min-w-[16rem] flex-1"><TextInput aria-label={`Question ${i + 1} (${lang})`} placeholder="Question" value={item.prompt[lang]} disabled={ro} onChange={(e) => setItem(i, { ...item, prompt: { ...item.prompt, [lang]: e.target.value } })} /></div>
                                 {canEdit && b.items.length > 3 && <button type="button" className="text-sm font-bold underline" onClick={() => setB({ ...b, items: b.items.filter((_, k) => k !== i) })}>Remove</button>}
                             </div>
+                            {(item.kind === 'sort' || item.kind === 'order') && (
+                                <div className="mt-2 space-y-2 rounded-xl bg-lumora-canvas p-2 text-sm">
+                                    <p className="font-bold">{item.kind === 'sort' ? 'Groups (2–3). Put each thing in its group below.' : 'Put the things in the right order. Learners see them shuffled.'}</p>
+                                    {item.kind === 'sort' && (
+                                        <div className="flex flex-wrap gap-2">
+                                            {(item.groups ?? []).map((g, k) => (
+                                                <span key={k} className="flex items-center gap-1">
+                                                    <TextInput aria-label={`Group ${k + 1} (${lang})`} value={g[lang]} disabled={ro} className="w-40"
+                                                        onChange={(e) => setItem(i, { ...item, groups: (item.groups ?? []).map((x, m) => (m === k ? { ...x, [lang]: e.target.value } : x)) })} />
+                                                    {canEdit && (item.groups ?? []).length > 2 && <button type="button" aria-label="Remove group" onClick={() => setItem(i, { ...item, groups: (item.groups ?? []).filter((_, m) => m !== k), options: item.options.map((o) => ({ ...o, group: o.group === k ? 0 : o.group != null && o.group > k ? o.group - 1 : o.group })) })}>×</button>}
+                                                </span>
+                                            ))}
+                                            {canEdit && (item.groups ?? []).length < 3 && <button type="button" className="font-bold underline" onClick={() => setItem(i, { ...item, groups: [...(item.groups ?? []), { en: '', zu: '' }] })}>Add a group</button>}
+                                        </div>
+                                    )}
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <span className="font-bold">Shows</span>
+                                        {(item.signals ?? []).map((sg, k) => (
+                                            <span key={k} className="flex items-center gap-1 rounded-xl bg-white px-2 py-1">
+                                                <Select aria-label="Task area" value={sg.area} disabled={ro} onChange={(e) => setItem(i, { ...item, signals: (item.signals ?? []).map((x, m) => (m === k ? { ...x, area: e.target.value } : x)) })}>
+                                                    {areas.map((a) => <option key={a.key} value={a.key}>{a.icon} {a.name}</option>)}
+                                                </Select>
+                                                <input aria-label="Task signal strength" type="number" step={0.1} min={0} max={1} value={sg.value} disabled={ro} className="w-16 rounded-lg border border-lumora-line px-1"
+                                                    onChange={(e) => setItem(i, { ...item, signals: (item.signals ?? []).map((x, m) => (m === k ? { ...x, value: Number(e.target.value) } : x)) })} />
+                                                {canEdit && (item.signals ?? []).length > 1 && <button type="button" aria-label="Remove signal" onClick={() => setItem(i, { ...item, signals: (item.signals ?? []).filter((_, m) => m !== k) })}>×</button>}
+                                            </span>
+                                        ))}
+                                        {canEdit && (item.signals ?? []).length < 2 && <button type="button" className="font-bold underline" onClick={() => setItem(i, { ...item, signals: [...(item.signals ?? []), { area: areas[0]?.key ?? 'thinking', kind: 'ability', value: 0.8 }] })}>Add a strength</button>}
+                                    </div>
+                                </div>
+                            )}
                             <ul className="mt-2 space-y-2">
                                 {item.options.map((o, j) => (
                                     <li key={j} className="flex flex-wrap items-center gap-2">
                                         <input aria-label="Built-in illustration (emoji)" className="h-12 w-14 shrink-0 rounded-xl border border-lumora-line text-center text-xl" value={o.icon ?? ''} disabled={ro} onChange={(e) => setOption(i, j, { ...o, icon: e.target.value || null })} />
                                         <div className="min-w-[12rem] flex-1"><TextInput aria-label={`Answer ${j + 1} (${lang})`} value={o.label[lang]} disabled={ro} onChange={(e) => setOption(i, j, { ...o, label: { ...o.label, [lang]: e.target.value } })} /></div>
-                                        {o.signals.map((s, k) => (
+                                        {item.kind === 'sort' && (
+                                            <Select aria-label="Group" value={String(o.group ?? 0)} disabled={ro} onChange={(e) => setOption(i, j, { ...o, group: Number(e.target.value) })}>
+                                                {(item.groups ?? []).map((g, k) => <option key={k} value={k}>{g[lang] || `Group ${k + 1}`}</option>)}
+                                            </Select>
+                                        )}
+                                        {item.kind === 'order' && (
+                                            <span className="flex gap-1 text-sm font-bold">
+                                                <span>{j + 1}.</span>
+                                                {canEdit && j > 0 && <button type="button" aria-label="Move up" onClick={() => setItem(i, { ...item, options: move(item.options, j, j - 1) })}>↑</button>}
+                                                {canEdit && j < item.options.length - 1 && <button type="button" aria-label="Move down" onClick={() => setItem(i, { ...item, options: move(item.options, j, j + 1) })}>↓</button>}
+                                            </span>
+                                        )}
+                                        {(item.kind === 'choice' || item.kind === 'ability') && o.signals.map((s, k) => (
                                             <span key={k} className="flex items-center gap-1 rounded-xl bg-lumora-canvas px-2 py-1">
                                                 <Select aria-label="Area" value={s.area} disabled={ro} onChange={(e) => setOption(i, j, { ...o, signals: o.signals.map((x, m) => (m === k ? { ...x, area: e.target.value } : x)) })}>
                                                     {areas.map((a) => <option key={a.key} value={a.key}>{a.icon}</option>)}
@@ -216,7 +280,7 @@ function Editor({ initial, areas, canEdit, onSave }: { initial: Body; areas: Pro
                                     </li>
                                 ))}
                             </ul>
-                            {canEdit && item.options.length < 4 && <button type="button" className="mt-2 text-sm font-bold underline" onClick={() => setItem(i, { ...item, options: [...item.options, blankOption(areas[0]?.key ?? 'thinking')] })}>Add an answer</button>}
+                            {canEdit && item.options.length < (item.kind === 'sort' || item.kind === 'order' ? 6 : 4) && <button type="button" className="mt-2 text-sm font-bold underline" onClick={() => setItem(i, { ...item, options: [...item.options, blankOption(areas[0]?.key ?? 'thinking')] })}>Add an answer</button>}
                         </div>
                     ))}
                     {canEdit && b.items.length < 8 && <Button variant="ghost" onClick={() => setB({ ...b, items: [...b.items, { kind: 'choice', prompt: { en: '', zu: '' }, difficulty: null, options: [blankOption(areas[0]?.key ?? 'thinking'), blankOption(areas[0]?.key ?? 'thinking')] }] })}>Add an item</Button>}

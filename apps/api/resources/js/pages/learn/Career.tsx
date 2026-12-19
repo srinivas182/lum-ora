@@ -1,0 +1,89 @@
+import { Link } from '@inertiajs/react';
+import { careerSpeech, nqfLabel } from '@lumora/core';
+import { worlds } from '@lumora/tokens';
+import { useEffect, useState } from 'react';
+import { WhyThis } from '../../components/Careers';
+import LearnLayout, { type LearnPageProps } from '../../components/LearnLayout';
+import { api, type CareerPage } from '../../lib/api';
+import { useLocale, useT } from '../../lib/i18n';
+import { speak } from '../../lib/speech';
+
+/** A career page (Sprint 8C), the same as the app. 1–7 get the short helper story; older learners the full page. */
+export default function Career({ learner, slug }: LearnPageProps & { slug: string }) {
+    const t = useT();
+    const locale = useLocale();
+    const world = learner.world.key;
+    const w = worlds[world];
+    const [c, setC] = useState<CareerPage | null>(null);
+    const [missing, setMissing] = useState(false);
+    useEffect(() => {
+        void api<{ data: CareerPage }>('GET', `/api/v1/learners/${learner.uuid}/careers/${slug}?lang=${locale}`).then((r) => setC(r.data)).catch(() => setMissing(true));
+    }, [learner.uuid, slug, locale]);
+    const little = world === 'little';
+    const box = { background: w.colors.surface, borderColor: w.colors.border, borderRadius: w.radius.lg };
+    const toggle = () => c && void api(c.saved ? 'DELETE' : 'POST', `/api/v1/learners/${learner.uuid}/careers/${c.slug}/save`).then(() => setC({ ...c, saved: !c.saved })).catch(() => undefined);
+
+    return (
+        <LearnLayout title={c?.name ?? t('careers.all')} active="explore">
+            <Link href={little ? '/learn/explore' : '/learn/careers'} className="font-bold underline" style={{ color: w.colors.accentText }}>← {t('careers.back')}</Link>
+            {missing && <p className="font-bold">{t('careers.none')}</p>}
+            {c && (
+                <article className="space-y-4">
+                    <header className="flex flex-wrap items-center gap-3">
+                        <span aria-hidden className="text-5xl">{c.icon}</span>
+                        <div className="flex-1">
+                            <h1 className="font-display text-3xl font-extrabold">{c.name}</h1>
+                            {!little && <p className="text-sm font-bold" style={{ color: w.colors.textMuted }}>{[c.demand === 'high' && t('careers.demand'), nqfLabel(c.nqf, t)].filter(Boolean).join(' · ')}</p>}
+                        </div>
+                        <button type="button" onClick={() => speak(careerSpeech(c, little), locale)} className="rounded-full border px-4 py-2 font-bold" style={{ borderColor: w.colors.border, minHeight: w.touchTarget }}>🔊 {t('careers.listen')}</button>
+                        {c.can_save && !little && (
+                            <button type="button" aria-pressed={c.saved} onClick={toggle} className="rounded-full px-4 py-2 font-bold" style={{ background: c.saved ? w.colors.accentSoft : w.colors.primary, color: c.saved ? w.colors.text : w.colors.onPrimary, minHeight: w.touchTarget }}>
+                                {c.saved ? `★ ${t('careers.unsave')}` : `☆ ${t('careers.save')}`}
+                            </button>
+                        )}
+                    </header>
+                    {little ? <p className="border p-5 text-xl font-bold" style={box}>{c.little || c.about}</p> : (
+                        <>
+                            {c.match && (
+                                <section className="border p-4" style={box}>
+                                    <p className="font-display text-lg font-extrabold">{c.match.percent !== null ? t('careers.percent', { n: c.match.percent }) : t(`careers.level.${c.match.level}`)}</p>
+                                    <WhyThis why={c.match.why} world={world} />
+                                </section>
+                            )}
+                            <p className="border p-4 text-sm font-semibold" style={{ ...box, color: w.colors.textMuted }}>🎬 {t('careers.video.soon')}</p>
+                            <Section title={t('careers.about')}><p>{c.about}</p></Section>
+                            <Section title={t('careers.day')}><p>{c.day}</p></Section>
+                            {c.skills.length > 0 && <Section title={t('careers.skills')}><ul className="flex flex-wrap gap-2">{c.skills.map((s) => <li key={s} className="rounded-full px-3 py-1 text-sm font-bold" style={{ background: w.colors.accentSoft }}>{s}</li>)}</ul></Section>}
+                            <Section title={t('careers.areas')}><p className="font-semibold">{c.areas.filter((a) => a.weight >= 0.5).map((a) => `${a.icon} ${a.name}`).join(' · ')}</p></Section>
+                            {c.subjects.length > 0 && (
+                                <Section title={t('careers.subjects')}>
+                                    <ul className="space-y-1">{c.subjects.map((s) => <li key={s.name} className="flex justify-between gap-2"><span>{s.name}</span><span className="text-sm font-bold" style={{ color: s.need === 'required' ? w.colors.accentText : w.colors.textMuted }}>{t(`careers.${s.need}`)}</span></li>)}</ul>
+                                </Section>
+                            )}
+                            <Section title={t('careers.paths')}>
+                                <ul className="space-y-2">
+                                    {c.paths.map((p, i) => (
+                                        <li key={i} className="rounded-2xl p-3" style={{ background: w.colors.backgroundAlt }}>
+                                            <p className="font-bold">{t(`careers.route.${p.route}`)} · {t('careers.nqf', { n: p.nqf })}{p.duration ? ` · ${p.duration}` : ''}</p>
+                                            <p className="text-sm">{p.description}</p>
+                                        </li>
+                                    ))}
+                                </ul>
+                                <p className="mt-2 text-xs" style={{ color: w.colors.textMuted }}>{t('careers.paths.note')}</p>
+                            </Section>
+                            {c.sources.length > 0 && (
+                                <p className="text-xs" style={{ color: w.colors.textMuted }}>
+                                    {t('careers.source', { source: c.sources.map((s) => s.label).join('; ') + (c.ofo_code ? ` (OFO ${c.ofo_code})` : ''), date: c.checked_at ?? '' })}
+                                </p>
+                            )}
+                        </>
+                    )}
+                </article>
+            )}
+        </LearnLayout>
+    );
+
+    function Section({ title, children }: { title: string; children: React.ReactNode }) {
+        return <section className="space-y-2 border p-4" style={box}><h2 className="font-display text-xl font-extrabold">{title}</h2>{children}</section>;
+    }
+}
