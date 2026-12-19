@@ -33,6 +33,8 @@ export default function Coach({ learner, topicUuid }: LearnPageProps & { topicUu
     const [summary, setSummary] = useState<CoachSummary | null>(null);
     const [phase, setPhase] = useState<Phase>('question');
     const [lum, setLum] = useState(false);
+    const [explain, setExplain] = useState<{ item: string; response: unknown | null } | null>(null);
+    const [lastResponse, setLastResponse] = useState<unknown>(null);
     const [example, setExample] = useState<number | null>(null);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string>();
@@ -69,6 +71,7 @@ export default function Coach({ learner, topicUuid }: LearnPageProps & { topicUu
         try {
             const { data } = await api<{ data: CoachAnswerReply }>('POST', `${base}/coach/${session.uuid}/answers`, { item: question.uuid, response, ms: Date.now() - shownAt.current });
             setReply(data);
+            setLastResponse(response);
             setPhase('feedback');
             if (little) speak(data.correct ? 'Well done!' : (data.feedback?.message ?? 'Let’s look at it together.'), lang);
         } catch (e) {
@@ -135,7 +138,7 @@ export default function Coach({ learner, topicUuid }: LearnPageProps & { topicUu
             )}
 
             {lum && question && (
-                <LumPanel learnerUuid={learner.uuid} world={world} language={lang} title={lesson?.topic.title} onClose={() => setLum(false)}
+                <LumPanel learnerUuid={learner.uuid} world={world} language={lang} title={lesson?.topic.title} onClose={() => { setLum(false); setExplain(null); }} explain={explain ?? undefined}
                     lesson={lesson?.explanation ? { title: lesson.topic.title, text: lesson.explanation.body.paragraphs.join(' '), href: `/learn/topics/${topicUuid}` } : null}
                     context={{ type: 'item', item: question.uuid, attempts: phase === 'feedback' ? 1 : 0, finished: phase === 'feedback' }} />
             )}
@@ -147,6 +150,7 @@ export default function Coach({ learner, topicUuid }: LearnPageProps & { topicUu
                             <button type="button" onClick={() => void readContent({ learnerUuid: learner.uuid, item: question.uuid, part: 'read_aloud', text: question.read_aloud, language: lang })} className="rounded-full border px-3 py-1.5 text-sm font-bold" aria-label="Read the question to me">🔊</button>
                             {(lesson?.worked_examples.length ?? 0) > 0 && <button type="button" onClick={() => setExample(0)} className="rounded-full border px-3 py-1.5 text-sm font-bold">Show me an example</button>}
                             <button type="button" onClick={() => setLum(true)} className="rounded-full border px-3 py-1.5 text-sm font-bold">✦ Ask Lumi</button>
+                            {phase === 'question' && <button type="button" onClick={() => { setExplain({ item: question.uuid, response: null }); setLum(true); }} className="rounded-full border px-3 py-1.5 text-sm font-bold">Explain this</button>}
                         </div>
                     </div>
                     <QuestionView key={question.uuid} question={question} world={world} disabled={busy || phase === 'feedback'} onAnswer={(r) => void answer(r)} />
@@ -160,6 +164,9 @@ export default function Coach({ learner, topicUuid }: LearnPageProps & { topicUu
                                     <p className="font-display text-xl font-extrabold">{reply.partial > 0 ? 'Nearly there.' : little ? 'Let’s look at it together.' : 'Not quite.'}</p>
                                     {reply.feedback?.message && <p className="font-bold">{reply.feedback.message}</p>}
                                     {(reply.feedback?.solution.length ?? 0) > 0 && <ol className="list-decimal space-y-1 pl-6">{reply.feedback!.solution.map((s, i) => <li key={i}>{s}</li>)}</ol>}
+                                    <button type="button" onClick={() => { setExplain({ item: question.uuid, response: lastResponse }); setLum(true); }} className="rounded-full border px-3 py-1.5 text-sm font-bold" style={{ borderColor: w.colors.border, background: w.colors.surface }}>
+                                        ✦ Explain my answer
+                                    </button>
                                 </div>
                             )}
                             {reply.offer_help && (

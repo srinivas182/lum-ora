@@ -506,6 +506,9 @@ export interface LumMessage {
   /** Studio tool this reply answered. */
   tool?: LumTool | null;
   feedback?: 'up' | 'down' | null;
+  /** Sprint 6B: reply language, and whether its wording was reported (hidden). */
+  language?: 'en' | 'zu';
+  withdrawn?: boolean;
   created_at: string;
 }
 
@@ -518,6 +521,7 @@ export interface LumContext {
   attempts?: number;
   finished?: boolean;
   tool?: LumTool;
+  language?: 'en' | 'zu';
 }
 
 export interface LumReply {

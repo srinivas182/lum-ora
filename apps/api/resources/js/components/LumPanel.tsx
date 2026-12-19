@@ -48,8 +48,10 @@ const REASONS: { key: string; label: string }[] = [
  * Every reply has passed the safety, maths and answer checks before any of it is shown; it is then
  * revealed word by word, and Stop ends it at once.
  */
-export function LumPanel({ learnerUuid, world, language, context, onClose, title, lesson }: {
+export function LumPanel({ learnerUuid, world, language, context, onClose, title, lesson, explain }: {
     learnerUuid: string; world: WorldKey; language: string; context: LumContext; onClose: () => void; title?: string;
+    /** "Explain this" (Sprint 6B): open straight into an explanation of this question, or of the learner's own answer. */
+    explain?: { item: string; response: unknown | null };
     /** The lesson card shown beside the chat (Sunrise Trail and The Studio on wide screens). */
     lesson?: { title: string; text: string; href: string } | null;
 }) {
@@ -68,6 +70,11 @@ export function LumPanel({ learnerUuid, world, language, context, onClose, title
     const [saved, setSaved] = useState(false);
     const [reasonFor, setReasonFor] = useState<string | null>(null);
     const [typing, setTyping] = useState(!little);
+    // English ⇄ isiZulu per chat (6B); starts in isiZulu for learners whose home language it is.
+    const [lang, setLang] = useState<'en' | 'zu'>(language === 'zu' ? 'zu' : 'en');
+    const lastExplain = useRef(explain ?? null);
+    const closeRef = useRef(onClose);
+    closeRef.current = onClose;
     const pending = useRef(0);
     const recogniser = useRef<Recogniser | null>(null);
     const file = useRef<HTMLInputElement>(null);
@@ -76,11 +83,16 @@ export function LumPanel({ learnerUuid, world, language, context, onClose, title
     const hasTopic = context.type !== 'free';
 
     useEffect(() => {
-        api<{ data: LumStatus }>('GET', base).then((r) => setStatus(r.data)).catch((e) => setError(messageOf(e)));
-        const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+        api<{ data: LumStatus }>('GET', base).then((r) => {
+            setStatus(r.data);
+            if (explain && r.data.available) void explainNow(explain, lang);
+        }).catch((e) => setError(messageOf(e)));
+        const onKey = (e: KeyboardEvent) => e.key === 'Escape' && closeRef.current();
         window.addEventListener('keydown', onKey);
         return () => { window.removeEventListener('keydown', onKey); recogniser.current?.stop(); stopReading(); };
-    }, [base, onClose]);
+        // Runs once per open panel: the parent's onClose changes every render.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [base]);
     useEffect(() => end.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }), [messages, busy, reveal]);
 
     // Word-by-word reveal of a checked reply; Stop shows what is there and ends it.
@@ -111,7 +123,7 @@ export function LumPanel({ learnerUuid, world, language, context, onClose, title
             if (body.image) form.append('image', body.image, 'question.jpg');
             form.append('input', body.input);
             if (conversation) form.append('conversation', conversation);
-            Object.entries({ ...context, tool: body.tool }).forEach(([k, v]) => v !== undefined && form.append(`context[${k}]`, typeof v === 'boolean' ? (v ? '1' : '0') : String(v)));
+            Object.entries({ ...context, tool: body.tool, language: lang }).forEach(([k, v]) => v !== undefined && form.append(`context[${k}]`, typeof v === 'boolean' ? (v ? '1' : '0') : String(v)));
             const r = await api<{ data: LumReply }>('POST', `${base}/messages`, form);
             if (ticket !== pending.current) return; // stopped while waiting
             setConversation(r.data.conversation);
@@ -120,7 +132,7 @@ export function LumPanel({ learnerUuid, world, language, context, onClose, title
             setStatus((s) => (s ? { ...s, remaining_today: r.data.remaining_today } : s));
             setText('');
             setInput('text');
-            if (little) speak(speakable(r.data.reply.text), language);
+            if (little) speak(speakable(r.data.reply.text), lang);
         } catch (e) {
             if (ticket !== pending.current) return;
             if (e instanceof ApiError && (e.status === 423 || e.status === 429)) setStatus((s) => (s ? { ...s, available: false, message: e.message } : s));
@@ -130,12 +142,48 @@ export function LumPanel({ learnerUuid, world, language, context, onClose, title
         }
     }
 
+    async function explainNow(what: { item: string; response: unknown | null }, inLanguage: 'en' | 'zu') {
+        lastExplain.current = what;
+        const ticket = ++pending.current;
+        setBusy(true);
+        setError(null);
+        try {
+            const r = await api<{ data: LumReply }>('POST', `${base}/explain`, { item: what.item, response: what.response, language: inLanguage, conversation });
+            if (ticket !== pending.current) return;
+            setConversation(r.data.conversation);
+            setMessages((m) => [...m, r.data.question, r.data.reply]);
+            setReveal({ uuid: r.data.reply.uuid, words: 0 });
+            setStatus((s) => (s ? { ...s, remaining_today: r.data.remaining_today } : s));
+            if (little) speak(speakable(r.data.reply.text), inLanguage);
+        } catch (e) {
+            if (ticket !== pending.current) return;
+            if (e instanceof ApiError && (e.status === 423 || e.status === 429)) setStatus((s) => (s ? { ...s, available: false, message: e.message } : s));
+            else setError(messageOf(e));
+        } finally {
+            if (ticket === pending.current) setBusy(false);
+        }
+    }
+
+    function switchLanguage(next: 'en' | 'zu') {
+        if (next === lang) return;
+        setLang(next);
+        // Re-explain the last explanation in the other language.
+        const last = [...messages].reverse().find((m) => m.role === 'lumi');
+        if (lastExplain.current && last && !busy) void explainNow(lastExplain.current, next);
+    }
+
+    async function reportWording(m: LumMessage) {
+        setMessages((all) => all.map((x) => (x.uuid === m.uuid ? { ...x, withdrawn: true } : x)));
+        await api('POST', `${base}/messages/${m.uuid}/report`, {}).catch(() => undefined);
+        void send({ text: lang === 'zu' ? 'Ngicela usho lokho ngenye indlela.' : 'Can you say that another way?', input: 'text' });
+    }
+
     function listen() {
         const R = recogniserClass();
         if (!R) return;
         if (listening) { recogniser.current?.stop(); return; }
         const r = new R();
-        r.lang = language === 'zu' ? 'zu-ZA' : language === 'af' ? 'af-ZA' : 'en-ZA';
+        r.lang = lang === 'zu' ? 'zu-ZA' : 'en-ZA';
         r.interimResults = true;
         r.onresult = (e) => { setText(Array.from(e.results).map((x) => x[0]?.transcript ?? '').join(' ')); setInput('voice'); setTyping(true); };
         r.onend = () => setListening(false);
@@ -174,16 +222,18 @@ export function LumPanel({ learnerUuid, world, language, context, onClose, title
                     <div key={m.uuid} className={m.role === 'learner' ? 'flex justify-end' : 'flex flex-col items-start gap-2'}>
                         <div className="max-w-[88%] rounded-2xl px-4 py-3" style={m.role === 'learner' ? { background: w.colors.primary, color: w.colors.onPrimary } : { background: w.colors.surface, border: `1px solid ${w.colors.border}` }}>
                             {m.input === 'photo' && m.role === 'learner' && <span className="mb-1 block text-xs font-bold opacity-80">📷 Photo</span>}
-                            {m.role === 'lumi' && !little
+                            {m.withdrawn ? <span className="text-sm italic opacity-70">Thanks for telling us. Lumi will say it another way.</span>
+                                : m.role === 'lumi' && !little
                                 ? <RichText text={shown(m)} maths={studio} className={studio ? 'text-[15px]' : ''} />
                                 : <span className={`whitespace-pre-line ${little && m.role === 'lumi' ? 'text-xl' : ''}`}>{shown(m)}</span>}
-                            {m.role === 'lumi' && reveal?.uuid !== m.uuid && (
+                            {m.role === 'lumi' && reveal?.uuid !== m.uuid && !m.withdrawn && (
                                 <span className="mt-2 flex flex-wrap items-center gap-2">
                                     {m.sources.map((s) => <Link key={s.topic} href={`/learn/topics/${s.topic}`} className="rounded-full px-2.5 py-1 text-xs font-bold" style={{ background: w.colors.accentSoft }}>From your lesson: {s.title}</Link>)}
-                                    <button type="button" aria-label="Read aloud" onClick={() => speak(speakable(m.text), language)} className="h-8 w-8 rounded-full text-sm hover:bg-black/5">🔊</button>
+                                    <button type="button" aria-label="Read aloud" onClick={() => speak(speakable(m.text), m.language ?? 'en')} className="h-8 w-8 rounded-full text-sm hover:bg-black/5">🔊</button>
                                     {!little && <>
                                         <button type="button" aria-label="Helpful" aria-pressed={m.feedback === 'up'} onClick={() => void rate(m, 'up')} className={`h-8 w-8 rounded-full text-sm hover:bg-black/5 ${m.feedback === 'up' ? 'bg-black/10' : ''}`}>👍</button>
                                         <button type="button" aria-label="Not helpful" aria-pressed={m.feedback === 'down'} onClick={() => void rate(m, 'down')} className={`h-8 w-8 rounded-full text-sm hover:bg-black/5 ${m.feedback === 'down' ? 'bg-black/10' : ''}`}>👎</button>
+                                        <button type="button" onClick={() => void reportWording(m)} className="text-xs font-bold underline opacity-70">Report wording</button>
                                     </>}
                                 </span>
                             )}
@@ -268,6 +318,12 @@ export function LumPanel({ learnerUuid, world, language, context, onClose, title
                     <div className="flex-1">
                         <h2 className="font-display text-lg font-extrabold">{little ? 'Talk to Lumi' : 'Ask Lumi'}</h2>
                         <p className="text-xs" style={{ color: w.colors.textMuted }}>{title ?? 'Your learning coach'}{status?.remaining_today != null && !little ? ` · ${status.remaining_today} questions left today` : ''}</p>
+                    </div>
+                    <div className="flex rounded-full border p-0.5 text-xs font-bold" role="radiogroup" aria-label="Language" style={{ borderColor: w.colors.border }}>
+                        {(['en', 'zu'] as const).map((l) => (
+                            <button key={l} type="button" role="radio" aria-checked={lang === l} onClick={() => switchLanguage(l)} className="rounded-full px-2.5 py-1.5"
+                                style={lang === l ? { background: w.colors.primary, color: w.colors.onPrimary } : undefined}>{l === 'en' ? 'English' : 'isiZulu'}</button>
+                        ))}
                     </div>
                     <button type="button" onClick={onClose} aria-label="Close" className="h-11 w-11 rounded-full text-xl hover:bg-lumora-canvas">×</button>
                 </header>

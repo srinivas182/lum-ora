@@ -20,6 +20,7 @@ use App\Models\AiConversation;
 use App\Models\AiMessage;
 use App\Models\ContentItem;
 use App\Models\LearnerProfile;
+use App\Models\Subject;
 use App\Models\Topic;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
@@ -39,6 +40,8 @@ final class LumTutor
     /** Fallback when a reply fails a check twice. */
     public const SAFE_FALLBACK = 'Let’s work it out together. What do you already know about this question, and what could the first step be?';
 
+    public const SAFE_FALLBACK_ZU = 'Ake sikusebenze ndawonye. Yini osuyazi ngalo mbuzo, futhi isinyathelo sokuqala singaba yini?';
+
     public function __construct(
         private readonly AiGateway $ai,
         private readonly Retriever $retriever,
@@ -50,6 +53,7 @@ final class LumTutor
         private readonly ConsentLedger $consents,
         private readonly CurriculumAccess $access,
         private readonly SafeguardingAlert $alert,
+        private readonly Glossary $glossary,
     ) {}
 
     /** Messages left today (null = unlimited), counted from 00:00 SAST. */
@@ -91,7 +95,7 @@ final class LumTutor
     }
 
     /**
-     * @param  array{type?: string, item?: string|null, topic?: string|null, attempts?: int, last_answer?: mixed, finished?: bool, tool?: string|null}  $context
+     * @param  array{type?: string, item?: string|null, topic?: string|null, attempts?: int, last_answer?: mixed, finished?: bool, tool?: string|null, language?: string|null, explain?: bool, response?: mixed}  $context
      * @return array{conversation: AiConversation, question: AiMessage, reply: AiMessage}
      */
     public function ask(LearnerProfile $learner, ?AiConversation $conversation, string $text, array $context = [], string $input = 'text', ?UploadedFile $image = null): array
@@ -140,11 +144,25 @@ final class LumTutor
         }
 
         $tool = isset($context['tool']) && isset(LumPrompts::TOOLS[$context['tool']]) && $learner->world() === AgeWorld::Future ? $context['tool'] : null;
-        $rung = $item !== null && $tool === null ? $this->rung($conversation, $context) : null;
-        $passages = $this->retriever->search($learner, $text, $topic?->id, $learner->home_language === 'zu' ? 'zu' : 'en');
-        $request = $this->request($learner, $conversation, $question, $text, $item, $rung, $passages, $imagePath !== null, $tool);
+        $language = ($context['language'] ?? 'en') === 'zu' ? 'zu' : 'en';
+        // "Explain this" (6B): before answering it never solves; after, the full explanation of their own answer.
+        $explain = $item !== null && (bool) ($context['explain'] ?? false) ? ((bool) ($context['finished'] ?? false) ? 'after' : 'before') : null;
+        $rung = $item !== null && $tool === null ? ($explain === 'after' ? 4 : ($explain === 'before' ? 1 : $this->rung($conversation, $context))) : null;
+        $passages = $this->retriever->search($learner, $text, $topic?->id, $language);
+        $subjectId = $topic?->subject_id;
+        $glossary = $language !== 'en' && $subjectId !== null ? $this->glossary->terms($subjectId, $language) : collect();
+        $keepEnglish = $subjectId === null || (bool) (Subject::query()->whereKey($subjectId)->value('keep_english_terms') ?? true);
+        $request = $this->request($learner, $conversation, $question, $text, $item, $rung, $passages, $imagePath !== null, $tool, $language, $glossary->all(), $explain, $keepEnglish, $context['response'] ?? null);
 
-        [$reply, $response, $flags] = $this->generate($request, $item, $rung);
+        [$reply, $response, $flags] = $this->generate($request, $item, $rung, $language);
+        if ($language !== 'en' && $response !== null && ! isset($flags['fallback'])) {
+            [$reply, $flags] = $this->checkTranslation($reply, $item, $rung, $flags);
+            // Every subject term used in English carries its agreed isiZulu explanation.
+            $missing = array_filter($this->glossary->used($reply, $glossary), fn (\stdClass $t): bool => ! str_contains(mb_strtolower($reply), mb_strtolower((string) $t->translation)));
+            if ($missing !== [] && $keepEnglish) {
+                $reply .= "\n\nAmagama: ".implode('; ', array_map(fn (\stdClass $t): string => "{$t->term} — {$t->translation}", $missing));
+            }
+        }
         $out = $this->moderation->check($reply);
         if (! $out['pass']) {
             [$reply, $flags] = [self::SAFE_FALLBACK, $flags + ['output_blocked' => $out['flagged']]];
@@ -160,6 +178,9 @@ final class LumTutor
         $extras = array_filter([
             'choices' => $learner->world() === AgeWorld::Little && $response !== null && ! isset($flags['fallback']) ? $this->choices($this->decode($response)['choices'] ?? []) : [],
             'tool' => $tool,
+            'language' => $language !== 'en' ? $language : null,
+            'explain' => $explain,
+            'terms' => $language !== 'en' ? array_map(fn (\stdClass $t): string => (string) $t->term, $this->glossary->used($reply, $glossary)) : [],
         ]);
         $answer = $this->store($conversation, $learner, 'lumi', $reply, rung: $rung, sources: $used, flags: $flags ?: null, response: $response, extras: $extras ?: null);
 
@@ -228,8 +249,9 @@ final class LumTutor
 
     /**
      * @param  Collection<int, object{id: int, topic_id: int, kind: string, text: string, title: string, topic_uuid: string}>  $passages
+     * @param  list<\stdClass>  $glossary
      */
-    private function request(LearnerProfile $learner, AiConversation $conversation, AiMessage $question, string $text, ?ContentItem $item, ?int $rung, $passages, bool $photo, ?string $tool = null): AiRequest
+    private function request(LearnerProfile $learner, AiConversation $conversation, AiMessage $question, string $text, ?ContentItem $item, ?int $rung, $passages, bool $photo, ?string $tool = null, string $language = 'en', array $glossary = [], ?string $explain = null, bool $keepEnglish = true, mixed $response = null): AiRequest
     {
         $names = [$learner->first_name, $learner->display_name];
         $lessons = $passages->values()->map(fn (object $p, int $i): string => '['.($i + 1)."] ({$p->title}) {$p->text}")->implode("\n");
@@ -239,19 +261,22 @@ final class LumTutor
             $context .= "\n\nThe question on the learner’s screen: ".($body['stem'] ?? $body['problem'] ?? '')
                 ."\nCorrect answer (for you only; follow the hint level): ".json_encode($body['answer'] ?? $body['correct'] ?? null)
                 ."\nWorked solution (for you only): ".implode(' ', array_map('strval', array_filter((array) ($body['solution'] ?? $body['steps'] ?? []), 'is_string')));
+            if ($response !== null) {
+                $context .= "\nThe learner’s answer: ".mb_substr((string) json_encode($response, JSON_UNESCAPED_UNICODE), 0, 600);
+            }
         }
 
         $history = AiMessage::query()->where('ai_conversation_id', $conversation->id)->whereKeyNot($question->id)->latest('id')->limit(6)->get()->reverse()
             ->map(fn (AiMessage $m): array => ['role' => $m->role === 'lumi' ? 'assistant' : 'user', 'content' => $this->safety->scrub($m->text, $names)])->values()->all();
         $messages = [...$history, ['role' => 'user', 'content' => $context."\n\nThe learner says: ".$this->safety->scrub($text, $names)]];
 
-        return new AiRequest('tutor', LumPrompts::system($learner->world(), $rung, $photo, $tool), $messages, maxTokens: $learner->world() === AgeWorld::Future ? 900 : 500, json: true, learnerId: $learner->id);
+        return new AiRequest('tutor', LumPrompts::system($learner->world(), $rung, $photo, $tool, $language, $glossary, $explain, $keepEnglish), $messages, maxTokens: $learner->world() === AgeWorld::Future ? 900 : 500, json: true, learnerId: $learner->id);
     }
 
     /**
      * @return array{0: string, 1: AiResponse|null, 2: array<string, mixed>}
      */
-    private function generate(AiRequest $request, ?ContentItem $item, ?int $rung): array
+    private function generate(AiRequest $request, ?ContentItem $item, ?int $rung, string $language = 'en'): array
     {
         $flags = [];
         for ($try = 0; $try < 2; $try++) {
@@ -271,7 +296,35 @@ final class LumTutor
             $request = new AiRequest($request->purpose, $request->system, [...$request->messages, ['role' => 'assistant', 'content' => $reply], ['role' => 'user', 'content' => $fix.' Write the reply again.']], $request->attachments, $request->maxTokens, true, $request->learnerId);
         }
 
-        return [self::SAFE_FALLBACK, $response, $flags + ['fallback' => true]];
+        return [$language === 'zu' ? self::SAFE_FALLBACK_ZU : self::SAFE_FALLBACK, $response, $flags + ['fallback' => true]];
+    }
+
+    /**
+     * isiZulu replies (S6-5, no human review): a second model translates the
+     * reply back into English and the maths, answer-leak and moderation checks
+     * run on that too, since those checks are strongest in English. A reply
+     * that fails is replaced with a safe isiZulu coaching line.
+     *
+     * @param  array<string, mixed>  $flags
+     * @return array{0: string, 1: array<string, mixed>}
+     */
+    private function checkTranslation(string $reply, ?ContentItem $item, ?int $rung, array $flags): array
+    {
+        $providers = $this->ai->providers();
+        try {
+            $back = trim((string) ($this->ai->complete(new AiRequest('tutor_check', 'Translate this isiZulu text into English accurately, keeping numbers and maths exactly. Reply with JSON: {"english": "..."}.',
+                [['role' => 'user', 'content' => $reply]], maxTokens: 900, json: true, preferProvider: $providers[1] ?? null))->json()['english'] ?? ''));
+        } catch (AiException) {
+            return [$reply, $flags + ['back_translation' => 'unavailable']];
+        }
+        $wrong = $this->maths->wrongClaims($back);
+        $leak = $rung !== null && $rung < 4 && $item !== null && $this->leaks($back, $item);
+        $mod = $this->moderation->check($back);
+        if ($wrong !== [] || $leak || ! $mod['pass']) {
+            return [self::SAFE_FALLBACK_ZU, $flags + ['back_translation' => mb_substr($back, 0, 2000), 'zu_fallback' => true, 'maths' => $wrong, 'leak' => $leak]];
+        }
+
+        return [$reply, $flags + ['back_translation' => mb_substr($back, 0, 2000)]];
     }
 
     /**
@@ -313,7 +366,7 @@ final class LumTutor
         }
         $answer = trim((string) $answer);
         $stem = (string) ($body['stem'] ?? '');
-        $pattern = '/(?<![\w.])'.preg_quote($answer, '/').'(?![\w.]|\/\d)/u';
+        $pattern = '/(?<![\w.])'.preg_quote($answer, '/').'(?![\w]|\.\d|\/\d)/u';
 
         return preg_match($pattern, $reply) === 1 && preg_match($pattern, $stem) !== 1;
     }

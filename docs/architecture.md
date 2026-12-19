@@ -139,6 +139,10 @@ All third-party providers are configured in **HQ → Integrations**, never in se
 
 - `App\Domain\Ai\AiRoutes` maps request purposes to groups (`tutor`, `photo`, `content`, `review`, `curriculum`) and returns the provider and model order for each call. It is cached for 60 seconds and reset when HQ saves. `BudgetAlerts` runs after every recorded call. HQ → AI is `HqAiController`, behind gates `hq.ai` (admin) and `hq.safety` (admin and support).
 
+## 4o. Home language (Sprint 6B)
+
+- `App\Domain\Lum\Glossary` (two-model build, report counts, replacement) and `LumTutor::checkTranslation` (back-translation by a second provider, then the English checks run again). Prompts get the language instruction and agreed terms from `LumPrompts::system()`.
+
 ## 5. API
 
 Versioned under `/api/v1`, JSON, rate-limited to 120 requests per minute per user or IP.
