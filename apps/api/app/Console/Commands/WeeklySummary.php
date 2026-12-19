@@ -8,6 +8,7 @@ use App\Domain\Family\ParentDashboard;
 use App\Domain\Notifications\Notifier;
 use App\Domain\Platform\PlatformSettings;
 use App\Domain\Progress\LearningDays;
+use App\Domain\Strengths\SparkCards;
 use App\Models\LearnerProfile;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\URL;
@@ -24,14 +25,14 @@ final class WeeklySummary extends Command
 
     protected $description = 'Send each parent the weekly summary for each child';
 
-    public function handle(Notifier $notifier, ParentDashboard $dashboard, PlatformSettings $settings): int
+    public function handle(Notifier $notifier, ParentDashboard $dashboard, PlatformSettings $settings, SparkCards $sparks): int
     {
         $local = now(LearningDays::ZONE);
         if (! $this->option('now') && ($local->dayOfWeek !== 0 || $local->hour !== $settings->int('weekly_summary_hour'))) {
             return self::SUCCESS;
         }
         $sent = 0;
-        LearnerProfile::query()->whereNotNull('onboarded_at')->with('guardian')->chunkById(100, function ($learners) use ($notifier, $dashboard, &$sent): void {
+        LearnerProfile::query()->whereNotNull('onboarded_at')->with('guardian')->chunkById(100, function ($learners) use ($notifier, $dashboard, $sparks, &$sent): void {
             foreach ($learners as $learner) {
                 $parent = $learner->guardian;
                 if ($parent === null) {
@@ -56,6 +57,10 @@ final class WeeklySummary extends Command
                     'params' => [$name, (string) $days, (string) $d['week']['goal'], $win, $help ?? '-', $link],
                 ]);
                 $sent++;
+                // Sprint 7D: for ages 1–7, one Spark Card question with Yes / Not this week buttons.
+                if ($sparks->eligible($learner)) {
+                    $sparks->sendQuestion($learner, $parent);
+                }
             }
         });
         $this->info("Sent {$sent} summaries.");

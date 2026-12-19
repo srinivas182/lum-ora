@@ -1,7 +1,7 @@
 import { compassPoint, compassPolygon, sparkStyle, topArea } from '@lumora/core';
 import { worlds, type WorldKey } from '@lumora/tokens';
 import { useEffect, useRef, useState } from 'react';
-import { api, type StrengthArea, type StrengthMapView } from '../lib/api';
+import { api, type SparkAnswer, type SparkCardsView, type StrengthArea, type StrengthMapView } from '../lib/api';
 import { useLocale, useT } from '../lib/i18n';
 import { speak } from '../lib/speech';
 import { Lumi } from './ui';
@@ -210,6 +210,58 @@ export function ParentStrengthCard({ learnerUuid, name, world }: { learnerUuid: 
                 )}
             </div>
             {map.evidence_count === 0 ? <p className="font-bold">{t('parent.strengths.empty', { name })}</p> : <StrengthMap map={map} world={world} parent />}
+        </section>
+    );
+}
+
+/** Spark Cards for the parent of a child aged 1–7 (Sprint 7D), the same as the app. */
+export function SparkCards({ learnerUuid, name }: { learnerUuid: string; name: string }) {
+    const t = useT();
+    const locale = useLocale();
+    const [view, setView] = useState<SparkCardsView | null>(null);
+    const [changing, setChanging] = useState<string | null>(null);
+    useEffect(() => { void api<{ data: SparkCardsView }>('GET', `/api/v1/learners/${learnerUuid}/spark-cards?lang=${locale}`).then((r) => setView(r.data)).catch(() => undefined); }, [learnerUuid, locale]);
+    if (!view?.eligible || view.cards.length === 0) return null;
+    const answer = (uuid: string, a: SparkAnswer) => {
+        setView({ ...view, cards: view.cards.map((c) => (c.uuid === uuid ? { ...c, answer: a } : c)) });
+        setChanging(null);
+        void api<{ data: { noticed: SparkCardsView['noticed'] } }>('POST', `/api/v1/learners/${learnerUuid}/spark-cards/${uuid}?lang=${locale}`, { answer: a, channel: 'web' })
+            .then((r) => setView((v) => (v ? { ...v, noticed: r.data.noticed } : v))).catch(() => undefined);
+    };
+    const allDone = view.cards.every((c) => c.answer !== null);
+    return (
+        <section id="sparks" className="space-y-3 rounded-3xl border border-lumora-line bg-white p-5" aria-label={t('sparks.title')}>
+            <h3 className="font-display text-lg font-extrabold">✨ {t('sparks.title')}</h3>
+            <p className="text-sm text-lumora-muted">{t('sparks.body', { name })}</p>
+            <ul className="space-y-3">
+                {view.cards.map((c) => (
+                    <li key={c.uuid} className="flex flex-wrap items-center gap-3 rounded-2xl bg-lumora-canvas p-3">
+                        <span aria-hidden className="text-3xl">{c.icon}</span>
+                        <span className="min-w-[12rem] flex-1 font-bold">{c.question}</span>
+                        {c.answer !== null && changing !== c.uuid ? (
+                            <span className="flex items-center gap-2 text-sm font-bold">
+                                {c.answer === 'yes' ? `✓ ${t('sparks.yes')}` : c.answer === 'no' ? t('sparks.no') : t('sparks.unsure')}
+                                <button type="button" className="underline" onClick={() => setChanging(c.uuid)}>{t('sparks.change')}</button>
+                            </span>
+                        ) : (
+                            <span className="flex gap-2">
+                                <button type="button" onClick={() => answer(c.uuid, 'yes')} className="min-h-11 rounded-xl bg-lumora-charcoal px-4 font-bold text-white">{t('sparks.yes')}</button>
+                                <button type="button" onClick={() => answer(c.uuid, 'no')} className="min-h-11 rounded-xl border border-lumora-line bg-white px-4 font-bold">{t('sparks.no')}</button>
+                                <button type="button" onClick={() => answer(c.uuid, 'not_sure')} className="min-h-11 rounded-xl px-3 text-sm font-bold underline">{t('sparks.unsure')}</button>
+                            </span>
+                        )}
+                    </li>
+                ))}
+            </ul>
+            {allDone && <p className="font-bold">{t('sparks.thanks')}</p>}
+            {view.noticed.length > 0 && (
+                <div>
+                    <h4 className="font-display font-extrabold">{t('sparks.noticed')}</h4>
+                    <ul className="mt-1 flex flex-wrap gap-2">
+                        {view.noticed.map((n) => <li key={n.text} className="rounded-full bg-lumora-canvas px-3 py-1 text-sm"><span aria-hidden>{n.icon}</span> {n.text}{n.times > 1 ? ` · ${t('sparks.times', { n: n.times })}` : ''}</li>)}
+                    </ul>
+                </div>
+            )}
         </section>
     );
 }

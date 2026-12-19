@@ -125,6 +125,9 @@ Route::prefix('hq')->name('hq.')->group(function (): void {
         Route::get('/strengths', [HqStrengthsController::class, 'index'])->name('strengths');
         Route::put('/strengths/areas/{area}', [HqStrengthsController::class, 'updateArea'])->whereNumber('area')->name('strengths.areas');
         Route::put('/strengths/subjects/{subject}', [HqStrengthsController::class, 'updateSubject'])->name('strengths.subjects');
+        Route::post('/strengths/spark-cards', [HqStrengthsController::class, 'saveCard'])->name('strengths.cards.store');
+        Route::put('/strengths/spark-cards/{card:uuid}', [HqStrengthsController::class, 'saveCard'])->name('strengths.cards.update');
+        Route::post('/strengths/spark-cards/generate', [HqStrengthsController::class, 'generateCards'])->name('strengths.cards.generate');
         Route::get('/discovery', [HqDiscoveryController::class, 'index'])->name('discovery');
         Route::post('/discovery', [HqDiscoveryController::class, 'store'])->name('discovery.store');
         Route::post('/discovery/generate', [HqDiscoveryController::class, 'generate'])->name('discovery.generate');

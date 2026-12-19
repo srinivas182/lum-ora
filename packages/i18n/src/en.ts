@@ -88,6 +88,15 @@ export const en = {
   'parent.strengths.reset': 'Reset the map',
   'parent.strengths.reset.confirm': 'This removes everything the map has learned about {name}. Continue?',
   'parent.strengths.empty': '{name} hasn’t played a discovery activity yet.',
+  'sparks.title': 'Spark Cards',
+  'sparks.body': 'Three quick questions about {name}’s week. Your answers help light up {name}’s sparks.',
+  'sparks.yes': 'Yes',
+  'sparks.no': 'Not this week',
+  'sparks.unsure': 'Not sure',
+  'sparks.thanks': 'Thank you! New cards come next week.',
+  'sparks.noticed': 'Sparks we’ve noticed',
+  'sparks.times': '{n} times',
+  'sparks.change': 'Change',
 } as const;
 
 export type Strings = { [K in keyof typeof en]: string };

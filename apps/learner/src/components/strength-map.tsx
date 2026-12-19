@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Alert, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Svg, { Line, Polygon, Text as SvgText } from 'react-native-svg';
 import { useT } from '@/i18n/use-t';
-import { request, type StrengthArea, type StrengthMapView } from '@/lib/api';
+import { request, type SparkAnswer, type SparkCardsView, type StrengthArea, type StrengthMapView } from '@/lib/api';
 import { useSession } from '@/session/session';
 import { deviceReadAloud } from '@/speech/read-aloud';
 import { fontFamily, useWorld } from '@/theme/world';
@@ -239,4 +239,65 @@ const styles = StyleSheet.create({
   small: { fontFamily: fontFamily.body, fontSize: 13 },
   body: { fontFamily: fontFamily.body, fontSize: 15 },
   bold: { fontFamily: fontFamily.bodyBold, fontSize: 15, color: '#17202D' },
+  spark7: { backgroundColor: '#F5F7FA', borderRadius: 16, padding: 12, gap: 10 },
+  answers: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  answer: { minHeight: 44, borderRadius: 12, paddingHorizontal: 14, justifyContent: 'center' },
+  answerLight: { backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E6E9EF' },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  noticed: { backgroundColor: '#F5F7FA', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6, fontFamily: fontFamily.body, fontSize: 13, color: '#17202D' },
 });
+
+/** Spark Cards for the parent of a child aged 1–7 (Sprint 7D), the same as the website. */
+export function SparkCards({ learnerUuid, name, token }: { learnerUuid: string; name: string; token: string | null }) {
+  const t = useT();
+  const { account } = useSession();
+  const locale = account?.locale ?? 'en';
+  const [view, setView] = useState<SparkCardsView | null>(null);
+  const [changing, setChanging] = useState<string | null>(null);
+  useEffect(() => {
+    request<{ data: SparkCardsView }>('GET', `/learners/${learnerUuid}/spark-cards?lang=${locale}`, undefined, token).then((r) => setView(r.data)).catch(() => undefined);
+  }, [learnerUuid, locale, token]);
+  if (!view?.eligible || view.cards.length === 0) return null;
+  const answer = (uuid: string, a: SparkAnswer) => {
+    setView({ ...view, cards: view.cards.map((c) => (c.uuid === uuid ? { ...c, answer: a } : c)) });
+    setChanging(null);
+    request<{ data: { noticed: SparkCardsView['noticed'] } }>('POST', `/learners/${learnerUuid}/spark-cards/${uuid}?lang=${locale}`, { answer: a, channel: 'app' }, token)
+      .then((r) => setView((v) => (v ? { ...v, noticed: r.data.noticed } : v))).catch(() => undefined);
+  };
+  const label = (a: SparkAnswer) => (a === 'yes' ? `✓ ${t('sparks.yes')}` : a === 'no' ? t('sparks.no') : t('sparks.unsure'));
+  return (
+    <View style={styles.parent} accessibilityLabel={t('sparks.title')}>
+      <Text style={styles.parentTitle}>✨ {t('sparks.title')}</Text>
+      <Text style={[styles.small, { color: '#647084' }]}>{t('sparks.body', { name })}</Text>
+      {view.cards.map((c) => (
+        <View key={c.uuid} style={styles.spark7}>
+          <View style={styles.rowHead}>
+            <Text style={{ fontSize: 28 }}>{c.icon}</Text>
+            <Text style={[styles.bold, { flex: 1 }]}>{c.question}</Text>
+          </View>
+          {c.answer !== null && changing !== c.uuid ? (
+            <View style={styles.rowHead}>
+              <Text style={styles.bold}>{label(c.answer)}</Text>
+              <Pressable accessibilityRole="button" onPress={() => setChanging(c.uuid)}><Text style={[styles.bold, { textDecorationLine: 'underline' }]}>{t('sparks.change')}</Text></Pressable>
+            </View>
+          ) : (
+            <View style={styles.answers}>
+              <Pressable accessibilityRole="button" onPress={() => answer(c.uuid, 'yes')} style={[styles.answer, { backgroundColor: '#17202D' }]}><Text style={[styles.bold, { color: '#FFFFFF' }]}>{t('sparks.yes')}</Text></Pressable>
+              <Pressable accessibilityRole="button" onPress={() => answer(c.uuid, 'no')} style={[styles.answer, styles.answerLight]}><Text style={styles.bold}>{t('sparks.no')}</Text></Pressable>
+              <Pressable accessibilityRole="button" onPress={() => answer(c.uuid, 'not_sure')} style={styles.answer}><Text style={[styles.small, { textDecorationLine: 'underline' }]}>{t('sparks.unsure')}</Text></Pressable>
+            </View>
+          )}
+        </View>
+      ))}
+      {view.cards.every((c) => c.answer !== null) && <Text style={styles.bold}>{t('sparks.thanks')}</Text>}
+      {view.noticed.length > 0 && (
+        <View style={{ gap: 6 }}>
+          <Text style={styles.bold}>{t('sparks.noticed')}</Text>
+          <View style={styles.chips}>
+            {view.noticed.map((n) => <Text key={n.text} style={styles.noticed}>{n.icon} {n.text}{n.times > 1 ? ` · ${t('sparks.times', { n: n.times })}` : ''}</Text>)}
+          </View>
+        </View>
+      )}
+    </View>
+  );
+}

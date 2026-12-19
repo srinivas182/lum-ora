@@ -604,3 +604,9 @@ export interface DiscoveryOptionView { id: number; label: string; icon: string |
 export interface DiscoveryItemView { id: number; kind: 'choice' | 'ability'; prompt: string; image: string | null; options: DiscoveryOptionView[] }
 export interface DiscoveryPlay extends DiscoverySummary { attempt: string; answered: number[]; items: DiscoveryItemView[] }
 export interface DiscoveryFinish { areas: { key: string; name: string; icon: string; colour: string; glow: number; says: string }[] }
+
+/** Sprint 7D: Spark Cards for parents of children aged 1–7. */
+export type SparkAnswer = 'yes' | 'no' | 'not_sure';
+export interface SparkCardView { uuid: string; icon: string; question: string; answer: SparkAnswer | null }
+export interface SparkNoticed { icon: string; text: string; area: string; times: number }
+export interface SparkCardsView { eligible: boolean; cards: SparkCardView[]; noticed: SparkNoticed[] }

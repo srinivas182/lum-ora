@@ -25,6 +25,7 @@ use App\Http\Controllers\Api\V1\Learning\LumController;
 use App\Http\Controllers\Api\V1\Learning\MasteryController;
 use App\Http\Controllers\Api\V1\Learning\OnboardingController;
 use App\Http\Controllers\Api\V1\Learning\PlacementController;
+use App\Http\Controllers\Api\V1\Learning\SparkCardsController;
 use App\Http\Controllers\Api\V1\Learning\SpeechController;
 use App\Http\Controllers\Api\V1\Learning\StrengthMapController;
 use App\Http\Controllers\Api\V1\Learning\SubjectsController;
@@ -124,6 +125,8 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         Route::get('learners/{learner}/strength-map', [StrengthMapController::class, 'show'])->name('learners.strengths.show');
         Route::delete('learners/{learner}/strength-map', [StrengthMapController::class, 'destroy'])->name('learners.strengths.reset');
         Route::get('learners/{learner}/discovery', [DiscoveryController::class, 'index'])->name('learners.discovery.index');
+        Route::get('learners/{learner}/spark-cards', [SparkCardsController::class, 'index'])->name('learners.sparks.index');
+        Route::post('learners/{learner}/spark-cards/{answer}', [SparkCardsController::class, 'answer'])->whereUuid('answer')->name('learners.sparks.answer');
         Route::post('learners/{learner}/discovery/{activity:uuid}/attempts', [DiscoveryController::class, 'start'])->withoutScopedBindings()->middleware('learning.time')->name('learners.discovery.start');
         Route::post('learners/{learner}/discovery/attempts/{attempt:uuid}/responses', [DiscoveryController::class, 'answer'])->withoutScopedBindings()->middleware(['throttle:120,1', 'learning.time'])->name('learners.discovery.answer');
         Route::post('learners/{learner}/discovery/attempts/{attempt:uuid}/finish', [DiscoveryController::class, 'finish'])->withoutScopedBindings()->name('learners.discovery.finish');

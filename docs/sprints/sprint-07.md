@@ -127,6 +127,28 @@ Phase 1 (Launch) · Weeks 15–16 · Teams A and B · **Status: approved 18 Dec 
 - **Fixed during the build**: a strict-typing error in the new core helpers, found by the workspace typecheck.
 - **Tests**: `DiscoveryTest` now has 8 tests (home suggestion, Explore and play pages). Core tests passed 71 of 71. Checks: Pest passed 358 of 358, Larastan reported 0 errors, typecheck and all JS tests passed, and the Vite build and Expo Android export both completed. Screens were checked in a browser for all three worlds.
 
+## 3d. What 7D delivered (19 Dec 2026)
+
+- **Spark Cards** for parents of children aged 1–7, on the child's page on the website and in the app (§4.4). For example: "This week, did Zinhle draw, paint or colour in?"
+  - Answers are **Yes**, **Not this week** or **Not sure**, and can be changed.
+  - Three cards a week, each from a different area. Areas with the least evidence come first. The same cards stay all week, and a card isn't asked again within 4 weeks.
+- **"Yes" becomes Strength Map evidence** ("Spotted at home: drew, painted or coloured"), at the Spark Card weight (40% by default).
+  - Changing the answer takes the evidence back.
+  - Only the parent can answer, never the child's session.
+- **"Sparks we've noticed"**: the last 12 weeks of "yes", most often first.
+- **The Sunday question on WhatsApp** (new notification type `spark_question`):
+  - With the weekly summary, the parent of a child aged 1–7 gets one waiting card with **Yes** and **Not this week** quick-reply buttons.
+  - A tap comes back through the WhatsApp webhook and is only accepted from the child's own parent's number.
+  - Push and in-Lumora messages link to the cards instead.
+  - Quick-reply buttons now work for any WhatsApp template (`OutboundMessage` `buttons`).
+- **18 built-in cards** (three per area) in English and isiZulu.
+- **Written and checked automatically** (S7-5; `spark-cards:top-up`, Mondays 03:50), keeping at least 5 published cards per area.
+  - A card is only published if moderation passes and a second model agrees it: fits the area, suits ages 1–7, assumes nothing about money or family, has the same meaning in isiZulu, and is kind.
+  - A card without the child's name placeholder never gets in.
+- **HQ → Strengths → Spark Cards**: every card with its status, source and how often parents said yes. Editors can write, edit or withdraw cards ({name} is required) and "Write 2 now" for an area.
+- **Tests**: `SparkCardsTest` (6 tests). Checks: Pest passed 364 of 364, Larastan reported 0 errors, typecheck and all JS tests passed, and the Vite build and Expo Android export both completed.
+- **Needed from Lumora**: approval of a WhatsApp template named for the Spark question, with two quick-reply buttons ("Yes", "Not this week"), in HQ → Notifications. Until then the question arrives in Lumora and by push.
+
 ## 4. Specification
 
 ### 4.1 Strength Map engine (7A)

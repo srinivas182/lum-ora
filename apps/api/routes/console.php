@@ -96,6 +96,7 @@ Schedule::call(fn () => app(MasteryService::class)->flagReviews())->name('master
 
 Schedule::command('lum:prune')->hourly()->name('lum-prune')->withoutOverlapping();
 Schedule::command('strengths:snapshot')->monthlyOn(1, '02:50')->name('strength-snapshots')->withoutOverlapping();
+Schedule::command('spark-cards:top-up')->weeklyOn(1, '03:50')->name('spark-cards-top-up')->withoutOverlapping();
 Schedule::command('discovery:top-up')->weeklyOn(1, '03:30')->name('discovery-top-up')->withoutOverlapping();
 Schedule::command('glossary:build')->weeklyOn(0, '03:10')->name('glossary-build')->withoutOverlapping();
 Schedule::call(fn () => app(Notifier::class)->releaseHeld())->name('notifications-release')->everyFiveMinutes();
