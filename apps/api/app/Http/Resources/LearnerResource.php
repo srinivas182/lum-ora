@@ -30,6 +30,7 @@ final class LearnerResource extends JsonResource
             'world' => $this->world()->toArray(),
             'grade' => $this->whenLoaded('grade', fn () => $this->grade?->only(['code', 'name'])),
             'home_language' => $this->home_language,
+            'onboarded' => $this->onboarded_at !== null,
             'avatar' => app(AvatarService::class)->choice($this->resource),
             'avatar_set' => $this->avatar !== null,
             'has_own_login' => $this->user_id !== null,

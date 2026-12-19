@@ -20,7 +20,14 @@ class LearnerProfileFactory extends Factory
             'first_name' => fake()->firstName(),
             'date_of_birth' => fake()->dateTimeBetween('-17 years', '-2 years')->format('Y-m-d'),
             'home_language' => 'en',
+            'onboarded_at' => now(),
         ];
+    }
+
+    /** A learner who has not been through onboarding yet (Sprint 3C). */
+    public function notOnboarded(): self
+    {
+        return $this->state(['onboarded_at' => null]);
     }
 
     public function aged(int $years): self

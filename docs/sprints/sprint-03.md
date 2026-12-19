@@ -1,6 +1,6 @@
 # Sprint 3 · Onboarding and curriculum
 
-Phase 1 (Launch) · Weeks 7–8 · Teams A and B · **Status: approved 18 Dec 2026; revised 18 Dec 2026 for the AI coaching model and fully automatic content (S3-8 to S3-10); in build: 3A and 3B delivered 19 Dec 2026** (roadmap in the [Sprints 3–7 review](https://claude.ai/artifact/UsTNpo7zoyPYVwhfm1RiQq))
+Phase 1 (Launch) · Weeks 7–8 · Teams A and B · **Status: approved 18 Dec 2026; revised 18 Dec 2026 for the AI coaching model and fully automatic content (S3-8 to S3-10); in build: 3A, 3B and 3C delivered 19 Dec 2026** (roadmap in the [Sprints 3–7 review](https://claude.ai/artifact/UsTNpo7zoyPYVwhfm1RiQq))
 
 ---
 
@@ -80,6 +80,23 @@ Every learner-facing screen ships in both codebases (Inertia web, Expo app) in t
 - **HQ → Content** (admins and content editors; reviewers can view, withdraw and retry but not edit): coverage per topic and level, the last run, "Fill" per topic or for the whole subject, and each item with its checks, review scores, JSON, versions, Edit (a new version through the same checks), Withdraw and replace, Try again, and roll back to any version that passed every check.
 - **Learner API**: `GET /learners/{uuid}/topics/{uuid}/lesson` (published explanation and worked examples in the learner's language, falling back to English; "Coming soon" when empty) and `POST /learners/{uuid}/content/{uuid}/report`. Shared types in `@lumora/api-client`. The lesson view with "Report a problem" appears on web and app with the plan in 3D; practice questions are served by the coach player in Sprint 4.
 - **Not sent to any provider**: learner data of any kind.
+
+## 3c. What 3C delivered (19 Dec 2026)
+
+- **Onboarding, web and app, same steps and design** (`learn/Onboarding` page and the app's `onboarding` screen): one question per screen, progress bar, back at any step, saved per step so it resumes on any device. A learner who has not finished is sent there on both (web: any learner page; app: the router guard).
+  - Steps: grade → languages → subjects (Grades 10–12 only) → avatar → goals → placement (not for ages 1–3) → done.
+  - **Ages 1–3:** parent mode ("For grown-ups"), "Not at school yet" age groups, home language only, parent goals, no placement.
+  - **Ages 4–7:** big picture choices read aloud (Grade R–3 first, "See every grade" for the rest).
+  - **Grade sanity check:** a grade more than a year from the usual one for the child's age asks a parent to confirm; a child cannot confirm it.
+  - **Languages:** Home Language from all 12 official languages, and from Grade 1 a different First Additional Language; this sets the learner's subjects (3A rules).
+  - **Grades 10–12:** Mathematics, Mathematical Literacy or Technical Mathematics plus three electives, each with "What is this?".
+  - **Goals:** up to 2 (parent, ages 1–3) or 3, per world; ages 14–18 can add what they are aiming for after school.
+  - Finishing needs grade, languages and (Grades 10–12) subjects; avatar, goals and placement can be skipped and done later.
+- **Placement engine** (S3-4): adaptive across a ladder of this grade's topics up to the current term, then one and two grades below. A right answer climbs (or gets harder at the top), a wrong one steps down and notes a gap. It stops after 8–12 questions (5–6 for Little Builders) once two answers in a row at the same level agree. The child only ever sees "Thanks!" and progress dots; answers, solutions and difficulty never leave the server. "I’m not sure" and "That’s enough for now" are always there. A subject is offered once it has at least 6 published questions; otherwise "We’ll ask you later".
+  - Results per subject: where to start, "secure up to", and gaps with confidence (earlier-grade gaps become catch-up in 3D). Parents see them via `GET /learners/{uuid}/placements/results`; children cannot.
+- **School term** comes from `SchoolCalendar` (usual Term 1–4 months) until HQ holds the official 2027 calendar in 3D.
+- **API:** `GET /learners/{uuid}/onboarding`, `PUT …/onboarding/{step}`, `POST …/onboarding/finish`; `GET|POST /learners/{uuid}/placements`, `GET …/placements/{uuid}`, `POST …/answers`, `POST …/finish`, `GET …/placements/results`. Learners now carry `onboarded`. Shared types in `@lumora/api-client`.
+- **Tables:** `learner_profiles.onboarding`, `learner_goals`, `placement_sessions`, `placement_answers`.
 
 ## 4. Team B specification
 
