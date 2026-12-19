@@ -8,6 +8,7 @@ import ParentLayout from '../../components/ParentLayout';
 import { Alert, ArrowLeft, Button, Card, Field, TextInput, WorldChip } from '../../components/ui';
 import { api, MASTERY_LABEL, messageOf, type Grade, type Learner, type LearnerPlan, type MasteryView, type PlacementResult, type CalendarView, type LumMessage, ApiError } from '../../lib/api';
 import { GoalPicker } from '../../components/LearningCalendar';
+import { ChildOverview } from '../../components/ParentDashboard';
 import { NotificationSettings } from '../../components/NotificationSettings';
 
 interface ConsentState {
@@ -297,7 +298,12 @@ function LearningTab({ learner }: { learner: Learner }) {
     if (error) return <Alert tone="error">{error}</Alert>;
     if (!plan) return <p className="text-lumora-muted">Loading…</p>;
     if (!learner.onboarded) return <Card><p className="font-bold">{learner.first_name} hasn’t finished getting started yet.</p><p className="mt-1 text-sm text-lumora-muted">Open Lumora for {learner.first_name} to choose a grade, languages and goals. Their plan appears here afterwards.</p></Card>;
-    if (!plan.available) return <Card><p className="font-bold">No plan yet.</p><p className="mt-1 text-sm text-lumora-muted">Children under Grade R play and explore; there is no school plan.</p></Card>;
+    if (!plan.available) return (
+        <div className="space-y-5">
+            <ChildOverview learnerUuid={learner.uuid} name={learner.first_name} />
+            <Card><p className="font-bold">No plan yet.</p><p className="mt-1 text-sm text-lumora-muted">Children under Grade R play and explore; there is no school plan.</p></Card>
+        </div>
+    );
 
     return (
         <div className="space-y-5">
@@ -308,6 +314,7 @@ function LearningTab({ learner }: { learner: Learner }) {
                     <Link href={`/parent/children/${learner.uuid}?tab=plan`} className="mt-2 inline-block font-bold underline">See plans</Link>
                 </Card>
             )}
+            <ChildOverview learnerUuid={learner.uuid} name={learner.first_name} />
             <DailyTarget learnerUuid={learner.uuid} name={learner.first_name} />
             <ParentWeek learnerUuid={learner.uuid} name={learner.first_name} />
             <LumChats learnerUuid={learner.uuid} name={learner.first_name} />

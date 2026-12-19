@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domain\Home;
 
 use App\Domain\Assessment\AssessmentEngine;
+use App\Domain\Family\LearningTime;
 use App\Domain\Learners\AgeWorld;
 use App\Domain\Mastery\MasteryService;
 use App\Domain\Progress\LearningDays;
@@ -68,6 +69,7 @@ final class LearnerHome
             'trail' => $learner->world() === AgeWorld::Little ? [] : $items->where('kind', '!=', 'catch_up')->take(30)->map(fn (object $i): ?array => ($b = $brief((int) $i->topic_id)) === null ? null : $b + ['done' => $i->status === 'done'])->filter()->values()->all(),
             'week' => $this->week($items, $topics),
             'learning_week' => $this->days->week($learner),
+            'rest' => app(LearningTime::class)->status($learner),
         ];
     }
 
@@ -133,7 +135,7 @@ final class LearnerHome
      * @param  \Illuminate\Database\Eloquent\Collection<int, Topic>  $topics
      * @return list<array<string, mixed>>
      */
-    private function weak(LearnerProfile $learner, array $levels, $topics): array
+    public function weak(LearnerProfile $learner, array $levels, $topics): array
     {
         $rows = DB::table('assessment_responses')->where('learner_profile_id', $learner->id)->where('answered_at', '>', now()->subDays(30))
             ->orderByDesc('answered_at')->limit(400)->get(['topic_id', 'skills', 'correct', 'partial']);

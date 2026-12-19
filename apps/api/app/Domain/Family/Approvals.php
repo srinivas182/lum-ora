@@ -1,0 +1,102 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Domain\Family;
+
+use App\Domain\Curriculum\LearnerSubjects;
+use App\Domain\Notifications\Notifier;
+use App\Domain\Plan\PlanGenerator;
+use App\Models\LearnerProfile;
+use App\Models\User;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * Changes a learner asks for and a parent decides (Sprint 6D): FET subject
+ * changes (locked after the first choice, Sprint 3) and plan upgrades a teen
+ * asks for. One pending request of each kind per learner.
+ */
+final class Approvals
+{
+    public function __construct(private readonly LearnerSubjects $subjects, private readonly Notifier $notifier) {}
+
+    /** @param  array<string, mixed>  $payload */
+    public function request(LearnerProfile $learner, User $by, string $kind, array $payload): object
+    {
+        if ($kind === 'subjects') {
+            // Check the choice is valid now, without saving it.
+            DB::beginTransaction();
+            try {
+                $this->subjects->choose($learner, array_values(array_map('strval', (array) $payload['codes'])), $by, true);
+            } finally {
+                DB::rollBack();
+            }
+        }
+        DB::table('approvals')->where('learner_profile_id', $learner->id)->where('kind', $kind)->where('status', 'pending')->update(['status' => 'cancelled', 'updated_at' => now()]);
+        $uuid = (string) Str::uuid();
+        DB::table('approvals')->insert(['uuid' => $uuid, 'learner_profile_id' => $learner->id, 'requested_by' => $by->id, 'kind' => $kind, 'payload' => json_encode($payload), 'created_at' => now(), 'updated_at' => now()]);
+        if ($learner->guardian !== null) {
+            $what = $kind === 'subjects' ? 'change their subjects' : 'move to the '.ucfirst((string) ($payload['plan'] ?? 'Premium')).' plan';
+            $this->notifier->send($learner->guardian, 'approval_request', ['title' => "{$learner->first_name} asked to {$what}", 'body' => 'Open Lumora to approve or decline.', 'url' => "/parent/children/{$learner->uuid}"]);
+        }
+
+        return (object) DB::table('approvals')->where('uuid', $uuid)->first();
+    }
+
+    /** @return array{status: string, next: string|null} */
+    public function decide(string $uuid, User $parent, bool $approve): array
+    {
+        $approval = DB::table('approvals')->where('uuid', $uuid)->first();
+        $learner = $approval ? LearnerProfile::query()->find($approval->learner_profile_id) : null;
+        if ($approval === null || $learner === null || $learner->guardian_user_id !== $parent->id) {
+            abort(404);
+        }
+        if ($approval->status !== 'pending') {
+            throw ValidationException::withMessages(['approval' => 'This request has already been answered.']);
+        }
+        $payload = (array) json_decode((string) $approval->payload, true);
+        $next = null;
+        if ($approve && $approval->kind === 'subjects') {
+            $this->subjects->choose($learner, array_values(array_map('strval', (array) ($payload['codes'] ?? []))), $parent, true);
+            if ($learner->onboarded_at !== null) {
+                app(PlanGenerator::class)->generate($learner, 'subjects');
+            }
+        }
+        if ($approve && $approval->kind === 'plan') {
+            $next = "/parent/children/{$learner->uuid}?tab=plan"; // the parent pays; nothing is charged here
+        }
+        $status = $approve ? 'approved' : 'declined';
+        DB::table('approvals')->where('id', $approval->id)->update(['status' => $status, 'decided_by' => $parent->id, 'decided_at' => now(), 'updated_at' => now()]);
+        activity('family')->causedBy($parent)->performedOn($learner)->event("approval_{$status}")->withProperties(['kind' => $approval->kind])->log("Request {$status}");
+        $this->notifier->send($learner, 'approval_decided', [
+            'title' => $approve ? 'Your grown-up said yes!' : 'Your grown-up said not now',
+            'body' => $approval->kind === 'subjects' ? ($approve ? 'Your new subjects are ready.' : 'Your subjects stay the same for now.') : ($approve ? 'Your grown-up will set up the new plan.' : 'Your plan stays the same for now.'),
+            'url' => '/learn/me',
+        ]);
+
+        return ['status' => $status, 'next' => $next];
+    }
+
+    /** @return list<array<string, mixed>> pending requests for a parent's children */
+    public function pendingFor(User $parent): array
+    {
+        return DB::table('approvals')->join('learner_profiles', 'learner_profiles.id', '=', 'approvals.learner_profile_id')
+            ->where('learner_profiles.guardian_user_id', $parent->id)->where('approvals.status', 'pending')->orderBy('approvals.id')
+            ->get(['approvals.uuid', 'approvals.kind', 'approvals.payload', 'approvals.created_at', 'learner_profiles.uuid as learner', 'learner_profiles.first_name'])
+            ->map(fn (object $a): array => ['uuid' => $a->uuid, 'kind' => $a->kind, 'learner' => $a->learner, 'first_name' => $a->first_name,
+                'summary' => $this->summary($a->kind, (array) json_decode((string) $a->payload, true)), 'created_at' => (string) $a->created_at])->all();
+    }
+
+    /** @param  array<string, mixed>  $payload */
+    private function summary(string $kind, array $payload): string
+    {
+        if ($kind === 'plan') {
+            return 'Move to '.ucfirst((string) ($payload['plan'] ?? 'Premium')).(isset($payload['note']) ? ': “'.mb_substr((string) $payload['note'], 0, 140).'”' : '');
+        }
+        $names = DB::table('subjects')->whereIn('code', (array) ($payload['codes'] ?? []))->orderBy('name')->pluck('name')->all();
+
+        return 'Subjects: '.implode(', ', $names);
+    }
+}

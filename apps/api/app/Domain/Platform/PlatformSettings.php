@@ -24,6 +24,7 @@ final class PlatformSettings
         'payment_grace_days' => ['label' => 'Failed payment grace (days)', 'help' => 'After a renewal fails, the learner keeps their plan this long while we remind the parent.', 'default' => 7, 'min' => 0, 'max' => 30],
         'refund_window_days' => ['label' => 'Self-service refund window (days)', 'help' => 'Parents can refund their first payment themselves within this many days.', 'default' => 7, 'min' => 0, 'max' => 30],
         'staff_session_idle_minutes' => ['label' => 'HQ idle timeout (minutes)', 'help' => 'HQ staff are signed out after this long without activity.', 'default' => 30, 'min' => 5, 'max' => 120],
+        'weekly_summary_hour' => ['label' => 'Weekly summary hour (Sunday, SAST)', 'help' => 'When parents get the weekly summary for each child, 0–23. Default 18.', 'default' => 18, 'min' => 0, 'max' => 23],
         'ai_monthly_budget_usd' => ['label' => 'AI monthly budget (US$)', 'help' => 'HQ admins are e-mailed at 80% and 100%. At 100%, bulk content generation pauses and Lum AI moves to its fallback (cheaper) model; it is never switched off.', 'default' => 300, 'min' => 0, 'max' => 100000],
         'content_items_per_topic' => ['label' => 'Questions per topic', 'help' => 'The content engine keeps at least this many published questions per topic and language, spread over five difficulty levels.', 'default' => 40, 'min' => 10, 'max' => 200],
         // Sprint 4D: mastery rules (§5.3), editable so they can be tuned if they feel unfair.

@@ -1,6 +1,6 @@
 # Sprint 6 · Lum AI experience and parents
 
-Phase 1 (Launch) · Weeks 13–14 · Teams A and B · **Status: approved 18 Dec 2026; revised 18 Dec 2026 for fully automatic content (S6-5); in build: 6A, 6B and 6C delivered 19 Dec 2026**
+Phase 1 (Launch) · Weeks 13–14 · Teams A and B · **Status: approved 18 Dec 2026; revised 18 Dec 2026 for fully automatic content (S6-5); delivered 19 Dec 2026 (6A–6D, PRs #22–#25)**
 
 ---
 
@@ -107,6 +107,25 @@ Phase 1 (Launch) · Weeks 13–14 · Teams A and B · **Status: approved 18 Dec 
 - **HQ → Notifications**: types (on/off and default channels; the safety alert is locked on), WhatsApp templates and their status, app and website push status with device counts, web push key generation, delivery in the last 7 days, and "Send me a test".
 - **API**: `GET/PUT /me/notification-preferences` (with `?learner=` for a child), `POST/DELETE /me/push-tokens`, `GET /me/notifications`, `POST /me/notifications/read`, `GET /app-config`.
 - **Tests**: `NotificationsTest` (9 tests), `WebPushTest` (the RFC vector and a round trip), plus Lum privacy. Checks: Pest passed 339 of 339, Larastan reported 0 errors, typecheck and all JS tests passed (app 8 of 8), and the Vite build and Expo Android export both completed.
+
+## 3d. What 6D delivered (19 Dec 2026)
+
+- **Parent dashboard**, the same on the website and in the app:
+  - *Family view* (top of My family): each child's week (learning days against the goal, minutes, sessions, newly mastered topics) and any safety alert.
+  - *Child view* (the child's Learning tab): week figures, mastery changes, mastery by subject (counts the parent sees; the child sees only the words), weak topics each with a **home tip**, and Lum AI use.
+  - Home tips are written automatically (`GenerateHomeTip`, moderated, with a plain fallback such as "Ask Zinhle to teach you one thing about …").
+- **Learning time controls** per child: daily limit (15–120 min or none), bedtime (until 05:00 SAST) and Lum AI on/off.
+  - Enforced on the server (`learning.time` middleware, HTTP 423) for Lum AI, coaching and tests, so they apply on every device. A parent's own session is never blocked.
+  - The learner's home shows a calm "Time to rest. See you tomorrow!" screen with a resting Lumi in place of the day's topics.
+- **Approvals**:
+  - A teen (Grades 10–12) can ask to change electives under My subjects. The choice is checked against the grade's subject rules before it is sent.
+  - A Studio learner can ask for Premium from Lum AI's closed panel.
+  - The parent approves or declines on the website or in the app (and gets a notification). Approving subjects re-applies them and rebuilds the plan. Approving a plan opens the child's Subscription tab. The learner is told the outcome (`approval_decided`).
+- **Weekly summary** (`notifications:weekly-summary`): Sundays at 18:00 SAST by default (HQ → Settings `weekly_summary_hour`), WhatsApp template with child, days, goal, a win, a topic to help with and a link, otherwise SMS or e-mail.
+  - Every summary has a signed one-tap stop link. Replying STOP, *yeka* or *ima* on WhatsApp also stops parent WhatsApp messages.
+- **Payment receipts** now go through the notifications service (`payment_receipt`).
+- **API**: `GET /parent/dashboard`, `GET /learners/{uuid}/dashboard`, `PUT /learners/{uuid}/controls`, `POST /learners/{uuid}/approvals`, `POST /approvals/{uuid}`.
+- **Tests**: `ParentDashboardTest` (5 tests). Checks: Pest passed 344 of 344, Larastan reported 0 errors, typecheck and all JS tests passed, and the Vite build and Expo Android export both completed.
 
 ## 4. Team A specification
 

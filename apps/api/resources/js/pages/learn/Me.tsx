@@ -2,6 +2,7 @@ import { Link, router } from '@inertiajs/react';
 import { worlds } from '@lumora/tokens';
 import { AvatarFigure } from '../../components/avatar';
 import { MonthCalendar } from '../../components/LearningCalendar';
+import { MySubjects } from '../../components/MySubjects';
 import LearnLayout, { type LearnPageProps } from '../../components/LearnLayout';
 import { WorldChip } from '../../components/ui';
 import { useLowData } from '../../lib/low-data';
@@ -30,6 +31,7 @@ export default function Me({ learner, ownLogin }: LearnPageProps) {
 
             <Progress learnerUuid={learner.uuid} world={learner.world.key} />
             <MonthCalendar learnerUuid={learner.uuid} world={learner.world.key} />
+            <MySubjects learnerUuid={learner.uuid} world={learner.world.key} />
 
             <fieldset className="space-y-3 rounded-[var(--lm-radius-lg)] border bg-white p-5" style={{ borderColor: w.colors.border }}>
                 <legend className="px-1 font-display text-lg font-extrabold">Low-data mode{lowData.enabled ? ' · on' : ''}</legend>

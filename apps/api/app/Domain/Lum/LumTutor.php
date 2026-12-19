@@ -77,6 +77,9 @@ final class LumTutor
         if (! $this->consents->isGranted($learner, ConsentPurpose::AiTutor)) {
             return new LumUnavailable('consent', 'Lumi needs a grown-up’s permission first. Ask your parent to switch on Lum AI in Lumora.');
         }
+        if (! $learner->lum_enabled) {
+            return new LumUnavailable('off', 'Lumi is switched off for now. Ask your grown-up if you need help.');
+        }
         $limit = $this->entitlements->limit($learner, 'lum_ai.daily_messages');
         if ($limit === 0) {
             return new LumUnavailable('plan', 'Lum AI is part of Premium. Ask a grown-up about it.');

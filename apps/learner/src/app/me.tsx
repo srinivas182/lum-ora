@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Avatar } from '@/components/avatar';
 import { MonthCalendar } from '@/components/learning-calendar';
+import { MySubjects } from '@/components/my-subjects';
 import { PinGate } from '@/components/pin-gate';
 import { Button, WorldBadge, WorldScreen } from '@/components/ui';
 import { WorldNav } from '@/components/world-nav';
@@ -51,6 +52,7 @@ export default function Me() {
 
       <MyProgress />
       <MonthCalendar />
+      <MySubjects />
 
       <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border, borderRadius: world.radius.lg, flexDirection: 'column', alignItems: 'stretch' }]}>
         <Text style={[styles.section, { color: c.text }]}>{t('me.lowData')}{enabled ? ' · on' : ''}</Text>

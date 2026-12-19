@@ -82,7 +82,15 @@ export default function Home({ learner }: LearnPageProps) {
                 <span>✦ {world === 'little' ? 'Ask Lumi' : 'Ask Lumi anything…'}</span><span aria-hidden>🎤 📷</span>
             </button>
             {lum && <LumPanel learnerUuid={learner.uuid} world={world} language={learner.home_language} context={{ type: 'free' }} onClose={() => setLum(false)} />}
-            {home && <LearnBlocks home={home} world={world} />}
+            {home?.rest?.resting ? (
+                <section aria-label="Time to rest" className="flex items-center gap-5 border p-6" style={{ background: w.colors.accentSoft, borderColor: w.colors.border, borderRadius: w.radius.lg }}>
+                    <Lumi size={84} mood="thinking" />
+                    <div>
+                        <p className="font-display text-2xl font-extrabold">Time to rest. See you tomorrow!</p>
+                        <p className="mt-1" style={{ color: w.colors.textMuted }}>{home.rest.reason === 'bedtime' ? 'It’s past bedtime. Lumi is resting too.' : 'You’ve done your learning for today. Well done!'}</p>
+                    </div>
+                </section>
+            ) : home && <LearnBlocks home={home} world={world} />}
             {home?.learning_week && <WeekStrip week={home.learning_week} world={world} />}
 
             <div className={world === 'little' ? 'grid grid-cols-3 gap-4' : 'grid gap-3 sm:grid-cols-3'}>

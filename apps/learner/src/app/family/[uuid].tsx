@@ -8,6 +8,7 @@ import { Button, CodeBoxes, Field, Input, Notice } from '@/components/ui';
 import { messageOf, request, type Learner, type LearnerPlan, type PlacementResult, ApiError, MASTERY_LABEL, type CalendarView, type LumMessage, type MasteryView } from '@/lib/api';
 import { GoalPicker } from '@/components/learning-calendar';
 import { NotificationSettings } from '@/components/notification-settings';
+import { ChildOverview } from '@/components/parent-dashboard';
 import { gatePassedRecently } from '@/session/gate-pass';
 import { useSession } from '@/session/session';
 import { fontFamily } from '@/theme/world';
@@ -81,6 +82,7 @@ export default function ChildSettings() {
       <View style={{ alignItems: 'flex-start' }}><AvatarBadge choice={learner.avatar} world={learner.world.key} size={72} /></View>
       {notice && <Notice tone={notice.tone}>{notice.text}</Notice>}
 
+      <ChildOverview learnerUuid={learner.uuid} name={learner.first_name} token={guardianToken} />
       <LearningCard learner={learner} token={guardianToken} />
 
       <Card title="Consent & privacy" body="What Lumora may do for this child. Required items keep the account working.">

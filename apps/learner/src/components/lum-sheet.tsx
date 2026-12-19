@@ -70,6 +70,7 @@ export function LumSheet({ visible, onClose, context, title, lesson, explain }: 
   const [error, setError] = useState<string>();
   const [recording, setRecording] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [asked, setAsked] = useState(false);
   const [reveal, setReveal] = useState<{ uuid: string; words: number } | null>(null);
   const [reasonFor, setReasonFor] = useState<string | null>(null);
   const [typing, setTyping] = useState(!little);
@@ -308,7 +309,14 @@ export function LumSheet({ visible, onClose, context, title, lesson, explain }: 
           })}
           {busy && <ActivityIndicator color={c.primary} accessibilityLabel="Lumi is thinking" />}
           {closed && (
-            <View style={[styles.closed, { backgroundColor: c.accentSoft }]}><Lumi size={40} /><Text style={[styles.body, { color: c.text, flex: 1, fontFamily: fontFamily.bodyBold }]}>{status.message}</Text></View>
+            <View style={[styles.closed, { backgroundColor: c.accentSoft, flexWrap: 'wrap' }]}>
+              <Lumi size={40} /><Text style={[styles.body, { color: c.text, flex: 1, fontFamily: fontFamily.bodyBold }]}>{status.message}</Text>
+              {status.reason === 'plan' && studio && (asked
+                ? <Text style={[styles.small, { color: c.text }]}>Asked! Your grown-up will see it in Lumora.</Text>
+                : <Pressable accessibilityRole="button" onPress={() => void request('POST', `/learners/${learner?.uuid}/approvals`, { kind: 'plan', plan: 'premium', note: 'I’d like to use Lum AI for my studies.' }, token).then(() => setAsked(true)).catch((e) => setError(messageOf(e)))} style={[styles.send, { flex: 0, paddingHorizontal: 16, backgroundColor: c.primary }]}>
+                    <Text style={[styles.sendText, { color: c.onPrimary }]}>Ask my grown-up for Premium</Text>
+                  </Pressable>)}
+            </View>
           )}
           {error && <Text accessibilityRole="alert" style={[styles.body, { color: '#B42318' }]}>{error}</Text>}
         </ScrollView>

@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\V1\Family\DataExportController;
 use App\Http\Controllers\DesignSystemController;
+use App\Http\Controllers\NotificationStopController;
 use App\Http\Controllers\Web\Hq\HqAiController;
 use App\Http\Controllers\Web\Hq\HqAuthController;
 use App\Http\Controllers\Web\Hq\HqConsoleController;
@@ -140,3 +141,6 @@ Route::prefix('hq')->name('hq.')->group(function (): void {
         Route::get('/integrations/messages/{log}', [HqIntegrationsController::class, 'messageStatus'])->name('integrations.message');
     });
 });
+
+// One-tap opt-out from a message (Sprint 6D): signed links in summaries.
+Route::get('/notifications/stop/{user}/{type}', NotificationStopController::class)->middleware('throttle:30,1')->name('notifications.stop');

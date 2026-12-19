@@ -99,3 +99,4 @@ Schedule::command('glossary:build')->weeklyOn(0, '03:10')->name('glossary-build'
 Schedule::call(fn () => app(Notifier::class)->releaseHeld())->name('notifications-release')->everyFiveMinutes();
 Schedule::command('notifications:daily reminders')->dailyAt('16:00')->timezone('Africa/Johannesburg')->name('lesson-reminders')->withoutOverlapping();
 Schedule::command('notifications:daily birthdays')->dailyAt('06:30')->timezone('Africa/Johannesburg')->name('turning-14')->withoutOverlapping();
+Schedule::command('notifications:weekly-summary')->hourly()->sundays()->timezone('Africa/Johannesburg')->name('weekly-summary')->withoutOverlapping();

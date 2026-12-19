@@ -6,6 +6,7 @@ use App\Http\Middleware\EnsureConsent;
 use App\Http\Middleware\EnsureEntitled;
 use App\Http\Middleware\EnsureHqStaff;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\LearningTimeAllowed;
 use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -34,6 +35,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'entitled' => EnsureEntitled::class,
             'idle' => EnforceIdleTimeout::class,
             'child.block' => BlockInChildMode::class,
+            'learning.time' => LearningTimeAllowed::class,
             'hq' => EnsureHqStaff::class,
             'role' => RoleMiddleware::class,
         ]);

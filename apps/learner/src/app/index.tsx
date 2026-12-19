@@ -8,7 +8,7 @@ import { GrewUp } from '@/components/grew-up';
 import { LearnBlocks, useLearnerHome } from '@/components/learn-home';
 import { WeekStrip } from '@/components/learning-calendar';
 import { LumSheet } from '@/components/lum-sheet';
-import { LumiSays } from '@/components/lumi';
+import { Lumi, LumiSays } from '@/components/lumi';
 import { PinGate } from '@/components/pin-gate';
 import { Notice, WorldScreen } from '@/components/ui';
 import { WorldNav } from '@/components/world-nav';
@@ -85,7 +85,15 @@ export default function Home() {
         <Text accessibilityElementsHidden>🎤 📷</Text>
       </Pressable>
       <LumSheet visible={lum} onClose={() => setLum(false)} context={{ type: 'free' }} />
-      {home && <LearnBlocks home={home} />}
+      {home?.rest?.resting ? (
+        <View accessible accessibilityLabel="Time to rest" style={[styles.rest, { backgroundColor: c.accentSoft, borderColor: c.border, borderRadius: world.radius.lg }]}>
+          <Lumi size={72} mood="resting" />
+          <View style={{ flex: 1, gap: 4 }}>
+            <Text style={[styles.restTitle, { color: c.text }]}>Time to rest. See you tomorrow!</Text>
+            <Text style={[styles.askText, { color: c.textMuted }]}>{home.rest.reason === 'bedtime' ? 'It’s past bedtime. Lumi is resting too.' : 'You’ve done your learning for today. Well done!'}</Text>
+          </View>
+        </View>
+      ) : home && <LearnBlocks home={home} />}
       {home?.learning_week && <WeekStrip week={home.learning_week} />}
 
       <View style={world.key === 'little' ? styles.doorsRow : styles.doorsCol}>
@@ -107,6 +115,8 @@ const styles = StyleSheet.create({
   lock: { borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   chip: { alignSelf: 'flex-start', fontFamily: fontFamily.bodyBold, fontSize: 12, borderWidth: 1, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
   hero: { padding: 16, borderWidth: 1 },
+  rest: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 18, borderWidth: 1 },
+  restTitle: { fontFamily: fontFamily.heading, fontSize: 20 },
   ask: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', borderWidth: 1, borderRadius: 999, paddingHorizontal: 18, minHeight: 48 },
   askText: { fontFamily: fontFamily.body, fontSize: 15 },
   doorsRow: { flexDirection: 'row', gap: 12 },

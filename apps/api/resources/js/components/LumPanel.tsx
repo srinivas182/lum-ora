@@ -70,6 +70,7 @@ export function LumPanel({ learnerUuid, world, language, context, onClose, title
     const [saved, setSaved] = useState(false);
     const [reasonFor, setReasonFor] = useState<string | null>(null);
     const [typing, setTyping] = useState(!little);
+    const [asked, setAsked] = useState(false);
     // English ⇄ isiZulu per chat (6B); starts in isiZulu for learners whose home language it is.
     const [lang, setLang] = useState<'en' | 'zu'>(language === 'zu' ? 'zu' : 'en');
     const lastExplain = useRef(explain ?? null);
@@ -256,7 +257,15 @@ export function LumPanel({ learnerUuid, world, language, context, onClose, title
                     </div>
                 ))}
                 {busy && <p className="flex items-center gap-2 text-sm" style={{ color: w.colors.textMuted }}><span className="motion-safe:animate-pulse">Lumi is thinking…</span></p>}
-                {closed && <div className="flex items-center gap-3 rounded-2xl p-4" style={{ background: w.colors.accentSoft }}><Lumi size={40} /><p className="font-bold">{status.message}</p></div>}
+                {closed && (
+                    <div className="space-y-3 rounded-2xl p-4" style={{ background: w.colors.accentSoft }}>
+                        <div className="flex items-center gap-3"><Lumi size={40} /><p className="font-bold">{status.message}</p></div>
+                        {status.reason === 'plan' && studio && (asked
+                            ? <p className="text-sm font-bold">Asked! Your grown-up will see it in Lumora.</p>
+                            : <button type="button" onClick={() => void api('POST', `/api/v1/learners/${learnerUuid}/approvals`, { kind: 'plan', plan: 'premium', note: 'I’d like to use Lum AI for my studies.' }).then(() => setAsked(true)).catch((e) => setError(messageOf(e)))}
+                                className="rounded-full px-4 py-2 font-display font-extrabold" style={{ background: w.colors.primary, color: w.colors.onPrimary }}>Ask my grown-up for Premium</button>)}
+                    </div>
+                )}
                 {error && <p role="alert" className="text-sm font-bold text-red-700">{error}</p>}
                 <div ref={end} />
             </div>
