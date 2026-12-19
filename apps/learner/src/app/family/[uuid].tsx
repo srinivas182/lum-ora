@@ -9,6 +9,7 @@ import { messageOf, request, type Learner, type LearnerPlan, type PlacementResul
 import { GoalPicker } from '@/components/learning-calendar';
 import { NotificationSettings } from '@/components/notification-settings';
 import { ChildOverview } from '@/components/parent-dashboard';
+import { ParentStrengthCard } from '@/components/strength-map';
 import { gatePassedRecently } from '@/session/gate-pass';
 import { useSession } from '@/session/session';
 import { fontFamily } from '@/theme/world';
@@ -83,6 +84,7 @@ export default function ChildSettings() {
       {notice && <Notice tone={notice.tone}>{notice.text}</Notice>}
 
       <ChildOverview learnerUuid={learner.uuid} name={learner.first_name} token={guardianToken} />
+      <ParentStrengthCard learnerUuid={learner.uuid} name={learner.first_name} token={guardianToken} />
       <LearningCard learner={learner} token={guardianToken} />
 
       <Card title="Consent & privacy" body="What Lumora may do for this child. Required items keep the account working.">

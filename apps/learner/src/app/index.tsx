@@ -95,6 +95,17 @@ export default function Home() {
         </View>
       ) : home && <LearnBlocks home={home} />}
       {home?.learning_week && <WeekStrip week={home.learning_week} />}
+      {home?.discovery && !home.rest?.resting && (
+        <Pressable accessibilityRole="button" onPress={() => router.push(`/discover/${home.discovery!.uuid}`)}
+          style={[styles.discovery, { backgroundColor: c.accentSoft, borderColor: c.border, borderRadius: world.radius.lg }]}>
+          <Text style={{ fontSize: 34 }}>✨</Text>
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.discoveryLabel, { color: c.textMuted }]}>{t('discovery.week')}</Text>
+            <Text style={[styles.restTitle, { color: c.text }]}>{home.discovery.title}</Text>
+          </View>
+          <View style={[styles.discoveryGo, { backgroundColor: c.primary }]}><Text style={[styles.discoveryLabel, { color: c.onPrimary }]}>{t('discovery.start')}</Text></View>
+        </Pressable>
+      )}
 
       <View style={world.key === 'little' ? styles.doorsRow : styles.doorsCol}>
         <DoorCard door="explore" />
@@ -116,6 +127,9 @@ const styles = StyleSheet.create({
   chip: { alignSelf: 'flex-start', fontFamily: fontFamily.bodyBold, fontSize: 12, borderWidth: 1, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
   hero: { padding: 16, borderWidth: 1 },
   rest: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 18, borderWidth: 1 },
+  discovery: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderWidth: 1 },
+  discoveryLabel: { fontFamily: fontFamily.bodyBold, fontSize: 13 },
+  discoveryGo: { borderRadius: 999, paddingHorizontal: 14, paddingVertical: 10 },
   restTitle: { fontFamily: fontFamily.heading, fontSize: 20 },
   ask: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', borderWidth: 1, borderRadius: 999, paddingHorizontal: 18, minHeight: 48 },
   askText: { fontFamily: fontFamily.body, fontSize: 15 },

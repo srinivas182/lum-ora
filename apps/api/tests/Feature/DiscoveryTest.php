@@ -4,6 +4,7 @@ use App\Domain\Discovery\DiscoveryBody;
 use App\Domain\Discovery\DiscoveryGenerator;
 use App\Domain\Discovery\DiscoveryImages;
 use App\Domain\Discovery\DiscoveryPlayer;
+use App\Domain\Identity\ParentPinService;
 use App\Domain\Integrations\IntegrationManager;
 use App\Jobs\GenerateDiscoveryActivity;
 use App\Jobs\IllustrateDiscoveryActivity;
@@ -198,4 +199,27 @@ it('tests the image provider connection without paying for a picture', function 
     $result = app(IntegrationManager::class)->test('openai_images');
     expect($result->ok)->toBeTrue()->and($result->message)->toContain('gpt-image-1')->and($log)->toBe([]);
     Http::assertNotSent(fn (HttpRequest $r) => str_contains($r->url(), 'images/generations'));
+});
+
+it('suggests this week’s activity on the learner home and serves the Explore and play pages on the website', function () {
+    $this->getJson("/api/v1/learners/{$this->kid->uuid}/home", $this->child)->assertOk()->assertJsonPath('data.discovery.kind', fn ($k) => in_array($k, ['scenario', 'ability'], true));
+    $fair = DiscoveryActivity::query()->where('title->en', 'The class fair')->firstOrFail();
+    $puzzles = DiscoveryActivity::query()->where('title->en', 'Puzzle trail')->firstOrFail();
+    foreach ([$fair, $puzzles] as $a) {
+        $play = $this->postJson("{$this->base}/{$a->uuid}/attempts", [], $this->child)->json('data');
+        foreach ($play['items'] as $item) {
+            $this->postJson("{$this->base}/attempts/{$play['attempt']}/responses", ['item' => $item['id'], 'option' => $item['options'][0]['id']], $this->child)->assertOk();
+        }
+        $this->postJson("{$this->base}/attempts/{$play['attempt']}/finish", [], $this->child)->assertOk();
+    }
+    $this->getJson("/api/v1/learners/{$this->kid->uuid}/home", $this->child)->assertJsonPath('data.discovery', null); // all done this week
+
+    $this->kid->update(['onboarded_at' => now()]);
+    app('auth')->forgetGuards(); // the bearer-token calls above set the API guard
+    app(ParentPinService::class)->set($this->parent, '4826', null, true);
+    app('auth')->shouldUse('web');
+    $this->actingAs($this->parent, 'web')->post("/learn/open/{$this->kid->uuid}")->assertRedirect('/learn/home');
+    $this->get('/learn/explore')->assertOk()->assertInertia(fn ($p) => $p->component('learn/Explore'));
+    $this->get("/learn/explore/{$fair->uuid}")->assertOk()->assertInertia(fn ($p) => $p->component('learn/Discover')->where('activityUuid', $fair->uuid));
+    $this->get('/learn/explore/not-a-uuid')->assertNotFound();
 });

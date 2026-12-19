@@ -470,6 +470,8 @@ export interface LearnerHomeView {
   learning_week: LearningWeek;
   /** Sprint 6D: bedtime or the daily limit reached. */
   rest?: RestStatus;
+  /** Sprint 7C: this week's discovery activity, if any is left to do. */
+  discovery?: DiscoverySummary | null;
 }
 
 /** GET /learners/{uuid}/calendar?month=YYYY-MM (Sprint 5B). */
