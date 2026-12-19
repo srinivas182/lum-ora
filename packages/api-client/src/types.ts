@@ -202,3 +202,35 @@ export interface TopicDetail {
   catch_up: boolean;
   outcomes: string[];
 }
+
+/** Published content bodies (Sprint 3B, schema v1). */
+export interface ExplanationBody {
+  title: string;
+  paragraphs: string[];
+  key_terms?: { term: string; meaning: string }[];
+  read_aloud: string;
+  /** Shown only as an image (data URL), never inlined. */
+  diagram_svg?: string;
+}
+export interface WorkedExampleBody {
+  problem: string;
+  steps: { text: string; read_aloud?: string }[];
+  answer: string;
+}
+export interface ContentPiece<B> {
+  uuid: string;
+  type: 'explanation' | 'worked_example';
+  body: B;
+}
+
+/** GET /learners/{uuid}/topics/{topicUuid}/lesson */
+export interface TopicLesson {
+  topic: { uuid: string; title: string };
+  language: string;
+  explanation: ContentPiece<ExplanationBody> | null;
+  worked_examples: ContentPiece<WorkedExampleBody>[];
+  /** No published content yet: show "Coming soon", never hide the topic. */
+  coming_soon: boolean;
+}
+
+export type ContentReportReason = 'wrong_answer' | 'confusing' | 'typo' | 'inappropriate' | 'other';

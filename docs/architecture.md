@@ -106,6 +106,11 @@ All third-party providers are configured in **HQ → Integrations**, never in se
 - The Curriculum Map is versioned per grade and subject. Only one version is `active`; `Topic::active()` scopes to it. Learner records point at topic ids, so retiring a version keeps history intact.
 - `LearnerSubjects` applies the grade's choice rules; `CurriculumAccess` decides whether a learner may open a topic (own grade and subjects, or a catch-up plan item).
 
+## 4h. Content engine (Sprint 3B)
+
+- `App\Domain\Content\ContentEngine` generates, checks (`ContentSchema`, `MathsVerifier`, `Moderation`, second-model review) and publishes. `ContentReports` handles reports and rechecks; `ContentCoverage` reports coverage and queues work (`GenerateTopicContent`, one per topic and language).
+- Learners read `content_items.published_version_id` only. Editing always creates a new version; nothing is overwritten.
+
 ## 5. API
 
 Versioned under `/api/v1`, JSON, rate-limited to 120 requests per minute per user or IP.

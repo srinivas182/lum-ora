@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\V1\Family\DataExportController;
 use App\Http\Controllers\DesignSystemController;
 use App\Http\Controllers\Web\Hq\HqAuthController;
 use App\Http\Controllers\Web\Hq\HqConsoleController;
+use App\Http\Controllers\Web\Hq\HqContentController;
 use App\Http\Controllers\Web\Hq\HqCurriculumController;
 use App\Http\Controllers\Web\Hq\HqIntegrationsController;
 use App\Http\Controllers\Web\Hq\HqPaymentsController;
@@ -90,6 +91,14 @@ Route::prefix('hq')->name('hq.')->group(function (): void {
         Route::get('/curriculum/topics/{topic}/search', [HqCurriculumController::class, 'search'])->name('curriculum.topics.search');
         Route::post('/curriculum/topics/{topic}/prerequisites', [HqCurriculumController::class, 'addPrerequisite'])->name('curriculum.prerequisites.store');
         Route::delete('/curriculum/topics/{topic}/prerequisites/{requires}', [HqCurriculumController::class, 'removePrerequisite'])->name('curriculum.prerequisites.destroy');
+
+        Route::get('/content', [HqContentController::class, 'index'])->name('content');
+        Route::post('/content/fill-subject', [HqContentController::class, 'fillSubject'])->name('content.fill-subject');
+        Route::post('/content/topics/{topic}/fill', [HqContentController::class, 'fill'])->name('content.fill');
+        Route::put('/content/items/{item:uuid}', [HqContentController::class, 'update'])->name('content.items.update');
+        Route::post('/content/items/{item:uuid}/withdraw', [HqContentController::class, 'withdraw'])->name('content.items.withdraw');
+        Route::post('/content/items/{item:uuid}/retry', [HqContentController::class, 'retry'])->name('content.items.retry');
+        Route::post('/content/items/{item:uuid}/rollback/{version}', [HqContentController::class, 'rollback'])->withoutScopedBindings()->name('content.items.rollback');
 
         Route::get('/plans', [HqPlansController::class, 'index'])->name('plans');
         Route::put('/plans/{plan}', [HqPlansController::class, 'update'])->name('plans.update');

@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\V1\Family\DataExportController;
 use App\Http\Controllers\Api\V1\Family\LearnerController;
 use App\Http\Controllers\Api\V1\Family\OwnLoginController;
 use App\Http\Controllers\Api\V1\Learning\AvatarController;
+use App\Http\Controllers\Api\V1\Learning\LessonController;
 use App\Http\Controllers\Api\V1\Learning\SubjectsController;
 use App\Http\Controllers\Api\V1\MetaController;
 use App\Http\Controllers\Api\V1\PlanController;
@@ -80,6 +81,9 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         Route::put('learners/{learner}/subjects', [SubjectsController::class, 'update'])->name('learners.subjects.update');
         Route::get('learners/{learner}/subjects/{subject}/topics', [SubjectsController::class, 'topics'])->name('learners.subjects.topics');
         Route::get('learners/{learner}/topics/{topic:uuid}', [SubjectsController::class, 'topic'])->withoutScopedBindings()->name('learners.topics.show');
+
+        Route::get('learners/{learner}/topics/{topic:uuid}/lesson', [LessonController::class, 'show'])->withoutScopedBindings()->name('learners.topics.lesson');
+        Route::post('learners/{learner}/content/{item:uuid}/report', [LessonController::class, 'report'])->withoutScopedBindings()->middleware('throttle:30,1')->name('learners.content.report');
 
         Route::get('learners/{learner}/avatar', [AvatarController::class, 'show'])->name('learners.avatar.show');
         Route::put('learners/{learner}/avatar', [AvatarController::class, 'update'])->name('learners.avatar.update');

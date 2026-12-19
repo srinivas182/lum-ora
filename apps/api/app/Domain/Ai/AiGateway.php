@@ -56,9 +56,8 @@ final class AiGateway
                 /** @var AiProvider $provider */
                 $provider = $this->container->make($class);
                 $response = $provider->complete($request, $setting->credentials ?? []);
-                $this->record($request, $response);
 
-                return $response;
+                return $this->record($request, $response);
             } catch (Throwable $e) {
                 $last = $e;
                 report($e);
@@ -68,9 +67,28 @@ final class AiGateway
         throw new AiException('The AI service is not available right now.', 0, $last);
     }
 
-    private function record(AiRequest $request, AiResponse $response): void
+    /**
+     * Enabled AI providers, primary first.
+     *
+     * @return list<string>
+     */
+    public function providers(): array
+    {
+        return IntegrationSetting::query()->where('category', IntegrationCategory::Ai->value)->where('enabled', true)
+            ->orderByDesc('is_primary')->orderBy('id')->pluck('provider')
+            ->filter(fn (string $p): bool => isset(self::PROVIDERS[$p]))->values()->all();
+    }
+
+    /** This calendar month's AI spend in US dollars. */
+    public function monthSpendUsd(): float
+    {
+        return (int) DB::table('ai_usage')->where('created_at', '>=', now()->startOfMonth())->sum('cost_micro_usd') / 1_000_000;
+    }
+
+    private function record(AiRequest $request, AiResponse $response): AiResponse
     {
         [$in, $out] = config("lumora.ai_prices.{$response->model}", config('lumora.ai_prices.default'));
+        $cost = (int) round($response->inputTokens * (float) $in + $response->outputTokens * (float) $out);
         DB::table('ai_usage')->insert([
             'purpose' => mb_substr($request->purpose, 0, 40),
             'provider' => $response->provider,
@@ -79,8 +97,10 @@ final class AiGateway
             'input_tokens' => $response->inputTokens,
             'output_tokens' => $response->outputTokens,
             // Micro-dollars (USD per 1M tokens × tokens).
-            'cost_micro_usd' => (int) round($response->inputTokens * (float) $in + $response->outputTokens * (float) $out),
+            'cost_micro_usd' => $cost,
             'created_at' => now(),
         ]);
+
+        return new AiResponse($response->text, $response->provider, $response->model, $response->inputTokens, $response->outputTokens, $cost);
     }
 }

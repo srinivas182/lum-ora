@@ -24,6 +24,9 @@ final class PlatformSettings
         'payment_grace_days' => ['label' => 'Failed payment grace (days)', 'help' => 'After a renewal fails, the learner keeps their plan this long while we remind the parent.', 'default' => 7, 'min' => 0, 'max' => 30],
         'refund_window_days' => ['label' => 'Self-service refund window (days)', 'help' => 'Parents can refund their first payment themselves within this many days.', 'default' => 7, 'min' => 0, 'max' => 30],
         'staff_session_idle_minutes' => ['label' => 'HQ idle timeout (minutes)', 'help' => 'HQ staff are signed out after this long without activity.', 'default' => 30, 'min' => 5, 'max' => 120],
+        'ai_monthly_budget_usd' => ['label' => 'AI monthly budget (US$)', 'help' => 'Bulk content generation pauses when this month’s AI spend reaches it. Learner-facing AI is never paused by this.', 'default' => 300, 'min' => 0, 'max' => 100000],
+        'content_items_per_topic' => ['label' => 'Questions per topic', 'help' => 'The content engine keeps at least this many published questions per topic and language, spread over five difficulty levels.', 'default' => 40, 'min' => 10, 'max' => 200],
+        'content_review_threshold' => ['label' => 'AI review pass mark (out of 5)', 'help' => 'Every check in the second-model review must score at least this to publish.', 'default' => 4, 'min' => 3, 'max' => 5],
     ];
 
     /**
