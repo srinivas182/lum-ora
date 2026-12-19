@@ -108,6 +108,25 @@ Phase 1 (Launch) · Weeks 15–16 · Teams A and B · **Status: approved 18 Dec 
 - **Fixed during the build**: making pictures twice for the same activity could happen if a copy already in memory was reused. It now always reads the activity fresh, and the test checks a second run makes none.
 - **Tests**: `DiscoveryTest` (7 tests). Checks: Pest passed 357 of 357, Larastan reported 0 errors, typecheck and all JS tests passed, and the Vite build completed.
 
+## 3c. What 7C delivered (19 Dec 2026)
+
+- **Explore** is live on the website and in the app, with the same design. It replaces the "coming soon" door.
+- **The Strength Map for each world** (§4.3):
+  - **Sunny Clay:** six sparks that grow and glow with evidence, and Lumi saying the brightest one out loud. Tapping a spark reads it aloud. No labels or numbers.
+  - **Sunrise Trail:** six regions that light up. Dashed edges mean "still finding out".
+  - **The Studio:** a compass with "Enjoys" and "Good at" per area. Axes are dotted where the picture isn't clear yet. Bars per area, and "How my map changed" by month.
+  - Shared drawing maths in `@lumora/core` (`compassPolygon`, `sparkStyle`, `topArea`, with tests), so web and app draw the same.
+- **"Why this?"** on every area: the reasons themselves ("You chose “Build the stalls”", "You mastered Shapes and space") and "Things to try".
+- **Discovery activities to play**, one question at a time.
+  - Big picture answers for Sunny Clay, with every question read aloud. Puzzles say "Yes! Well done." or "Good try! Every puzzle helps your brain grow."
+  - A finish screen shows the areas that lit up.
+  - Unfinished activities resume where they stopped.
+- **This week's discovery** card on the learner home (website and app). The home API now includes it.
+- **Parents** see the child's map with every reason on the child's page (website and app), and can reset it.
+- **Every new screen's text is in the shared English/isiZulu dictionary** from the start. The website now has the same `useT()` as the app, and the signed-in language is shared with every page (the groundwork for 7E).
+- **Fixed during the build**: a strict-typing error in the new core helpers, found by the workspace typecheck.
+- **Tests**: `DiscoveryTest` now has 8 tests (home suggestion, Explore and play pages). Core tests passed 71 of 71. Checks: Pest passed 358 of 358, Larastan reported 0 errors, typecheck and all JS tests passed, and the Vite build and Expo Android export both completed. Screens were checked in a browser for all three worlds.
+
 ## 4. Specification
 
 ### 4.1 Strength Map engine (7A)

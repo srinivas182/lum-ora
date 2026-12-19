@@ -8,6 +8,7 @@ import LearnLayout, { type LearnPageProps } from '../../components/LearnLayout';
 import { Lumi } from '../../components/ui';
 import { api, MASTERY_LABEL, type AvatarState, type LearnerHomeView } from '../../lib/api';
 import { speak } from '../../lib/speech';
+import { useT } from '../../lib/i18n';
 
 const greeting = () => {
     const h = new Date().getHours();
@@ -18,6 +19,7 @@ const greeting = () => {
 export default function Home({ learner }: LearnPageProps) {
     const world = learner.world.key;
     const w = worlds[world];
+    const t = useT();
     const name = learner.display_name;
     const [home, setHome] = useState<LearnerHomeView | null>(null);
     const next = home?.continue ?? null;
@@ -92,6 +94,16 @@ export default function Home({ learner }: LearnPageProps) {
                 </section>
             ) : home && <LearnBlocks home={home} world={world} />}
             {home?.learning_week && <WeekStrip week={home.learning_week} world={world} />}
+            {home?.discovery && !home.rest?.resting && (
+                <Link href={`/learn/explore/${home.discovery.uuid}`} className="flex items-center gap-4 border p-4" style={{ background: w.colors.accentSoft, borderColor: w.colors.border, borderRadius: w.radius.lg }}>
+                    <span aria-hidden className="text-4xl">✨</span>
+                    <span className="flex-1">
+                        <span className="block text-sm font-bold" style={{ color: w.colors.textMuted }}>{t('discovery.week')}</span>
+                        <span className="block font-display text-xl font-extrabold">{home.discovery.title}</span>
+                    </span>
+                    <span className="rounded-full px-4 py-2 font-display font-extrabold" style={{ background: w.colors.primary, color: w.colors.onPrimary }}>{t('discovery.start')}</span>
+                </Link>
+            )}
 
             <div className={world === 'little' ? 'grid grid-cols-3 gap-4' : 'grid gap-3 sm:grid-cols-3'}>
                 {doors.map((d) => (

@@ -43,6 +43,7 @@ class HandleInertiaRequests extends Middleware
             ...parent::share($request),
             'auth' => $user instanceof User ? [
                 'name' => $user->name,
+                'locale' => $user->locale ?? 'en',
                 'roles' => $user->getRoleNames()->values(),
                 'can' => [
                     'integrations' => Gate::forUser($user)->allows('hq.integrations'),

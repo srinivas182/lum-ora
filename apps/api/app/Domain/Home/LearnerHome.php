@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domain\Home;
 
 use App\Domain\Assessment\AssessmentEngine;
+use App\Domain\Discovery\DiscoveryPlayer;
 use App\Domain\Family\LearningTime;
 use App\Domain\Learners\AgeWorld;
 use App\Domain\Mastery\MasteryService;
@@ -70,6 +71,8 @@ final class LearnerHome
             'week' => $this->week($items, $topics),
             'learning_week' => $this->days->week($learner),
             'rest' => app(LearningTime::class)->status($learner),
+            // Sprint 7C: this week's discovery activity (never forced).
+            'discovery' => app(DiscoveryPlayer::class)->listFor($learner, $learner->home_language === 'zu' ? 'zu' : 'en')['suggested'],
         ];
     }
 
