@@ -17,8 +17,10 @@ use App\Http\Controllers\Api\V1\Learning\AvatarController;
 use App\Http\Controllers\Api\V1\Learning\CoachController;
 use App\Http\Controllers\Api\V1\Learning\LearningPlanController;
 use App\Http\Controllers\Api\V1\Learning\LessonController;
+use App\Http\Controllers\Api\V1\Learning\MasteryController;
 use App\Http\Controllers\Api\V1\Learning\OnboardingController;
 use App\Http\Controllers\Api\V1\Learning\PlacementController;
+use App\Http\Controllers\Api\V1\Learning\SpeechController;
 use App\Http\Controllers\Api\V1\Learning\SubjectsController;
 use App\Http\Controllers\Api\V1\MetaController;
 use App\Http\Controllers\Api\V1\PlanController;
@@ -92,6 +94,9 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         Route::get('learners/{learner}/topics/{topic:uuid}/lesson', [LessonController::class, 'show'])->withoutScopedBindings()->name('learners.topics.lesson');
         Route::post('learners/{learner}/content/{item:uuid}/report', [LessonController::class, 'report'])->withoutScopedBindings()->middleware('throttle:30,1')->name('learners.content.report');
 
+        Route::get('learners/{learner}/speech', [SpeechController::class, 'show'])->middleware('throttle:120,1')->name('learners.speech');
+        Route::get('learners/{learner}/mastery', [MasteryController::class, 'show'])->name('learners.mastery');
+        Route::post('learners/{learner}/badges/seen', [MasteryController::class, 'badgesSeen'])->name('learners.badges.seen');
         Route::get('learners/{learner}/plan', [LearningPlanController::class, 'show'])->name('learners.plan.show');
         Route::post('learners/{learner}/topics/{topic:uuid}/coach', [CoachController::class, 'start'])->withoutScopedBindings()->name('learners.coach.start');
         Route::get('learners/{learner}/topics/{topic:uuid}/assessment', [AssessmentController::class, 'options'])->withoutScopedBindings()->name('learners.assessments.options');
@@ -137,6 +142,7 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
     Route::middleware('throttle:webhooks')->group(function (): void {
         Route::get('webhooks/whatsapp', [WhatsAppWebhookController::class, 'verify'])->name('webhooks.whatsapp.verify');
         Route::post('webhooks/whatsapp', [WhatsAppWebhookController::class, 'receive'])->name('webhooks.whatsapp');
+        Route::get('speech/{hash}.mp3', [SpeechController::class, 'clip'])->middleware('signed')->name('speech.clip');
         Route::post('webhooks/apple', [StoreWebhookController::class, 'apple'])->name('webhooks.apple');
         Route::post('webhooks/google', [StoreWebhookController::class, 'google'])->name('webhooks.google');
         Route::post('webhooks/{gateway}', PaymentWebhookController::class)->whereIn('gateway', ['payfast', 'paystack'])->name('webhooks.payments');

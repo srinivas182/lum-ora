@@ -26,6 +26,12 @@ final class PlatformSettings
         'staff_session_idle_minutes' => ['label' => 'HQ idle timeout (minutes)', 'help' => 'HQ staff are signed out after this long without activity.', 'default' => 30, 'min' => 5, 'max' => 120],
         'ai_monthly_budget_usd' => ['label' => 'AI monthly budget (US$)', 'help' => 'Bulk content generation pauses when this month’s AI spend reaches it. Learner-facing AI is never paused by this.', 'default' => 300, 'min' => 0, 'max' => 100000],
         'content_items_per_topic' => ['label' => 'Questions per topic', 'help' => 'The content engine keeps at least this many published questions per topic and language, spread over five difficulty levels.', 'default' => 40, 'min' => 10, 'max' => 200],
+        // Sprint 4D: mastery rules (§5.3), editable so they can be tuned if they feel unfair.
+        'mastery_confident_percent' => ['label' => 'Mastery: “confident” from practice (%)', 'help' => 'Share right in the last 10 practice questions, answered on at least 2 days.', 'default' => 80, 'min' => 50, 'max' => 100],
+        'mastery_check_percent' => ['label' => 'Mastery: “confident” from a topic check (%)', 'help' => 'Topic check score that makes a topic “confident”.', 'default' => 70, 'min' => 50, 'max' => 100],
+        'mastery_test_percent' => ['label' => 'Mastery: “mastered” from a topic test (%)', 'help' => 'Topic test score that makes a topic “mastered”.', 'default' => 85, 'min' => 50, 'max' => 100],
+        'mastery_spaced_days' => ['label' => 'Mastery: spaced check after (days)', 'help' => 'A “confident” topic becomes “mastered” after a check at least this many days later scores the practice mark or more.', 'default' => 7, 'min' => 1, 'max' => 60],
+        'mastery_review_weeks' => ['label' => 'Mastery: quick review after (weeks)', 'help' => 'A mastered topic not practised for this long asks for a quick review. It only steps back if the review is below the check mark.', 'default' => 8, 'min' => 2, 'max' => 52],
         'content_review_threshold' => ['label' => 'AI review pass mark (out of 5)', 'help' => 'Every check in the second-model review must score at least this to publish.', 'default' => 4, 'min' => 3, 'max' => 5],
     ];
 

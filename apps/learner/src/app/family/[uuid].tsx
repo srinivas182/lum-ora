@@ -5,7 +5,7 @@ import { AvatarBadge } from '@/components/avatar';
 import { ContactField, contactValue, type ContactMethod } from '@/components/contact-field';
 import { Card, GrownUpScreen, Row, Toggle } from '@/components/grown-up-ui';
 import { Button, CodeBoxes, Field, Input, Notice } from '@/components/ui';
-import { messageOf, request, type Learner, type LearnerPlan, type PlacementResult } from '@/lib/api';
+import { messageOf, request, type Learner, type LearnerPlan, type PlacementResult, MASTERY_LABEL, type MasteryView } from '@/lib/api';
 import { gatePassedRecently } from '@/session/gate-pass';
 import { useSession } from '@/session/session';
 import { fontFamily } from '@/theme/world';
@@ -170,6 +170,7 @@ function LearningCard({ learner, token }: { learner: Learner; token: string | nu
   const [plan, setPlan] = useState<LearnerPlan | null>(null);
   const [results, setResults] = useState<PlacementResult[]>([]);
   const [why, setWhy] = useState<string | null>(null);
+  const [mastery, setMastery] = useState<MasteryView | null>(null);
   const [tests, setTests] = useState<{ results: { topic: string; kind: string; score: number }[]; tests_included?: boolean } | null>(null);
 
   useEffect(() => {
@@ -177,7 +178,8 @@ function LearningCard({ learner, token }: { learner: Learner; token: string | nu
       request<{ data: LearnerPlan }>('GET', `/learners/${learner.uuid}/plan`, undefined, token),
       request<{ data: PlacementResult[] }>('GET', `/learners/${learner.uuid}/placements/results`, undefined, token),
       request<{ data: NonNullable<typeof tests> }>('GET', `/learners/${learner.uuid}/assessments`, undefined, token),
-    ]).then(([p, r, t]) => { setPlan(p.data); setResults(r.data); setTests(t.data); }).catch(() => undefined);
+      request<{ data: MasteryView }>('GET', `/learners/${learner.uuid}/mastery`, undefined, token),
+    ]).then(([p, r, t, m]) => { setPlan(p.data); setResults(r.data); setTests(t.data); setMastery(m.data); }).catch(() => undefined);
   }, [learner.uuid, token]);
 
   if (!learner.onboarded) return <Card title="Learning" body={`${learner.first_name} hasn’t finished getting started. Open their world to choose a grade, languages and goals.`} />;
@@ -188,6 +190,13 @@ function LearningCard({ learner, token }: { learner: Learner; token: string | nu
       {tests?.tests_included === false && (
         <Text style={styles.result}>Full topic tests are part of Premium and Platinum. {learner.first_name} can take a short 5-question check on each topic now. {learner.first_name} never sees this message.</Text>
       )}
+      {mastery && (
+        <Text style={styles.result}>
+          Mastery: {(['mastered', 'confident', 'practising'] as const).map((l) => `${mastery.topics.filter((t) => t.level === l).length} ${MASTERY_LABEL[l].toLowerCase()}`).join(' · ')}
+          {mastery.week.limit !== null ? ` · coaching this week ${mastery.week.used} of ${mastery.week.limit}` : ''}
+        </Text>
+      )}
+      {mastery?.history?.slice(0, 5).map((h, i) => <Text key={`h${i}`} style={styles.item}>{h.title} → {MASTERY_LABEL[h.to]} · {h.reason}</Text>)}
       {tests?.results.slice(0, 5).map((t, i) => <Text key={i} style={styles.item}>{t.topic} · {t.kind} · {Math.round(t.score)}%</Text>)}
       {results.map((r) => (
         <Text key={r.subject.code} style={styles.result}>

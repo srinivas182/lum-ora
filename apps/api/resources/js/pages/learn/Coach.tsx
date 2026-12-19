@@ -4,9 +4,10 @@ import { worlds } from '@lumora/tokens';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import LearnLayout, { type LearnPageProps } from '../../components/LearnLayout';
 import { QuestionView } from '../../components/questions';
+import { ReadAlong } from '../../components/ReadAlong';
 import { Alert, Lumi } from '../../components/ui';
 import { api, messageOf, type CoachAnswerReply, type CoachQuestion, type CoachSessionView, type CoachSummary, type TopicLesson } from '../../lib/api';
-import { speak, stopSpeaking } from '../../lib/speech';
+import { readContent, speak, stopSpeaking } from '../../lib/speech';
 
 type Phase = 'explain' | 'question' | 'feedback' | 'summary';
 
@@ -114,14 +115,16 @@ export default function Coach({ learner, topicUuid }: LearnPageProps & { topicUu
                 <Link href={`/learn/topics/${topicUuid}`} className="font-bold underline">← {session?.topic.title ?? 'Topic'}</Link>
                 {progress && phase !== 'summary' && phase !== 'explain' && <Trail answered={progress.answered} length={progress.length} world={world} />}
             </div>
-            {error && <Alert tone="error">{error}</Alert>}
+            {error && (error.includes('More on Monday') ? (
+                <div className="flex items-center gap-4 border p-6" style={card}><Lumi size={72} mood="celebrating" /><p className="text-xl font-bold">{error}</p></div>
+            ) : <Alert tone="error">{error}</Alert>)}
             {!session && !error && <p>Loading…</p>}
 
             {phase === 'explain' && lesson?.explanation && (
                 <article className="space-y-3 border p-6" style={card}>
                     <h1 className="font-display text-2xl font-extrabold">{lesson.explanation.body.title}</h1>
-                    <button type="button" onClick={() => speak(lesson.explanation!.body.read_aloud, lesson.language)} className="rounded-full border px-4 py-2 font-bold">🔊 Read to me</button>
-                    {lesson.explanation.body.paragraphs.map((p, i) => <p key={i} className={little ? 'text-xl' : 'text-lg'}>{p}</p>)}
+                    <ReadAlong learnerUuid={learner.uuid} item={lesson.explanation.uuid} language={lesson.language} world={world}
+                        parts={lesson.explanation.body.paragraphs.map((text, i) => ({ part: `paragraph:${i}`, text }))} />
                     <button type="button" onClick={() => void startQuiz()} className="rounded-2xl px-6 py-3 font-display text-lg font-extrabold" style={{ background: w.colors.primary, color: w.colors.onPrimary }}>
                         {little ? 'Let’s play!' : 'Let’s practise'}
                     </button>
@@ -133,7 +136,7 @@ export default function Coach({ learner, topicUuid }: LearnPageProps & { topicUu
                     <div className="flex flex-wrap items-start justify-between gap-2">
                         <p className={`font-display font-extrabold ${little ? 'text-3xl' : world === 'future' ? 'text-xl' : 'text-2xl'}`}>{question.stem}</p>
                         <div className="flex gap-2">
-                            <button type="button" onClick={() => speak(question.read_aloud, lang)} className="rounded-full border px-3 py-1.5 text-sm font-bold" aria-label="Read the question to me">🔊</button>
+                            <button type="button" onClick={() => void readContent({ learnerUuid: learner.uuid, item: question.uuid, part: 'read_aloud', text: question.read_aloud, language: lang })} className="rounded-full border px-3 py-1.5 text-sm font-bold" aria-label="Read the question to me">🔊</button>
                             {(lesson?.worked_examples.length ?? 0) > 0 && <button type="button" onClick={() => setExample(0)} className="rounded-full border px-3 py-1.5 text-sm font-bold">Show me an example</button>}
                         </div>
                     </div>

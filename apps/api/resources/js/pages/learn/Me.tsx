@@ -4,6 +4,9 @@ import { AvatarFigure } from '../../components/avatar';
 import LearnLayout, { type LearnPageProps } from '../../components/LearnLayout';
 import { WorldChip } from '../../components/ui';
 import { useLowData } from '../../lib/low-data';
+import { useEffect, useState } from 'react';
+import { api, MASTERY_LABEL, type MasteryView } from '../../lib/api';
+import { speak } from '../../lib/speech';
 
 /** Me: avatar, world, low-data mode, portfolio; switch learner (behind the parent gate) or sign out. */
 export default function Me({ learner, ownLogin }: LearnPageProps) {
@@ -24,6 +27,8 @@ export default function Me({ learner, ownLogin }: LearnPageProps) {
                 </div>
             </div>
 
+            <Progress learnerUuid={learner.uuid} world={learner.world.key} />
+
             <fieldset className="space-y-3 rounded-[var(--lm-radius-lg)] border bg-white p-5" style={{ borderColor: w.colors.border }}>
                 <legend className="px-1 font-display text-lg font-extrabold">Low-data mode{lowData.enabled ? ' · on' : ''}</legend>
                 <p className="text-sm" style={{ color: w.colors.textMuted }}>Turns off moving animations and loads smaller pictures.</p>
@@ -39,5 +44,63 @@ export default function Me({ learner, ownLogin }: LearnPageProps) {
 
             {ownLogin && <button type="button" onClick={() => router.post('/sign-out')} className="font-bold underline">Sign out</button>}
         </LearnLayout>
+    );
+}
+
+/** Badges and topic levels (Sprint 4D): words, not numbers or points. New badges are celebrated once. */
+function Progress({ learnerUuid, world }: { learnerUuid: string; world: keyof typeof worlds }) {
+    const w = worlds[world];
+    const [data, setData] = useState<MasteryView | null>(null);
+    useEffect(() => {
+        api<{ data: MasteryView }>('GET', `/api/v1/learners/${learnerUuid}/mastery`).then((r) => {
+            setData(r.data);
+            const fresh = r.data.badges.filter((b) => b.new);
+            if (fresh.length > 0) {
+                if (world === 'little') speak(`You earned a new badge: ${fresh[0]!.name}!`);
+                void api('POST', `/api/v1/learners/${learnerUuid}/badges/seen`);
+            }
+        }).catch(() => undefined);
+    }, [learnerUuid, world]);
+    if (!data) return null;
+    const earned = data.badges.filter((b) => b.earned_at);
+    const review = data.topics.filter((t) => t.review_due);
+    const card = { borderColor: w.colors.border, borderRadius: w.radius.lg };
+    return (
+        <>
+            {review.length > 0 && (
+                <div className="border bg-white p-5" style={card}>
+                    <h2 className="font-display text-lg font-extrabold">Time for a quick review</h2>
+                    <ul className="mt-2 flex flex-wrap gap-2">{review.map((t) => <li key={t.uuid}><Link href={`/learn/topics/${t.uuid}/coach`} className="inline-block rounded-full border px-3 py-1.5 font-bold" style={{ borderColor: w.colors.border }}>{t.title}</Link></li>)}</ul>
+                </div>
+            )}
+            <section className="border bg-white p-5" style={card} aria-label="My badges">
+                <h2 className="font-display text-lg font-extrabold">My badges</h2>
+                <ul className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                    {data.badges.map((b) => (
+                        <li key={b.key} className={`relative flex flex-col items-center gap-1 rounded-2xl p-3 text-center ${b.earned_at ? '' : 'opacity-40 grayscale'}`} style={{ background: b.earned_at ? w.colors.accentSoft : w.colors.surface }}>
+                            {b.new && <span className="absolute right-2 top-2 rounded-full px-2 py-0.5 text-[10px] font-extrabold" style={{ background: w.colors.primary, color: w.colors.onPrimary }}>New!</span>}
+                            <span className="text-4xl motion-safe:animate-[pulse_1s_ease-in-out_1]" aria-hidden>{b.icon}</span>
+                            <span className="font-bold">{b.name}</span>
+                            <span className="text-xs opacity-75">{b.earned_at ? b.description : `To earn: ${b.description.charAt(0).toLowerCase()}${b.description.slice(1)}`}</span>
+                        </li>
+                    ))}
+                </ul>
+                {earned.length === 0 && <p className="mt-2 text-sm opacity-75">Practise with your coach to earn your first badge.</p>}
+            </section>
+            {data.topics.some((t) => t.level !== 'not_started') && (
+                <section className="border bg-white p-5" style={card} aria-label="My topics">
+                    <h2 className="font-display text-lg font-extrabold">My topics</h2>
+                    <ul className="mt-2 divide-y" style={{ borderColor: w.colors.border }}>
+                        {data.topics.filter((t) => t.level !== 'not_started').map((t) => (
+                            <li key={t.uuid} className="flex items-center justify-between gap-3 py-2">
+                                <Link href={`/learn/topics/${t.uuid}`} className="font-bold hover:underline">{t.title}</Link>
+                                <span className="rounded-full px-3 py-1 text-xs font-extrabold" style={{ background: t.level === 'mastered' ? w.colors.primary : w.colors.accentSoft, color: t.level === 'mastered' ? w.colors.onPrimary : w.colors.text }}>{t.level === 'mastered' ? '★ ' : ''}{MASTERY_LABEL[t.level]}</span>
+                            </li>
+                        ))}
+                    </ul>
+                </section>
+            )}
+            {data.week.limit !== null && <p className="text-sm opacity-75">Coaching this week: {data.week.used} of {data.week.limit}. More on Monday.</p>}
+        </>
     );
 }

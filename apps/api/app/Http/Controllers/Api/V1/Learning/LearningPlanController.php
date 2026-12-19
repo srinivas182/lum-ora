@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\V1\Learning;
 
 use App\Domain\Curriculum\LearnerSubjects;
+use App\Domain\Mastery\MasteryService;
 use App\Domain\Plan\PlanGenerator;
 use App\Http\Controllers\Controller;
 use App\Models\LearnerProfile;
@@ -36,7 +37,8 @@ final class LearningPlanController extends Controller
         $topics = Topic::query()->with('grade:id,name')->whereIn('id', $items->pluck('topic_id')->merge($items->pluck('needed_for_topic_id'))->filter()->unique())->get()->keyBy('id');
         $published = DB::table('content_items')->whereIn('topic_id', $items->pluck('topic_id'))->where('status', 'published')->whereIn('type', ['explanation', 'worked_example'])->distinct()->pluck('topic_id')->flip();
 
-        $present = fn (object $i): array => $this->item($i, $topics, $published);
+        $levels = app(MasteryService::class)->forLearner($learner);
+        $present = fn (object $i): array => $this->item($i, $topics, $published) + ['mastery' => $levels[(int) $i->topic_id]['level'] ?? 'not_started', 'review_due' => $levels[(int) $i->topic_id]['review_due'] ?? false];
 
         // S3-6: every subject the learner takes is listed; one without topics yet says "Coming soon".
         $grouped = $items->groupBy('subject_id');

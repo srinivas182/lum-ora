@@ -1,6 +1,6 @@
 # Sprint 4 · Interactive lessons
 
-Phase 1 (Launch) · Weeks 9–10 · Teams A and B · **Status: approved 18 Dec 2026; revised 18 Dec 2026 for the AI coaching model (S4-5, S4-6); in build: 4A, 4B and 4C delivered 19 Dec 2026**
+Phase 1 (Launch) · Weeks 9–10 · Teams A and B · **Status: approved 18 Dec 2026; revised 18 Dec 2026 for the AI coaching model (S4-5, S4-6); delivered 19 Dec 2026 (PRs #14, #15, #16 and the 4D PR)**
 
 ---
 
@@ -82,6 +82,19 @@ Phase 1 (Launch) · Weeks 9–10 · Teams A and B · **Status: approved 18 Dec 2
 - **Parents**: the Learning tab (web) and card (app) show recent checks and tests and, on Standard, that full topic tests come with Premium. The child never sees that message.
 - **Data**: `test_blueprints`, `assessment_attempts`; answers in `assessment_responses`. `AssessmentFinished` is raised for mastery (4D).
 - **API**: `GET /learners/{uuid}/topics/{topic}/assessment`, `POST …/assessments`, `GET /learners/{uuid}/assessments`, `GET|POST …/assessments/{attempt}`, `…/responses`, `…/finish`; HQ `PUT /hq/content/blueprints`, `DELETE /hq/content/blueprints/{id}`.
+
+## 3d. What 4D delivered (19 Dec 2026)
+
+- **Mastery model**: each topic moves through not started → practising → confident → mastered. Confident means at least 80% across the latest answers on two or more practice days. Mastered means confident, then a topic check of at least 70% (Standard) or a test of at least 85% (Premium/Platinum), then a spaced review of at least 7 days. A mastered topic not touched for 8 weeks is flagged for review (job `mastery-reviews`, daily at 02:40), and doing well on that review keeps it mastered. Every move is stored in `mastery_events` with its reason. All thresholds are editable in HQ → Settings.
+- **Plan ticks**: a plan item is ticked when its topic is mastered. A catch-up item also closes when its topic reaches confident.
+- **Badges and avatar items**: earned for the first session, the first mastered topic, five mastered topics and a completed term. Mastering a topic also unlocks an avatar item through the existing milestone. The wording is a placeholder that HQ can edit until Lumora signs it off. There are no points, XP or levels.
+- **Standard's weekly limit**: online coaching sessions are counted from Monday 00:00 SAST against `lessons.weekly_limit`. When the limit is reached, the learner sees a kind message ("Great work! More on Monday.") rather than an error.
+- **Read-aloud**: the voice for each language is set in HQ (the device voice, Azure or Google). Server voices make an MP3 once for each piece of published text, cache it, and serve it through a 30-minute signed link. Only published text is ever spoken. If the service fails, the device voice takes over. On the web and in the app, explanations are read paragraph by paragraph with the current sentence highlighted, and Rising and Studio learners get a speed choice of 0.8×, 1× or 1.2×.
+- **Learner screens, web and app**: the plan shows each topic's level as a word (★ Mastered) and "Time for a quick review". The Me page has the badges (with a "New!" celebration that Little Builders hear read aloud), a list of my topics, and this week's coaching count.
+- **Parents**: the Learning tab and card show counts by level, the weekly use, and the latest level changes with their reasons.
+- **HQ → Settings**: badge wording and the read-aloud voice for each language.
+- **API**: `GET /learners/{uuid}/mastery`, `POST /learners/{uuid}/badges/seen`, `GET /learners/{uuid}/speech?item&part`, signed `GET /speech/{hash}.mp3`; HQ `PUT /hq/settings/badges` and `PUT /hq/settings/voices`.
+- **Checks**: Pest passed 300 of 300 (including the new `MasteryTest` and `SpeechTest`), Larastan reported 0 errors, typecheck and all package and app tests passed, and the Vite build and Expo Android export both completed.
 
 ## 4. Team A specification
 

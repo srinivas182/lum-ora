@@ -121,6 +121,11 @@ All third-party providers are configured in **HQ → Integrations**, never in se
 - `PlanGenerator` writes `learner_plans` / `plan_items`; `SchoolCalendar` reads `school_terms`.
 - `App\Domain\Billing\Stores`: `AppStoreClient`, `GooglePlayClient`, `StoreBilling` and a dependency-free `Jwt` helper (ES256/RS256). Store notifications are triggers only; the state always comes from the store's API.
 
+## 4k. Mastery and read-aloud (Sprint 4D)
+
+- `App\Domain\Mastery\MasteryService` listens for `CoachSessionFinished` and `AssessmentFinished`. It moves `topic_mastery` levels, logs `mastery_events`, ticks plan items, and awards `learner_badges` and avatar milestones. Thresholds come from `PlatformSettings`.
+- `App\Domain\Speech\SpeechService` resolves `speech_voices` per language, builds Azure SSML or Google TTS requests with credentials from HQ → Integrations, caches `speech/{sha1}.mp3` on the local disk, and signs `api.v1.speech.clip` links. Both clients fall back to the device voice.
+
 ## 5. API
 
 Versioned under `/api/v1`, JSON, rate-limited to 120 requests per minute per user or IP.

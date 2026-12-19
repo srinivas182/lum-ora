@@ -1,11 +1,13 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Avatar } from '@/components/avatar';
 import { PinGate } from '@/components/pin-gate';
 import { Button, WorldBadge, WorldScreen } from '@/components/ui';
 import { WorldNav } from '@/components/world-nav';
 import { useT } from '@/i18n/use-t';
+import { MASTERY_LABEL, request, type MasteryView } from '@/lib/api';
+import { deviceReadAloud } from '@/speech/read-aloud';
 import { markGatePassed } from '@/session/gate-pass';
 import { useSession } from '@/session/session';
 import { useLowData } from '@/theme/low-data';
@@ -46,6 +48,8 @@ export default function Me() {
 
       <Button variant="dark" label={learner?.avatar_set ? 'Change my avatar' : 'Make my avatar'} onPress={() => router.push('/avatar')} />
 
+      <MyProgress />
+
       <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border, borderRadius: world.radius.lg, flexDirection: 'column', alignItems: 'stretch' }]}>
         <Text style={[styles.section, { color: c.text }]}>{t('me.lowData')}{enabled ? ' · on' : ''}</Text>
         <Text style={[styles.meta, { color: c.textMuted }]}>{t('me.lowDataAuto')}</Text>
@@ -65,6 +69,72 @@ export default function Me() {
   );
 }
 
+/** Badges and topic levels (Sprint 4D): words, never points. New badges are celebrated once. */
+function MyProgress() {
+  const { world } = useWorld();
+  const { learner, learnerToken, guardianToken } = useSession();
+  const token = learnerToken ?? guardianToken;
+  const [data, setData] = useState<MasteryView | null>(null);
+  const c = world.colors;
+
+  useEffect(() => {
+    if (!learner) return;
+    request<{ data: MasteryView }>('GET', `/learners/${learner.uuid}/mastery`, undefined, token).then((r) => {
+      setData(r.data);
+      const fresh = r.data.badges.filter((b) => b.new);
+      if (fresh.length > 0) {
+        if (world.key === 'little') void deviceReadAloud.speak(`You earned a new badge: ${fresh[0]!.name}!`, { language: learner.home_language ?? 'en' });
+        void request('POST', `/learners/${learner.uuid}/badges/seen`, {}, token).catch(() => undefined);
+      }
+    }).catch(() => undefined);
+  }, [learner, token, world.key]);
+
+  if (!data) return null;
+  const card = [styles.card, { backgroundColor: c.surface, borderColor: c.border, borderRadius: world.radius.lg, flexDirection: 'column' as const, alignItems: 'stretch' as const }];
+  const review = data.topics.filter((t) => t.review_due);
+  const started = data.topics.filter((t) => t.level !== 'not_started');
+  return (
+    <>
+      {review.length > 0 && (
+        <View style={card}>
+          <Text style={[styles.section, { color: c.text }]}>Time for a quick review</Text>
+          {review.map((t) => (
+            <Pressable key={t.uuid} accessibilityRole="button" onPress={() => router.push(`/coach/${t.uuid}`)} style={{ paddingVertical: 8 }}>
+              <Text style={[styles.meta, { color: c.text, fontSize: 16 }]}>↻ {t.title}</Text>
+            </Pressable>
+          ))}
+        </View>
+      )}
+      <View style={card} accessibilityLabel="My badges">
+        <Text style={[styles.section, { color: c.text }]}>My badges</Text>
+        <View style={styles.badges}>
+          {data.badges.map((b) => (
+            <View key={b.key} accessible accessibilityLabel={`${b.name}${b.earned_at ? ', earned' : ', not yet earned'}. ${b.description}`}
+              style={[styles.badge, { backgroundColor: b.earned_at ? c.accentSoft : '#F5F7FA', opacity: b.earned_at ? 1 : 0.45, borderRadius: world.radius.md }]}>
+              {b.new && <Text style={[styles.newTag, { backgroundColor: c.primary, color: c.onPrimary }]}>New!</Text>}
+              <Text style={{ fontSize: 34 }}>{b.icon}</Text>
+              <Text style={[styles.badgeName, { color: c.text }]}>{b.name}</Text>
+              <Text style={[styles.meta, { color: c.textMuted, fontSize: 12, textAlign: 'center' }]}>{b.description}</Text>
+            </View>
+          ))}
+        </View>
+      </View>
+      {started.length > 0 && (
+        <View style={card} accessibilityLabel="My topics">
+          <Text style={[styles.section, { color: c.text }]}>My topics</Text>
+          {started.map((t) => (
+            <View key={t.uuid} style={styles.topicRow}>
+              <Text style={[styles.meta, { color: c.text, flex: 1, fontSize: 15 }]}>{t.title}</Text>
+              <Text style={[styles.level, { backgroundColor: t.level === 'mastered' ? c.primary : c.accentSoft, color: t.level === 'mastered' ? c.onPrimary : c.text }]}>{t.level === 'mastered' ? '★ ' : ''}{MASTERY_LABEL[t.level]}</Text>
+            </View>
+          ))}
+        </View>
+      )}
+      {data.week.limit !== null && <Text style={[styles.meta, { color: c.textMuted }]}>Coaching this week: {data.week.used} of {data.week.limit}. More on Monday.</Text>}
+    </>
+  );
+}
+
 const styles = StyleSheet.create({
   card: { flexDirection: 'row', alignItems: 'center', gap: 16, padding: 18, borderWidth: 1 },
   name: { fontFamily: fontFamily.heading, fontSize: 24 },
@@ -74,4 +144,10 @@ const styles = StyleSheet.create({
   option: { flex: 1, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   optionOn: { backgroundColor: '#17202D' },
   optionText: { fontFamily: fontFamily.headingBold, fontSize: 14, color: '#647084' },
+  badges: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 10 },
+  badge: { width: '47%', alignItems: 'center', gap: 4, padding: 12 },
+  badgeName: { fontFamily: fontFamily.headingBold, fontSize: 14, textAlign: 'center' },
+  newTag: { position: 'absolute', top: 6, right: 6, fontFamily: fontFamily.headingBold, fontSize: 10, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 999, overflow: 'hidden' },
+  topicRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6 },
+  level: { fontFamily: fontFamily.headingBold, fontSize: 12, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, overflow: 'hidden' },
 });

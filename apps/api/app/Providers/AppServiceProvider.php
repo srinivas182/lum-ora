@@ -4,21 +4,28 @@ namespace App\Providers;
 
 use App\Domain\Access\Role;
 use App\Domain\Ai\AiGateway;
+use App\Domain\Assessment\AssessmentFinished;
 use App\Domain\Avatar\AvatarService;
 use App\Domain\Billing\Gateways\PayFastGateway;
 use App\Domain\Billing\Gateways\PaystackGateway;
 use App\Domain\Billing\Stores\AppStoreClient;
 use App\Domain\Billing\Stores\GooglePlayClient;
+use App\Domain\Coach\CoachSessionFinished;
 use App\Domain\Integrations\IntegrationManager;
 use App\Domain\Integrations\ProviderCatalog;
 use App\Domain\Integrations\Testers\AzureSpeechTester;
 use App\Domain\Integrations\Testers\BackupGatewayTester;
 use App\Domain\Integrations\Testers\GoogleSpeechTester;
 use App\Domain\Integrations\Testers\S3Tester;
+use App\Domain\Mastery\MasteryService;
 use App\Domain\Messaging\MessageRouter;
+use App\Models\AssessmentAttempt;
+use App\Models\CoachSession;
+use App\Models\LearnerProfile;
 use App\Models\User;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
@@ -55,6 +62,24 @@ class AppServiceProvider extends ServiceProvider
             $rule = Password::min(10)->max(128);
 
             return config('lumora.check_breached_passwords') ? $rule->uncompromised() : $rule;
+        });
+
+        // Sprint 4D: mastery follows coaching and tests.
+        Event::listen(CoachSessionFinished::class, function (CoachSessionFinished $e): void {
+            $session = CoachSession::query()->with('topic')->find($e->sessionId);
+            $learner = $session !== null ? LearnerProfile::query()->find($session->learner_profile_id) : null;
+            if ($session === null || $learner === null || ($session->summary['answered'] ?? 0) === 0) {
+                return;
+            }
+            $mastery = app(MasteryService::class);
+            $mastery->afterCoaching($learner, $session->topic);
+            $mastery->badge($learner, 'first_session');
+        });
+        Event::listen(AssessmentFinished::class, function (AssessmentFinished $e): void {
+            $attempt = AssessmentAttempt::query()->find($e->attemptId);
+            if ($attempt !== null) {
+                app(MasteryService::class)->afterAssessment($attempt);
+            }
         });
 
         // HQ console areas by role.

@@ -13,15 +13,19 @@ use App\Domain\Messaging\MessageStatus;
 use App\Domain\Platform\PlatformSettings;
 use App\Http\Controllers\Controller;
 use App\Models\AvatarItem;
+use App\Models\IntegrationSetting;
 use App\Models\LearnerProfile;
 use App\Models\MessageLog;
 use App\Models\Plan;
 use App\Models\Subscription;
 use App\Models\User;
 use App\Support\PhoneNumber;
+use Database\Seeders\CurriculumSeeder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 use Spatie\Activitylog\Models\Activity;
@@ -160,7 +164,52 @@ final class HqConsoleController extends Controller
         return Inertia::render('hq/Settings', [
             'settings' => collect(PlatformSettings::DEFINITIONS)->map(fn (array $d, string $key): array => $d + ['key' => $key, 'value' => $settings->int($key)])->values(),
             'business' => collect(PlatformSettings::TEXT)->map(fn (array $d, string $key): array => $d + ['key' => $key, 'value' => $settings->text($key)])->values(),
+            'badges' => DB::table('badges')->orderBy('sort')->get(['key', 'name', 'description', 'icon', 'active']),
+            'voices' => collect(CurriculumSeeder::LANGUAGES)->except('sasl')->map(fn (string $name, string $code): array => [
+                'language' => $code, 'name' => $name,
+                'source' => DB::table('speech_voices')->where('language', $code)->value('source') ?? 'device',
+                'voice' => DB::table('speech_voices')->where('language', $code)->value('voice'),
+            ])->values(),
+            'speechProviders' => ['azure' => IntegrationSetting::query()->where('provider', 'azure_speech')->where('enabled', true)->exists(), 'google' => IntegrationSetting::query()->where('provider', 'google_speech')->where('enabled', true)->exists()],
         ]);
+    }
+
+    /** Badge names and wording (Sprint 4D; Lumora signs off the final wording). */
+    public function updateBadges(Request $request): RedirectResponse
+    {
+        Gate::authorize('hq.settings');
+        $data = $request->validate([
+            'badges' => ['required', 'array'],
+            'badges.*.key' => ['required', 'exists:badges,key'],
+            'badges.*.name' => ['required', 'string', 'max:60'],
+            'badges.*.description' => ['required', 'string', 'max:200'],
+            'badges.*.icon' => ['required', 'string', 'max:8'],
+            'badges.*.active' => ['boolean'],
+        ]);
+        foreach ($data['badges'] as $b) {
+            DB::table('badges')->where('key', $b['key'])->update(['name' => $b['name'], 'description' => $b['description'], 'icon' => $b['icon'], 'active' => (bool) ($b['active'] ?? true), 'updated_at' => now()]);
+        }
+        activity('settings')->causedBy($request->user())->event('badges_updated')->log('Badges updated');
+
+        return back()->with('status', 'Badges saved.');
+    }
+
+    /** Read-aloud voice per language (S4-4): the device's voice, or Azure / Google. */
+    public function updateVoices(Request $request): RedirectResponse
+    {
+        Gate::authorize('hq.settings');
+        $data = $request->validate([
+            'voices' => ['required', 'array'],
+            'voices.*.language' => ['required', Rule::in(array_keys(CurriculumSeeder::LANGUAGES))],
+            'voices.*.source' => ['required', Rule::in(['device', 'azure', 'google'])],
+            'voices.*.voice' => ['nullable', 'string', 'max:80', 'regex:/^[A-Za-z0-9\-]+$/'],
+        ]);
+        foreach ($data['voices'] as $v) {
+            DB::table('speech_voices')->updateOrInsert(['language' => $v['language']], ['source' => $v['source'], 'voice' => $v['voice'] ?: null, 'updated_at' => now(), 'created_at' => now()]);
+        }
+        activity('settings')->causedBy($request->user())->event('voices_updated')->log('Read-aloud voices updated');
+
+        return back()->with('status', 'Voices saved. Server voices are made once per piece of text and cached.');
     }
 
     public function updateSettings(Request $request, PlatformSettings $settings): RedirectResponse

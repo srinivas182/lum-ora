@@ -4,7 +4,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { LumiSays } from '@/components/lumi';
 import { Notice, WorldScreen } from '@/components/ui';
 import { WorldNav } from '@/components/world-nav';
-import { messageOf, request, type LearnerPlan, type PlanItem } from '@/lib/api';
+import { messageOf, request, type LearnerPlan, type PlanItem, MASTERY_LABEL } from '@/lib/api';
 import { refreshPack, syncQueue, syncWhenOnline } from '@/lib/offline-coach';
 import { useLowData } from '@/theme/low-data';
 import { deviceReadAloud } from '@/speech/read-aloud';
@@ -99,7 +99,8 @@ export function PlanScreen() {
 function ItemCard({ item, onPress }: { item: PlanItem; onPress: () => void }) {
   const { world } = useWorld();
   const c = world.colors;
-  const badge = item.kind === 'catch_up' ? `Catch-up · ${item.grade} · ${item.reason}` : item.needs_work ? 'Let’s work on this' : `${item.grade} · Term ${item.term}`;
+  const level = item.review_due ? 'Time for a quick review' : item.kind === 'grade' && item.mastery && item.mastery !== 'not_started' ? `${item.mastery === 'mastered' ? '★ ' : ''}${MASTERY_LABEL[item.mastery]}` : null;
+  const badge = (item.kind === 'catch_up' ? `Catch-up · ${item.grade} · ${item.reason}` : item.needs_work ? 'Let’s work on this' : `${item.grade} · Term ${item.term}`) + (level ? ` · ${level}` : '');
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={`${item.title}. ${badge}${item.status === 'done' ? '. Done' : ''}`} onPress={onPress}
       style={[styles.card, { backgroundColor: c.surface, borderColor: c.border, borderRadius: world.radius.md, minHeight: world.touchTarget }]}>
