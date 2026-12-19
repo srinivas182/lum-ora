@@ -58,6 +58,14 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('auth', fn (Request $request) => Limit::perMinute(10)->by('auth:'.$request->ip()));
 
         // Provider webhooks can burst; signatures are checked in the controller.
+        // Lum AI (§5.5): 10 messages a minute per learner, and 60 per network address (shared school Wi-Fi).
+        RateLimiter::for('lum', function (Request $request): array {
+            // The learner may not be bound yet when throttling runs: use the uuid from the path either way.
+            $learner = $request->route('learner');
+            $key = $learner instanceof LearnerProfile ? $learner->uuid : (is_string($learner) ? $learner : (string) $request->user()?->id);
+
+            return [Limit::perMinute(10)->by('lum:'.$key), Limit::perMinute(60)->by('lum-ip:'.$request->ip())];
+        });
         RateLimiter::for('webhooks', fn (Request $request) => Limit::perMinute(600)->by('webhook:'.$request->ip()));
 
         // Passwords: at least 10 characters, no composition rules, not found in known breaches.
@@ -106,6 +114,8 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('hq.curriculum', fn (User $user): bool => $user->hasAnyRole([Role::HqAdmin->value, Role::ContentEditor->value]));
         Gate::define('hq.content', fn (User $user): bool => $user->hasAnyRole([Role::HqAdmin->value, Role::ContentEditor->value, Role::ContentReviewer->value]));
         Gate::define('hq.content.edit', fn (User $user): bool => $user->hasAnyRole([Role::HqAdmin->value, Role::ContentEditor->value]));
+        Gate::define('hq.ai', $admin);
+        Gate::define('hq.safety', fn (User $user): bool => $user->hasAnyRole([Role::HqAdmin->value, Role::Support->value]));
         Gate::define('hq.audit', fn (User $user): bool => $user->hasAnyRole([Role::HqAdmin->value, Role::Support->value]));
 
         // Live connection tests for the messaging providers used from Sprint 1.

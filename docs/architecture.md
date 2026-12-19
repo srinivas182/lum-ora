@@ -135,6 +135,10 @@ All third-party providers are configured in **HQ → Integrations**, never in se
 - `App\Domain\Lum`: `ChunkIndexer` (runs from the `ContentItem::saved` hook), `Retriever` (Postgres full-text search over `content_chunks`, limited to the learner's topics), `LumPrompts`, `LumTutor` (the order of checks above), `MathsCheck`, `Safety` (removing personal details, at-risk phrases, helplines) and `SafeguardingAlert`. Every model call goes through `AiGateway` with purpose `tutor` or `tutor_photo`, and `ai_messages` records tokens and cost.
 - `App\Domain\Speech\SpeechToText` handles the app's voice clips (Google, or Azure for WAV); clips are never stored.
 
+## 4n. AI routing and budget (Sprint 5D)
+
+- `App\Domain\Ai\AiRoutes` maps request purposes to groups (`tutor`, `photo`, `content`, `review`, `curriculum`) and returns the provider and model order for each call. It is cached for 60 seconds and reset when HQ saves. `BudgetAlerts` runs after every recorded call. HQ → AI is `HqAiController`, behind gates `hq.ai` (admin) and `hq.safety` (admin and support).
+
 ## 5. API
 
 Versioned under `/api/v1`, JSON, rate-limited to 120 requests per minute per user or IP.

@@ -1,6 +1,6 @@
 # Sprint 5 · Learning path and Lum AI core
 
-Phase 1 (Launch) · Weeks 11–12 · Teams A and B · **Status: approved 18 Dec 2026; revised 18 Dec 2026 to add photo questions (S5-5); in build: 5A, 5B and 5C delivered 19 Dec 2026**
+Phase 1 (Launch) · Weeks 11–12 · Teams A and B · **Status: approved 18 Dec 2026; revised 18 Dec 2026 to add photo questions (S5-5); delivered 19 Dec 2026 (PRs #18, #19, #20 and the 5D PR)**
 
 ---
 
@@ -107,6 +107,16 @@ Phase 1 (Launch) · Weeks 11–12 · Teams A and B · **Status: approved 18 Dec 
 - *Change from §6:* replies arrive whole, not streamed; streaming comes with the full chat in Sprint 6.
 - **Tests**: `LumAiTest` (9 tests): indexing, ladder and answer leaks, maths fallback, test lock, plan and consent limits and the midnight reset, at-risk path and parent alert, photo reading, face refusal and pruning, parent visibility under and over 14, the maths evaluator, and removing personal details. Checks: Pest passed 316 of 316, Larastan reported 0 errors, typecheck and all JS tests passed, and the Vite build and Expo Android export both completed.
 - **Still needs Lumora**: approval of the tone and safety rules (§5.4, in `LumPrompts::RULES`), the final helpline list (`Safety::HELPLINES`), and AI and speech provider accounts.
+
+## 3d. What 5D delivered (19 Dec 2026)
+
+- **Who does which work** (`ai_routes`, HQ → AI): a primary and a fallback provider and model for Lum AI tutor, Lum AI photo reading, content generation, content review and curriculum reading. Changes apply from the next call, with no deploy. Without a route, the primary integration is used. The gateway tries, in order: a provider the caller prefers (the review's second opinion), then the route's primary and fallback, then any other enabled provider.
+- **Budget** (HQ → Settings, one monthly figure): HQ admins are e-mailed once a month at 80% and again at 100%, and both are audited. At 100%, bulk content generation pauses (as before) and Lum AI moves to its fallback model, cheaper first. It is **never switched off**.
+- **Cost reports**: this month by day, by kind of work, by plan (learner calls grouped by the learner's current plan) and by provider and model, with tokens. Today's Lum AI questions, learners and cost are shown too. Lum AI requests now carry the learner's id inside Lumora only, so cost can be reported by plan; it is never sent to the provider.
+- **Care queue**: flagged Lum AI conversations, with the flags on each message. HQ admins and Support can read them and mark them reviewed (audited). Support sees only the queue, not routes or spend.
+- **Limits**: Lum AI allows 10 messages a minute per learner and 60 a minute per network address (shared school Wi-Fi), in addition to the daily plan limits from 5C.
+- **Standard parents** see Lum AI in the upgrade card (web and app); the child never does.
+- **Tests**: `HqAiTest` (4 tests): routing and fallback, budget switch and alerts, HQ access by role and review, and the rate limit. Checks: Pest passed 320 of 320, Larastan reported 0 errors, typecheck and all JS tests passed, and the Vite build and Expo Android export both completed.
 
 ## 4. Team A specification
 

@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\V1\Family\DataExportController;
 use App\Http\Controllers\DesignSystemController;
+use App\Http\Controllers\Web\Hq\HqAiController;
 use App\Http\Controllers\Web\Hq\HqAuthController;
 use App\Http\Controllers\Web\Hq\HqConsoleController;
 use App\Http\Controllers\Web\Hq\HqContentController;
@@ -108,6 +109,10 @@ Route::prefix('hq')->name('hq.')->group(function (): void {
         Route::post('/content/items/{item:uuid}/withdraw', [HqContentController::class, 'withdraw'])->name('content.items.withdraw');
         Route::post('/content/items/{item:uuid}/retry', [HqContentController::class, 'retry'])->name('content.items.retry');
         Route::post('/content/items/{item:uuid}/rollback/{version}', [HqContentController::class, 'rollback'])->withoutScopedBindings()->name('content.items.rollback');
+
+        Route::get('/ai', [HqAiController::class, 'index'])->name('ai');
+        Route::put('/ai/routes', [HqAiController::class, 'updateRoutes'])->name('ai.routes');
+        Route::post('/ai/flagged/{conversation:uuid}/reviewed', [HqAiController::class, 'reviewed'])->name('ai.reviewed');
 
         Route::get('/plans', [HqPlansController::class, 'index'])->name('plans');
         Route::put('/plans/{plan}', [HqPlansController::class, 'update'])->name('plans.update');

@@ -302,8 +302,8 @@ function LearningTab({ learner }: { learner: Learner }) {
         <div className="space-y-5">
             {tests?.tests_included === false && (
                 <Card>
-                    <p className="font-display text-lg font-extrabold">Full topic tests are part of Premium and Platinum</p>
-                    <p className="mt-1 text-sm text-lumora-muted">{learner.first_name} can take a short 5-question check on each topic now. Premium adds full topic tests with a score per skill, and unlimited coaching. {learner.first_name} never sees this message.</p>
+                    <p className="font-display text-lg font-extrabold">Full topic tests and Lum AI are part of Premium and Platinum</p>
+                    <p className="mt-1 text-sm text-lumora-muted">{learner.first_name} can take a short 5-question check on each topic now. Premium adds full topic tests with a score per skill, unlimited coaching, and Lum AI: {learner.first_name} can ask Lumi for hints by typing, talking or taking a photo of a question, with help from their own lessons and never the answer first. {learner.first_name} never sees this message.</p>
                     <Link href={`/parent/children/${learner.uuid}?tab=plan`} className="mt-2 inline-block font-bold underline">See plans</Link>
                 </Card>
             )}

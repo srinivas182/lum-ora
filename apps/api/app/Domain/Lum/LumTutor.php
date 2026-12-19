@@ -105,7 +105,7 @@ final class LumTutor
         $imagePath = null;
         if ($image !== null) {
             $imagePath = $image->storeAs('lum/images', (string) str()->uuid().'.'.($image->extension() ?: 'jpg'), 'local') ?: null;
-            $read = $this->readPhoto((string) $image->getRealPath(), (string) $image->getMimeType());
+            $read = $this->readPhoto((string) $image->getRealPath(), (string) $image->getMimeType(), $learner->id);
             if (! $read['safe']) {
                 $question = $this->store($conversation, $learner, 'learner', $text !== '' ? $text : '[photo]', $input, $imagePath);
                 Storage::disk('local')->delete((string) $imagePath);
@@ -164,11 +164,11 @@ final class LumTutor
     /**
      * @return array{safe: bool, reason: string|null, question: string}
      */
-    private function readPhoto(string $path, string $mime): array
+    private function readPhoto(string $path, string $mime, ?int $learnerId = null): array
     {
         $data = base64_encode((string) file_get_contents($path));
         try {
-            $r = $this->ai->complete(new AiRequest('tutor_photo', LumPrompts::PHOTO, [['role' => 'user', 'content' => 'Read this photo.']], [['mime' => $mime, 'data' => $data]], 800, true))->json();
+            $r = $this->ai->complete(new AiRequest('tutor_photo', LumPrompts::PHOTO, [['role' => 'user', 'content' => 'Read this photo.']], [['mime' => $mime, 'data' => $data]], 800, true, $learnerId))->json();
         } catch (AiException) {
             return ['safe' => false, 'reason' => 'no_question', 'question' => ''];
         }
@@ -240,7 +240,7 @@ final class LumTutor
             ->map(fn (AiMessage $m): array => ['role' => $m->role === 'lumi' ? 'assistant' : 'user', 'content' => $this->safety->scrub($m->text, $names)])->values()->all();
         $messages = [...$history, ['role' => 'user', 'content' => $context."\n\nThe learner says: ".$this->safety->scrub($text, $names)]];
 
-        return new AiRequest('tutor', LumPrompts::system($learner->world(), $rung, $photo), $messages, maxTokens: $learner->world() === AgeWorld::Future ? 900 : 500, json: true);
+        return new AiRequest('tutor', LumPrompts::system($learner->world(), $rung, $photo), $messages, maxTokens: $learner->world() === AgeWorld::Future ? 900 : 500, json: true, learnerId: $learner->id);
     }
 
     /**
@@ -263,7 +263,7 @@ final class LumTutor
             }
             $flags = ['retried' => true, 'maths' => $wrong, 'leak' => $leak];
             $fix = $wrong !== [] ? 'These calculations in your reply were wrong: '.implode('; ', $wrong).'. Check every step.' : 'Your reply gave away the answer. Follow the hint level and do not state the answer.';
-            $request = new AiRequest($request->purpose, $request->system, [...$request->messages, ['role' => 'assistant', 'content' => $reply], ['role' => 'user', 'content' => $fix.' Write the reply again.']], $request->attachments, $request->maxTokens, true);
+            $request = new AiRequest($request->purpose, $request->system, [...$request->messages, ['role' => 'assistant', 'content' => $reply], ['role' => 'user', 'content' => $fix.' Write the reply again.']], $request->attachments, $request->maxTokens, true, $request->learnerId);
         }
 
         return [self::SAFE_FALLBACK, $response, $flags + ['fallback' => true]];
