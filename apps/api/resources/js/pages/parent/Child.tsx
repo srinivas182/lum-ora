@@ -11,6 +11,7 @@ import { GoalPicker } from '../../components/LearningCalendar';
 import { ChildOverview } from '../../components/ParentDashboard';
 import { ParentStrengthCard, SparkCards } from '../../components/StrengthMap';
 import { NotificationSettings } from '../../components/NotificationSettings';
+import { tr } from '../../lib/i18n';
 
 interface ConsentState {
     policy_version: string;
@@ -39,30 +40,30 @@ interface ExportEntry {
 type Tab = 'learning' | 'privacy' | 'avatar' | 'plan' | 'profile' | 'login' | 'close';
 
 const when = (iso: string) => new Date(iso).toLocaleString('en-ZA', { dateStyle: 'medium', timeStyle: 'short' });
-const sourceLabel: Record<string, string> = { sign_up: 'At sign-up', centre: 'Privacy Centre', re_consent: 'Re-confirmed', close: 'Profile closed', support: 'Via support' };
+const sourceLabel = (): Record<string, string> => ({ sign_up: tr('ui.at-signup'), centre: tr('ui.privacy-centre'), re_consent: tr('ui.reconfirmed'), close: tr('ui.profile-closed'), support: tr('ui.via-support') });
 
 /** One child: Consent & Privacy Centre, avatar, plan and payments, profile, own login (13+), close profile. */
 export default function Child({ learner, grades, languages }: { learner: Learner; grades: Grade[]; languages: Record<string, string> }) {
     const [tab, setTab] = useState<Tab>(() => (typeof window === 'undefined' ? null : (['learning', 'plan', 'avatar'] as const).find((t) => t === new URLSearchParams(window.location.search).get('tab'))) ?? 'learning');
     const tabs: { key: Tab; label: string; show: boolean }[] = [
-        { key: 'learning', label: 'Learning', show: true },
-        { key: 'privacy', label: 'Consent & privacy', show: true },
-        { key: 'avatar', label: 'Avatar', show: true },
-        { key: 'plan', label: 'Subscription', show: true },
-        { key: 'profile', label: 'Profile', show: true },
-        { key: 'login', label: 'Own login', show: learner.can_have_own_login || learner.has_own_login },
-        { key: 'close', label: 'Close profile', show: true },
+        { key: 'learning', label: tr('ui.learning'), show: true },
+        { key: 'privacy', label: tr('ui.consent-privacy'), show: true },
+        { key: 'avatar', label: tr('ui.avatar'), show: true },
+        { key: 'plan', label: tr('ui.subscription'), show: true },
+        { key: 'profile', label: tr('ui.profile'), show: true },
+        { key: 'login', label: tr('ui.own-login'), show: learner.can_have_own_login || learner.has_own_login },
+        { key: 'close', label: tr('ui.close-profile'), show: true },
     ];
 
     return (
-        <ParentLayout title={`${learner.first_name} · Privacy & settings`}>
-            <Link href="/parent" className="inline-flex items-center gap-2 text-sm font-bold text-lumora-muted hover:text-lumora-charcoal"><ArrowLeft /> My family</Link>
+        <ParentLayout title={tr('ui.privacy-settings-title', { name: learner.first_name })}>
+            <Link href="/parent" className="inline-flex items-center gap-2 text-sm font-bold text-lumora-muted hover:text-lumora-charcoal"><ArrowLeft /> {tr('ui.my-family')}</Link>
             <div className="flex flex-wrap items-center gap-4">
                 <ChildBadge name={learner.first_name} world={learner.world.key} size={64} avatar={learner.avatar_set ? learner.avatar : null} />
                 <div>
                     <h1 className="font-display text-3xl font-extrabold tracking-tight">{learner.display_name}</h1>
                     <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-lumora-muted">
-                        <span>Age {learner.age}{learner.grade ? ` · ${learner.grade.name}` : ''}</span>
+                        <span>{tr('ui.age', { age: learner.age })}{learner.grade ? ` · ${learner.grade.name}` : ''}</span>
                         <WorldChip world={learner.world.key} />
                     </div>
                 </div>
@@ -139,7 +140,7 @@ function Privacy({ learner }: { learner: Learner }) {
         }
     }
 
-    if (!state) return <Card>{error ? <Alert tone="error">{error}</Alert> : <p className="text-lumora-muted">Loading…</p>}</Card>;
+    if (!state) return <Card>{error ? <Alert tone="error">{error}</Alert> : <p className="text-lumora-muted">{tr('ui.loading')}</p>}</Card>;
 
     const values = Object.fromEntries(state.purposes.map((p) => [p.purpose, p.granted]));
     const confirmItem = confirm ? state.purposes.find((p) => p.purpose === confirm.purpose) : null;
@@ -149,8 +150,8 @@ function Privacy({ learner }: { learner: Learner }) {
             <div className="space-y-4">
                 {state.needs_reconsent && (
                     <Alert tone="warning">
-                        Our privacy policy has changed (version {state.policy_version}). Please review and confirm {learner.first_name}’s choices below.
-                        <div className="mt-2"><Button variant="dark" onClick={() => state.purposes.filter((p) => p.granted && !p.required).forEach((p) => void change(p.purpose, true, true))}>Confirm current choices</Button></div>
+                        {tr('ui.policy-changed', { version: state.policy_version, name: learner.first_name })}
+                        <div className="mt-2"><Button variant="dark" onClick={() => state.purposes.filter((p) => p.granted && !p.required).forEach((p) => void change(p.purpose, true, true))}>{tr('ui.confirm-current-choices')}</Button></div>
                     </Alert>
                 )}
                 {error && <Alert tone="error">{error}</Alert>}
@@ -158,12 +159,12 @@ function Privacy({ learner }: { learner: Learner }) {
                 {confirm && confirmItem && (
                     <div role="dialog" aria-modal="true" aria-labelledby="confirm-title" className="fixed inset-0 z-20 flex items-end justify-center bg-lumora-charcoal/50 p-4 sm:items-center">
                         <div className="w-full max-w-md space-y-4 rounded-3xl bg-white p-6 shadow-2xl">
-                            <h3 id="confirm-title" className="font-display text-xl font-extrabold">{confirm.granted ? 'Allow' : 'Stop'}: {confirmItem.title}</h3>
+                            <h3 id="confirm-title" className="font-display text-xl font-extrabold">{confirm.granted ? 'Allow' : tr('ui.stop')}: {confirmItem.title}</h3>
                             <p className="text-sm text-lumora-muted">{confirmItem.body}</p>
                             <p className="text-sm font-bold">{confirm.granted ? `${learner.first_name} can use this from now on.` : `${learner.first_name} will not be able to use this until you allow it again.`} We keep a record of this change.</p>
                             <div className="flex gap-2">
-                                <Button variant="dark" loading={busy === confirm.purpose} onClick={() => change(confirm.purpose, confirm.granted)}>{confirm.granted ? 'Allow' : 'Stop'}</Button>
-                                <Button variant="ghost" onClick={() => setConfirm(null)}>Cancel</Button>
+                                <Button variant="dark" loading={busy === confirm.purpose} onClick={() => change(confirm.purpose, confirm.granted)}>{confirm.granted ? 'Allow' : tr('ui.stop')}</Button>
+                                <Button variant="ghost" onClick={() => setConfirm(null)}>{tr('common.cancel')}</Button>
                             </div>
                         </div>
                     </div>
@@ -172,15 +173,15 @@ function Privacy({ learner }: { learner: Learner }) {
 
             <div className="space-y-6">
                 <Card>
-                    <h3 className="font-display text-lg font-extrabold">History</h3>
-                    <p className="mt-1 text-sm text-lumora-muted">Every choice is kept and cannot be changed afterwards.</p>
+                    <h3 className="font-display text-lg font-extrabold">{tr('ui.history')}</h3>
+                    <p className="mt-1 text-sm text-lumora-muted">{tr('ui.every-choice-is-kept-and-cannot')}</p>
                     <ol className="mt-4 space-y-3">
                         {history.slice(0, 20).map((h, i) => (
                             <li key={i} className="flex gap-3 text-sm">
                                 <span className={`mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ${h.granted ? 'bg-[#12B76A]' : 'bg-[#98A2B3]'}`} aria-hidden />
                                 <div>
-                                    <p className="font-bold">{h.granted ? 'Allowed' : 'Not allowed'}: {h.title}</p>
-                                    <p className="text-lumora-muted">{when(h.recorded_at)} · {sourceLabel[h.source] ?? h.source} · {h.channel === 'app' ? 'app' : 'web'}{h.changed_by ? ` · ${h.changed_by}` : ''} · policy {h.policy_version}</p>
+                                    <p className="font-bold">{h.granted ? tr('ui.allowed') : tr('ui.not-allowed')}: {h.title}</p>
+                                    <p className="text-lumora-muted">{when(h.recorded_at)} · {sourceLabel()[h.source] ?? h.source} · {h.channel === 'app' ? 'app' : 'web'}{h.changed_by ? ` · ${h.changed_by}` : ''} · policy {h.policy_version}</p>
                                 </div>
                             </li>
                         ))}
@@ -188,7 +189,7 @@ function Privacy({ learner }: { learner: Learner }) {
                 </Card>
                 <Card>
                     <h3 className="font-display text-lg font-extrabold">Download {learner.first_name}’s data</h3>
-                    <p className="mt-1 text-sm text-lumora-muted">Everything Lumora holds about {learner.first_name}, as a file you can keep. Ready in a minute, kept for 7 days.</p>
+                    <p className="mt-1 text-sm text-lumora-muted">{tr('ui.download-everything', { name: learner.first_name })}</p>
                     <div className="mt-4 space-y-2">
                         {exports.map((x) => (
                             <div key={x.id} className="flex items-center justify-between rounded-xl bg-lumora-canvas px-3 py-2 text-sm">
@@ -199,12 +200,12 @@ function Privacy({ learner }: { learner: Learner }) {
                                         <a className="font-bold underline decoration-lumora-yellow decoration-2 underline-offset-4" href={`/api/v1/learners/${learner.uuid}/data-exports/${x.id}/download`}>JSON</a>
                                     </span>
                                 ) : (
-                                    <span className="font-bold text-lumora-muted">{x.status === 'queued' ? 'Preparing…' : x.status === 'expired' ? 'Expired' : 'Failed'}</span>
+                                    <span className="font-bold text-lumora-muted">{x.status === 'queued' ? tr('ui.preparing') : x.status === 'expired' ? tr('ui.expired') : tr('ui.failed')}</span>
                                 )}
                             </div>
                         ))}
                     </div>
-                    <Button variant="ghost" className="mt-4" onClick={requestExport}>Prepare a download</Button>
+                    <Button variant="ghost" className="mt-4" onClick={requestExport}>{tr('ui.prepare-a-download')}</Button>
                 </Card>
             </div>
         </div>
@@ -225,7 +226,7 @@ function Profile({ learner, grades, languages }: { learner: Learner; grades: Gra
         setBusy(true);
         try {
             await api('PATCH', `/api/v1/learners/${learner.uuid}`, { ...child, grade_code: child.grade_code || null, display_name: display.trim() || null });
-            setMessage({ tone: 'success', text: 'Saved.' });
+            setMessage({ tone: 'success', text: tr('ui.saved') });
             router.reload({ only: ['learner'] });
         } catch (e) {
             setMessage({ tone: 'error', text: messageOf(e) });
@@ -237,11 +238,11 @@ function Profile({ learner, grades, languages }: { learner: Learner; grades: Gra
     return (
         <Card className="max-w-2xl space-y-5">
             <ChildFields index={0} child={child} onChange={setChild} grades={grades} languages={languages} errors={errors} />
-            <Field label="Name shown in the app (optional)" htmlFor="display" hint="A nickname. Other learners never see free-text names.">
+            <Field label={tr('ui.name-shown-in-the-app-optional')} htmlFor="display" hint="A nickname. Other learners never see free-text names.">
                 <TextInput id="display" value={display} onChange={(e) => setDisplay(e.target.value)} />
             </Field>
             {message && <Alert tone={message.tone}>{message.text}</Alert>}
-            <Button loading={busy} onClick={save}>Save changes</Button>
+            <Button loading={busy} onClick={save}>{tr('ui.save-changes')}</Button>
         </Card>
     );
 }
@@ -266,11 +267,11 @@ function CloseProfile({ learner }: { learner: Learner }) {
     return (
         <Card className="max-w-2xl space-y-4">
             <h3 className="font-display text-xl font-extrabold">Close {learner.first_name}’s profile</h3>
-            <p className="text-lumora-muted">This withdraws your consent for {learner.first_name}’s account. {learner.first_name} is signed out everywhere. You can restore the profile for 30 days; after that all of {learner.first_name}’s information is deleted for good.</p>
-            <Field label={`Type “${learner.first_name}” to confirm`} htmlFor="confirm-name" error={error}>
+            <p className="text-lumora-muted">{tr('ui.close-explainer', { name: learner.first_name })}</p>
+            <Field label={tr('ui.type-name-to-confirm', { name: learner.first_name })} htmlFor="confirm-name" error={error}>
                 <TextInput id="confirm-name" value={name} onChange={(e) => setName(e.target.value)} invalid={!!error} />
             </Field>
-            <Button variant="danger" loading={busy} disabled={name !== learner.first_name} onClick={close}>Close profile</Button>
+            <Button variant="danger" loading={busy} disabled={name !== learner.first_name} onClick={close}>{tr('ui.close-profile')}</Button>
         </Card>
     );
 }
@@ -297,14 +298,14 @@ function LearningTab({ learner }: { learner: Learner }) {
     }, [learner.uuid]);
 
     if (error) return <Alert tone="error">{error}</Alert>;
-    if (!plan) return <p className="text-lumora-muted">Loading…</p>;
-    if (!learner.onboarded) return <Card><p className="font-bold">{learner.first_name} hasn’t finished getting started yet.</p><p className="mt-1 text-sm text-lumora-muted">Open Lumora for {learner.first_name} to choose a grade, languages and goals. Their plan appears here afterwards.</p></Card>;
+    if (!plan) return <p className="text-lumora-muted">{tr('ui.loading')}</p>;
+    if (!learner.onboarded) return <Card><p className="font-bold">{tr('ui.not-started-yet', { name: learner.first_name })}</p><p className="mt-1 text-sm text-lumora-muted">Open Lumora for {learner.first_name} to choose a grade, languages and goals. Their plan appears here afterwards.</p></Card>;
     if (!plan.available) return (
         <div className="space-y-5">
             <ChildOverview learnerUuid={learner.uuid} name={learner.first_name} />
             <SparkCards learnerUuid={learner.uuid} name={learner.first_name} />
             <ParentStrengthCard learnerUuid={learner.uuid} name={learner.first_name} world={learner.world.key} />
-            <Card><p className="font-bold">No plan yet.</p><p className="mt-1 text-sm text-lumora-muted">Children under Grade R play and explore; there is no school plan.</p></Card>
+            <Card><p className="font-bold">{tr('ui.no-plan-yet')}</p><p className="mt-1 text-sm text-lumora-muted">{tr('ui.children-under-grade-r-play-and')}</p></Card>
         </div>
     );
 
@@ -312,9 +313,9 @@ function LearningTab({ learner }: { learner: Learner }) {
         <div className="space-y-5">
             {tests?.tests_included === false && (
                 <Card>
-                    <p className="font-display text-lg font-extrabold">Full topic tests and Lum AI are part of Premium and Platinum</p>
-                    <p className="mt-1 text-sm text-lumora-muted">{learner.first_name} can take a short 5-question check on each topic now. Premium adds full topic tests with a score per skill, unlimited coaching, and Lum AI: {learner.first_name} can ask Lumi for hints by typing, talking or taking a photo of a question, with help from their own lessons and never the answer first. {learner.first_name} never sees this message.</p>
-                    <Link href={`/parent/children/${learner.uuid}?tab=plan`} className="mt-2 inline-block font-bold underline">See plans</Link>
+                    <p className="font-display text-lg font-extrabold">{tr('ui.full-topic-tests-and-lum-ai')}</p>
+                    <p className="mt-1 text-sm text-lumora-muted">{tr('ui.premium-explainer', { name: learner.first_name })}</p>
+                    <Link href={`/parent/children/${learner.uuid}?tab=plan`} className="mt-2 inline-block font-bold underline">{tr('ui.see-plans')}</Link>
                 </Card>
             )}
             <ChildOverview learnerUuid={learner.uuid} name={learner.first_name} />
@@ -323,10 +324,10 @@ function LearningTab({ learner }: { learner: Learner }) {
             <DailyTarget learnerUuid={learner.uuid} name={learner.first_name} />
             <ParentWeek learnerUuid={learner.uuid} name={learner.first_name} />
             <LumChats learnerUuid={learner.uuid} name={learner.first_name} />
-            <NotificationSettings learnerUuid={learner.uuid} title={`Reminders for ${learner.first_name}`} />
+            <NotificationSettings learnerUuid={learner.uuid} title={tr('ui.reminders-for', { name: learner.first_name })} />
             {mastery && (
                 <Card>
-                    <h2 className="font-display text-lg font-extrabold">Mastery</h2>
+                    <h2 className="font-display text-lg font-extrabold">{tr('ui.mastery')}</h2>
                     <p className="mt-1 text-sm text-lumora-muted">
                         {(['mastered', 'confident', 'practising'] as const).map((l) => `${mastery.topics.filter((t) => t.level === l).length} ${MASTERY_LABEL[l].toLowerCase()}`).join(' · ')}
                         {mastery.week.limit !== null ? ` · coaching this week ${mastery.week.used} of ${mastery.week.limit}` : ''}
@@ -340,7 +341,7 @@ function LearningTab({ learner }: { learner: Learner }) {
             )}
             {(tests?.results.length ?? 0) > 0 && (
                 <Card>
-                    <h2 className="font-display text-lg font-extrabold">Recent checks and tests</h2>
+                    <h2 className="font-display text-lg font-extrabold">{tr('ui.recent-checks-and-tests')}</h2>
                     <ul className="mt-2 space-y-1 text-sm">{tests!.results.map((t, i) => <li key={i}>{t.topic} · {t.kind === 'test' ? 'test' : 'check'} · <strong>{Math.round(t.score)}%</strong></li>)}</ul>
                 </Card>
             )}
@@ -359,7 +360,7 @@ function LearningTab({ learner }: { learner: Learner }) {
                     {plan.subjects.map((s) => (
                         <section key={s.code} aria-label={s.name}>
                             <p className="font-bold">{s.name} <span className="font-normal text-lumora-muted">· {s.done} of {s.total} done</span></p>
-                            {s.items.length === 0 ? <p className="text-sm text-lumora-muted">Topics coming soon.</p> : (
+                            {s.items.length === 0 ? <p className="text-sm text-lumora-muted">{tr('ui.topics-coming-soon')}</p> : (
                                 <ol className="mt-2 space-y-1.5">
                                     {s.items.map((i) => (
                                         <li key={i.topic} className="flex flex-wrap items-center gap-2 text-sm">
@@ -368,7 +369,7 @@ function LearningTab({ learner }: { learner: Learner }) {
                                             {i.kind === 'catch_up' && (
                                                 <>
                                                     <span className="rounded-full bg-lumora-yellow/40 px-2 py-0.5 text-xs font-bold">Catch-up · {i.grade}</span>
-                                                    <button type="button" className="text-xs font-bold underline" aria-expanded={why === i.topic} onClick={() => setWhy(why === i.topic ? null : i.topic)}>Why this?</button>
+                                                    <button type="button" className="text-xs font-bold underline" aria-expanded={why === i.topic} onClick={() => setWhy(why === i.topic ? null : i.topic)}>{tr('strengths.why')}</button>
                                                     {why === i.topic && <span className="basis-full pl-6 text-lumora-muted">{i.reason}. The placement check showed this earlier topic needs another look first.</span>}
                                                 </>
                                             )}
@@ -396,13 +397,13 @@ function DailyTarget({ learnerUuid, name }: { learnerUuid: string; name: string 
     return (
         <Card>
             <label className="flex flex-wrap items-center justify-between gap-3">
-                <span><span className="block font-display text-lg font-extrabold">Topics a day</span><span className="text-sm text-lumora-muted">How many topics {name}’s home suggests for today.</span></span>
+                <span><span className="block font-display text-lg font-extrabold">{tr('ui.topics-a-day')}</span><span className="text-sm text-lumora-muted">How many topics {name}’s home suggests for today.</span></span>
                 <select value={value} onChange={(e) => { const v = Number(e.target.value); setValue(v); setSaved(false); void api('PUT', `/api/v1/learners/${learnerUuid}/home`, { daily_target: v }).then(() => setSaved(true)); }}
                     className="min-h-11 rounded-xl border border-lumora-line px-3 font-bold">
                     {[1, 2, 3, 4, 5, 6].map((n) => <option key={n} value={n}>{n}</option>)}
                 </select>
             </label>
-            {saved && <p className="mt-1 text-sm text-lumora-muted">Saved.</p>}
+            {saved && <p className="mt-1 text-sm text-lumora-muted">{tr('ui.saved')}</p>}
         </Card>
     );
 }
@@ -416,9 +417,9 @@ function ParentWeek({ learnerUuid, name }: { learnerUuid: string; name: string }
     if (!data) return null;
     return (
         <Card>
-            <h2 className="font-display text-lg font-extrabold">Learning days</h2>
+            <h2 className="font-display text-lg font-extrabold">{tr('ui.learning-days')}</h2>
             <p className="mt-1 text-sm text-lumora-muted">{name} learned on {data.week.days.length} of a goal of {data.week.goal} days this week, and {data.days.length} days this month. There are no streaks; a missed day costs nothing.</p>
-            <p className="mt-3 text-sm font-bold">Weekly goal</p>
+            <p className="mt-3 text-sm font-bold">{tr('ui.weekly-goal')}</p>
             <div className="mt-1"><GoalPicker learnerUuid={learnerUuid} goal={data.week.goal} onSaved={(wk) => setData({ ...data, week: wk })} /></div>
         </Card>
     );
@@ -440,20 +441,20 @@ function LumChats({ learnerUuid, name }: { learnerUuid: string; name: string }) 
         <Card>
             <h2 className="font-display text-lg font-extrabold">Lum AI</h2>
             <p className="mt-1 text-sm">{name} asked Lumi {privateNow.messages_this_week} {privateNow.messages_this_week === 1 ? 'question' : 'questions'} this week.{privateNow.safety_alerts > 0 ? ` ${privateNow.safety_alerts} safety ${privateNow.safety_alerts === 1 ? 'alert' : 'alerts'} in the last 30 days.` : ''}</p>
-            <p className="mt-1 text-sm text-lumora-muted">From 14, {name}’s chats with Lumi are private. You are still told if something suggests {name} may need support.</p>
+            <p className="mt-1 text-sm text-lumora-muted">{tr('ui.teen-privacy', { name })}</p>
         </Card>
     );
     if (!chats) return null;
     return (
         <Card>
-            <h2 className="font-display text-lg font-extrabold">Lum AI chats</h2>
+            <h2 className="font-display text-lg font-extrabold">{tr('ui.lum-ai-chats')}</h2>
             {chats.length === 0 ? <p className="mt-1 text-sm text-lumora-muted">{name} hasn’t asked Lumi anything yet.</p> : (
                 <ul className="mt-2 divide-y divide-lumora-line">
                     {chats.slice(0, 10).map((c) => (
                         <li key={c.uuid} className="py-2">
                             <button type="button" className="w-full text-left" onClick={() => open?.uuid === c.uuid ? setOpen(null) : void api<{ data: { messages: LumMessage[] } }>('GET', `/api/v1/learners/${learnerUuid}/lum/conversations/${c.uuid}`).then((r) => setOpen({ uuid: c.uuid, messages: r.data.messages }))}>
-                                <span className="font-bold">{c.first ?? 'Photo question'}</span>
-                                <span className="block text-xs text-lumora-muted">{c.topic ?? 'Free question'}{c.last_message_at ? ` · ${new Date(c.last_message_at).toLocaleDateString('en-ZA')}` : ''}{c.flagged ? ' · flagged for care' : ''}</span>
+                                <span className="font-bold">{c.first ?? tr('ui.photo-question')}</span>
+                                <span className="block text-xs text-lumora-muted">{c.topic ?? tr('ui.free-question')}{c.last_message_at ? ` · ${new Date(c.last_message_at).toLocaleDateString('en-ZA')}` : ''}{c.flagged ? ' · flagged for care' : ''}</span>
                             </button>
                             {open?.uuid === c.uuid && (
                                 <ol className="mt-2 space-y-1 rounded-xl bg-lumora-canvas p-3 text-sm">

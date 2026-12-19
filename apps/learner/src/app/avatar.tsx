@@ -8,10 +8,11 @@ import { messageOf, request, type AvatarItemState, type AvatarState } from '@/li
 import { deviceReadAloud } from '@/speech/read-aloud';
 import { useSession } from '@/session/session';
 import { fontFamily, useWorld } from '@/theme/world';
+import { tr } from '@/i18n/tr';
 
 type Tab = 'look' | 'hair' | 'clothes' | 'extras';
 
-const LITTLE_STEPS = ['Pick your skin colour', 'Pick your hair', 'Pick your favourite colour', 'A hat or a backpack?'] as const;
+const LITTLE_STEPS = () => [tr('ui.pick-your-skin-colour'), tr('ui.pick-your-hair'), tr('ui.pick-your-favourite-colour'), tr('ui.hat-or-backpack')] as const;
 const OPTIONAL: Slot[] = ['glasses', 'headwear', 'accessory', 'held'];
 
 /**
@@ -46,12 +47,12 @@ export default function AvatarBuilderScreen() {
   }, [url, token]);
 
   useEffect(() => {
-    if (little) void deviceReadAloud.speak(LITTLE_STEPS[step]!, { language: learner?.home_language ?? 'en' });
+    if (little) void deviceReadAloud.speak(LITTLE_STEPS()[step]!, { language: learner?.home_language ?? 'en' });
     return () => deviceReadAloud.stop();
   }, [little, step, learner?.home_language]);
 
   if (!learner || !state || !choice) {
-    return <WorldScreen>{error ? <Notice tone="error">{error}</Notice> : <Text style={{ color: c.textMuted }}>Loading…</Text>}</WorldScreen>;
+    return <WorldScreen>{error ? <Notice tone="error">{error}</Notice> : <Text style={{ color: c.textMuted }}>{tr('ui.loading')}</Text>}</WorldScreen>;
   }
 
   const earned = state.items.filter((i) => i.owned && i.unlock !== 'starter').map((i) => i.key);
@@ -87,7 +88,7 @@ export default function AvatarBuilderScreen() {
         <View style={styles.grid}>
           {OPTIONAL.includes(slot) && (
             <Pressable accessibilityRole="button" accessibilityState={{ selected: current === null }} onPress={() => change({ [slot]: null } as Partial<AvatarChoice>)} style={tile(current === null)}>
-              <Text style={[styles.tileText, { color: c.text }]}>None</Text>
+              <Text style={[styles.tileText, { color: c.text }]}>{tr('ui.none')}</Text>
             </Pressable>
           )}
           {list.map((i: AvatarItemState) => {
@@ -127,13 +128,13 @@ export default function AvatarBuilderScreen() {
 
       {little ? (
         <View style={styles.steps}>
-          {LITTLE_STEPS.map((s, i) => <Pressable key={s} accessibilityRole="button" accessibilityLabel={s} onPress={() => setStep(i)} style={[styles.dot, { backgroundColor: i <= step ? c.accent : c.border }]} />)}
+          {LITTLE_STEPS().map((s, i) => <Pressable key={s} accessibilityRole="button" accessibilityLabel={s} onPress={() => setStep(i)} style={[styles.dot, { backgroundColor: i <= step ? c.accent : c.border }]} />)}
         </View>
       ) : (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabs}>
           {(['look', 'hair', 'clothes', 'extras'] as Tab[]).map((t) => (
             <Pressable key={t} accessibilityRole="tab" accessibilityState={{ selected: tab === t }} onPress={() => setTab(t)} style={[styles.tab, { backgroundColor: tab === t ? c.text : c.surface, borderColor: c.border }]}>
-              <Text style={[styles.tabText, { color: tab === t ? c.surface : c.text }]}>{{ look: 'Skin & face', hair: 'Hair', clothes: 'Clothes', extras: 'Extras' }[t]}</Text>
+              <Text style={[styles.tabText, { color: tab === t ? c.surface : c.text }]}>{{ look: tr('ui.skin-face'), hair: 'Hair', clothes: tr('ui.clothes'), extras: tr('ui.extras') }[t]}</Text>
             </Pressable>
           ))}
         </ScrollView>
@@ -142,17 +143,17 @@ export default function AvatarBuilderScreen() {
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 16, paddingBottom: 24 }}>
         {little ? (
           <>
-            <Text style={[styles.stepTitle, { color: c.text }]} accessibilityRole="header">{LITTLE_STEPS[step]}</Text>
+            <Text style={[styles.stepTitle, { color: c.text }]} accessibilityRole="header">{LITTLE_STEPS()[step]}</Text>
             {step === 0 && swatches('Skin', SKIN_TONES.map((h, i) => [String(i), h]), String(choice.skin), (k) => change({ skin: Number(k) }))}
             {step === 1 && options('Hair', 'hair')}
-            {step === 2 && swatches('Favourite colour', Object.entries(CLOTHING_COLOURS), choice.topColour, (k) => change({ topColour: k as ClothingColour, fabricColour: k as ClothingColour }))}
+            {step === 2 && swatches(tr('ui.favourite-colour'), Object.entries(CLOTHING_COLOURS), choice.topColour, (k) => change({ topColour: k as ClothingColour, fabricColour: k as ClothingColour }))}
             {step === 3 && (
               <View style={styles.grid}>
                 {[
-                  { label: 'Nothing', next: { headwear: null, accessory: null } },
+                  { label: tr('ui.nothing'), next: { headwear: null, accessory: null } },
                   { label: 'Cap', next: { headwear: 'cap', accessory: null } },
-                  { label: 'Sun hat', next: { headwear: 'bucket-hat', accessory: null } },
-                  { label: 'Backpack', next: { headwear: null, accessory: 'backpack' } },
+                  { label: tr('ui.sun-hat'), next: { headwear: 'bucket-hat', accessory: null } },
+                  { label: tr('ui.backpack'), next: { headwear: null, accessory: 'backpack' } },
                 ].map((o) => {
                   const on = choice.headwear === o.next.headwear && choice.accessory === o.next.accessory;
                   return (
@@ -165,56 +166,56 @@ export default function AvatarBuilderScreen() {
               </View>
             )}
             <View style={styles.row}>
-              {step > 0 && <View style={{ flex: 1 }}><Button variant="ghost" label="Back" onPress={() => setStep(step - 1)} /></View>}
-              {step < 3 && <View style={{ flex: 1 }}><Button variant="dark" label="Next" onPress={() => setStep(step + 1)} /></View>}
+              {step > 0 && <View style={{ flex: 1 }}><Button variant="ghost" label={tr('common.back')} onPress={() => setStep(step - 1)} /></View>}
+              {step < 3 && <View style={{ flex: 1 }}><Button variant="dark" label={tr('discovery.next')} onPress={() => setStep(step + 1)} /></View>}
             </View>
           </>
         ) : (
           <>
             {tab === 'look' && [
-              swatches('Skin tone', SKIN_TONES.map((h, i) => [String(i), h]), String(choice.skin), (k) => change({ skin: Number(k) })),
-              options('Face', 'face'),
-              options('Eyes', 'eyes'),
+              swatches(tr('ui.skin-tone'), SKIN_TONES.map((h, i) => [String(i), h]), String(choice.skin), (k) => change({ skin: Number(k) })),
+              options(tr('ui.face'), 'face'),
+              options(tr('ui.eyes'), 'eyes'),
               <View style={styles.group} key="pose">
-                <Text style={[styles.label, { color: c.text }]}>Pose</Text>
+                <Text style={[styles.label, { color: c.text }]}>{tr('ui.pose')}</Text>
                 <View style={styles.grid}>
                   {POSES.map((p) => (
                     <Pressable key={p} accessibilityRole="button" accessibilityState={{ selected: (choice.pose ?? 'stand') === p }} onPress={() => change({ pose: p })} style={tile((choice.pose ?? 'stand') === p)}>
                       <AvatarFigure choice={{ ...choice, pose: p }} world={world.key} size={64} />
-                      <Text style={[styles.tileText, { color: c.text }]}>{{ stand: 'Standing', wave: 'Waving', cheer: 'Cheering' }[p]}</Text>
+                      <Text style={[styles.tileText, { color: c.text }]}>{{ stand: tr('ui.standing'), wave: tr('ui.waving'), cheer: tr('ui.cheering') }[p]}</Text>
                     </Pressable>
                   ))}
                 </View>
               </View>,
             ]}
             {tab === 'hair' && [
-              options('Style', 'hair'),
-              swatches('Hair colour', Object.entries(HAIR_COLOURS), choice.hairColour, (k) => change({ hairColour: k as HairColour })),
-              ['doek', 'beanie', 'hijab'].includes(choice.hair) ? swatches('Fabric colour', Object.entries(CLOTHING_COLOURS), choice.fabricColour, (k) => change({ fabricColour: k as ClothingColour })) : null,
+              options(tr('ui.style'), 'hair'),
+              swatches(tr('ui.hair-colour'), Object.entries(HAIR_COLOURS), choice.hairColour, (k) => change({ hairColour: k as HairColour })),
+              ['doek', 'beanie', 'hijab'].includes(choice.hair) ? swatches(tr('ui.fabric-colour'), Object.entries(CLOTHING_COLOURS), choice.fabricColour, (k) => change({ fabricColour: k as ClothingColour })) : null,
             ]}
             {tab === 'clothes' && [
-              options('Top', 'top'),
-              swatches('Top colour', Object.entries(CLOTHING_COLOURS), choice.topColour, (k) => change({ topColour: k as ClothingColour })),
-              options('Bottom', 'bottom'),
-              swatches('Bottom colour', Object.entries(CLOTHING_COLOURS), choice.bottomColour, (k) => change({ bottomColour: k as ClothingColour })),
-              options('Shoes', 'shoes', true),
-              swatches('Shoe colour', Object.entries(CLOTHING_COLOURS), choice.shoesColour, (k) => change({ shoesColour: k as ClothingColour })),
+              options(tr('ui.top'), 'top'),
+              swatches(tr('ui.top-colour'), Object.entries(CLOTHING_COLOURS), choice.topColour, (k) => change({ topColour: k as ClothingColour })),
+              options(tr('ui.bottom'), 'bottom'),
+              swatches(tr('ui.bottom-colour'), Object.entries(CLOTHING_COLOURS), choice.bottomColour, (k) => change({ bottomColour: k as ClothingColour })),
+              options(tr('ui.shoes'), 'shoes', true),
+              swatches(tr('ui.shoe-colour'), Object.entries(CLOTHING_COLOURS), choice.shoesColour, (k) => change({ shoesColour: k as ClothingColour })),
             ]}
             {tab === 'extras' && [
-              options('Glasses', 'glasses'),
-              options('On my head', 'headwear'),
-              options('Accessory', 'accessory'),
-              options('In my hand', 'held', true),
-              swatches('Accessory colour', Object.entries(CLOTHING_COLOURS), choice.fabricColour, (k) => change({ fabricColour: k as ClothingColour })),
+              options(tr('ui.glasses'), 'glasses'),
+              options(tr('ui.on-my-head'), 'headwear'),
+              options(tr('ui.accessory'), 'accessory'),
+              options(tr('ui.in-my-hand'), 'held', true),
+              swatches(tr('ui.accessory-colour'), Object.entries(CLOTHING_COLOURS), choice.fabricColour, (k) => change({ fabricColour: k as ClothingColour })),
             ]}
           </>
         )}
       </ScrollView>
 
       <View style={[styles.actions, { borderTopColor: c.border }]}>
-        <View style={{ flex: 1 }}><Button variant="ghost" label="Surprise me" onPress={() => change(randomChoice(earned, world.key))} /></View>
-        <View style={{ flex: 1 }}><Button variant="ghost" label="Undo" disabled={history.length === 0} onPress={() => { const prev = history[history.length - 1]; if (prev) { setChoice(prev); setHistory(history.slice(0, -1)); } }} /></View>
-        <View style={{ flex: 1.3 }}><Button label="Save" loading={busy} onPress={() => void save()} /></View>
+        <View style={{ flex: 1 }}><Button variant="ghost" label={tr('ui.surprise-me')} onPress={() => change(randomChoice(earned, world.key))} /></View>
+        <View style={{ flex: 1 }}><Button variant="ghost" label={tr('ui.undo')} disabled={history.length === 0} onPress={() => { const prev = history[history.length - 1]; if (prev) { setChoice(prev); setHistory(history.slice(0, -1)); } }} /></View>
+        <View style={{ flex: 1.3 }}><Button label={tr('ui.save')} loading={busy} onPress={() => void save()} /></View>
       </View>
     </WorldScreen>
   );

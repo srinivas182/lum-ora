@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { api, messageOf, type AvatarItemState, type AvatarState } from '../lib/api';
 import { speak } from '../lib/speech';
 import { Alert, Button } from './ui';
+import { tr } from '../lib/i18n';
 
 /** Draws an avatar with plain SVG (the app draws the same shapes with react-native-svg). */
 export function AvatarFigure({ choice, world, size = 160, portrait = false, title }: { choice: AvatarChoice; world: AvatarWorld; size?: number; portrait?: boolean; title?: string }) {
@@ -59,7 +60,7 @@ export function AvatarBuilder({ learnerUuid, name, onSaved }: { learnerUuid: str
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [url]);
 
-    if (!state || !choice) return error ? <Alert tone="error">{error}</Alert> : <p className="text-lumora-muted">Loading…</p>;
+    if (!state || !choice) return error ? <Alert tone="error">{error}</Alert> : <p className="text-lumora-muted">{tr('ui.loading')}</p>;
 
     const world = state.world;
     const w = worlds[world];
@@ -89,9 +90,9 @@ export function AvatarBuilder({ learnerUuid, name, onSaved }: { learnerUuid: str
 
     const actions = (
         <div className="flex flex-wrap gap-2">
-            <Button variant="ghost" onClick={() => change(randomChoice(earned, world))}>Surprise me</Button>
-            <Button variant="ghost" disabled={history.length === 0} onClick={() => { const prev = history[history.length - 1]; if (prev) { setChoice(prev); setHistory(history.slice(0, -1)); } }}>Undo</Button>
-            <Button loading={busy} onClick={() => void save()}>{state.is_set ? 'Save changes' : 'Save my avatar'}</Button>
+            <Button variant="ghost" onClick={() => change(randomChoice(earned, world))}>{tr('ui.surprise-me')}</Button>
+            <Button variant="ghost" disabled={history.length === 0} onClick={() => { const prev = history[history.length - 1]; if (prev) { setChoice(prev); setHistory(history.slice(0, -1)); } }}>{tr('ui.undo')}</Button>
+            <Button loading={busy} onClick={() => void save()}>{state.is_set ? tr('ui.save-changes') : tr('ui.save-my-avatar')}</Button>
         </div>
     );
 
@@ -108,30 +109,30 @@ export function AvatarBuilder({ learnerUuid, name, onSaved }: { learnerUuid: str
 
             <div className="space-y-5">
                 {world === 'little' ? (
-                    <LittleSteps choice={choice} items={state.items} step={step} setStep={(s) => { setStep(s); say(LITTLE_STEPS[s]!.title); }} change={change} world={world} />
+                    <LittleSteps choice={choice} items={state.items} step={step} setStep={(s) => { setStep(s); say(LITTLE_STEPS()[s]!.title); }} change={change} world={world} />
                 ) : (
                     <>
                         <div className="flex gap-1 overflow-x-auto rounded-2xl bg-white p-1 ring-1 ring-lumora-line" role="tablist">
                             {(['look', 'hair', 'clothes', 'extras'] as Tab[]).map((t) => (
                                 <button key={t} role="tab" type="button" aria-selected={tab === t} onClick={() => setTab(t)}
                                     className={`shrink-0 rounded-xl px-4 py-2.5 font-display text-sm font-extrabold ${tab === t ? 'bg-lumora-charcoal text-white' : 'text-lumora-muted hover:text-lumora-charcoal'}`}>
-                                    {{ look: 'Skin & face', hair: 'Hair', clothes: 'Clothes', extras: 'Extras' }[t]}
+                                    {{ look: tr('ui.skin-face'), hair: 'Hair', clothes: tr('ui.clothes'), extras: tr('ui.extras') }[t]}
                                 </button>
                             ))}
                         </div>
                         {tab === 'look' && (
                             <>
-                                <Swatches label="Skin tone" colours={SKIN_TONES.map((c, i) => [String(i), c])} value={String(choice.skin)} onPick={(v) => change({ skin: Number(v) })} />
-                                <Options label="Face" slot="face" choice={choice} items={state.items} world={world} change={change} />
-                                <Options label="Eyes" slot="eyes" choice={choice} items={state.items} world={world} change={change} />
+                                <Swatches label={tr('ui.skin-tone')} colours={SKIN_TONES.map((c, i) => [String(i), c])} value={String(choice.skin)} onPick={(v) => change({ skin: Number(v) })} />
+                                <Options label={tr('ui.face')} slot="face" choice={choice} items={state.items} world={world} change={change} />
+                                <Options label={tr('ui.eyes')} slot="eyes" choice={choice} items={state.items} world={world} change={change} />
                                 <fieldset className="space-y-2">
-                                    <legend className="text-sm font-bold">Pose</legend>
+                                    <legend className="text-sm font-bold">{tr('ui.pose')}</legend>
                                     <div className="flex flex-wrap gap-2">
                                         {POSES.map((p) => (
                                             <button key={p} type="button" aria-pressed={(choice.pose ?? 'stand') === p} onClick={() => change({ pose: p })}
                                                 className={`flex flex-col items-center rounded-2xl bg-white p-2 text-xs font-bold ring-2 ${(choice.pose ?? 'stand') === p ? 'ring-lumora-charcoal' : 'ring-lumora-line'}`}>
                                                 <AvatarFigure choice={{ ...choice, pose: p }} world={world} size={64} />
-                                                {{ stand: 'Standing', wave: 'Waving', cheer: 'Cheering' }[p]}
+                                                {{ stand: tr('ui.standing'), wave: tr('ui.waving'), cheer: tr('ui.cheering') }[p]}
                                             </button>
                                         ))}
                                     </div>
@@ -140,28 +141,28 @@ export function AvatarBuilder({ learnerUuid, name, onSaved }: { learnerUuid: str
                         )}
                         {tab === 'hair' && (
                             <>
-                                <Options label="Style" slot="hair" choice={choice} items={state.items} world={world} change={change} />
-                                <Swatches label="Hair colour" colours={Object.entries(HAIR_COLOURS)} value={choice.hairColour} onPick={(v) => change({ hairColour: v as HairColour })} />
-                                {['doek', 'beanie', 'hijab'].includes(choice.hair) && <Swatches label="Fabric colour" colours={Object.entries(CLOTHING_COLOURS)} value={choice.fabricColour} onPick={(v) => change({ fabricColour: v as ClothingColour })} />}
+                                <Options label={tr('ui.style')} slot="hair" choice={choice} items={state.items} world={world} change={change} />
+                                <Swatches label={tr('ui.hair-colour')} colours={Object.entries(HAIR_COLOURS)} value={choice.hairColour} onPick={(v) => change({ hairColour: v as HairColour })} />
+                                {['doek', 'beanie', 'hijab'].includes(choice.hair) && <Swatches label={tr('ui.fabric-colour')} colours={Object.entries(CLOTHING_COLOURS)} value={choice.fabricColour} onPick={(v) => change({ fabricColour: v as ClothingColour })} />}
                             </>
                         )}
                         {tab === 'clothes' && (
                             <>
-                                <Options label="Top" slot="top" choice={choice} items={state.items} world={world} change={change} />
-                                <Swatches label="Top colour" colours={Object.entries(CLOTHING_COLOURS)} value={choice.topColour} onPick={(v) => change({ topColour: v as ClothingColour })} />
-                                <Options label="Bottom" slot="bottom" choice={choice} items={state.items} world={world} change={change} />
-                                <Swatches label="Bottom colour" colours={Object.entries(CLOTHING_COLOURS)} value={choice.bottomColour} onPick={(v) => change({ bottomColour: v as ClothingColour })} />
-                                <Options label="Shoes" slot="shoes" choice={choice} items={state.items} world={world} change={change} full />
-                                <Swatches label="Shoe colour" colours={Object.entries(CLOTHING_COLOURS)} value={choice.shoesColour} onPick={(v) => change({ shoesColour: v as ClothingColour })} />
+                                <Options label={tr('ui.top')} slot="top" choice={choice} items={state.items} world={world} change={change} />
+                                <Swatches label={tr('ui.top-colour')} colours={Object.entries(CLOTHING_COLOURS)} value={choice.topColour} onPick={(v) => change({ topColour: v as ClothingColour })} />
+                                <Options label={tr('ui.bottom')} slot="bottom" choice={choice} items={state.items} world={world} change={change} />
+                                <Swatches label={tr('ui.bottom-colour')} colours={Object.entries(CLOTHING_COLOURS)} value={choice.bottomColour} onPick={(v) => change({ bottomColour: v as ClothingColour })} />
+                                <Options label={tr('ui.shoes')} slot="shoes" choice={choice} items={state.items} world={world} change={change} full />
+                                <Swatches label={tr('ui.shoe-colour')} colours={Object.entries(CLOTHING_COLOURS)} value={choice.shoesColour} onPick={(v) => change({ shoesColour: v as ClothingColour })} />
                             </>
                         )}
                         {tab === 'extras' && (
                             <>
-                                <Options label="Glasses" slot="glasses" choice={choice} items={state.items} world={world} change={change} />
-                                <Options label="On my head" slot="headwear" choice={choice} items={state.items} world={world} change={change} />
-                                <Options label="Accessory" slot="accessory" choice={choice} items={state.items} world={world} change={change} />
-                                <Options label="In my hand" slot="held" choice={choice} items={state.items} world={world} change={change} full />
-                                <Swatches label="Accessory colour" colours={Object.entries(CLOTHING_COLOURS)} value={choice.fabricColour} onPick={(v) => change({ fabricColour: v as ClothingColour })} />
+                                <Options label={tr('ui.glasses')} slot="glasses" choice={choice} items={state.items} world={world} change={change} />
+                                <Options label={tr('ui.on-my-head')} slot="headwear" choice={choice} items={state.items} world={world} change={change} />
+                                <Options label={tr('ui.accessory')} slot="accessory" choice={choice} items={state.items} world={world} change={change} />
+                                <Options label={tr('ui.in-my-hand')} slot="held" choice={choice} items={state.items} world={world} change={change} full />
+                                <Swatches label={tr('ui.accessory-colour')} colours={Object.entries(CLOTHING_COLOURS)} value={choice.fabricColour} onPick={(v) => change({ fabricColour: v as ClothingColour })} />
                             </>
                         )}
                     </>
@@ -172,11 +173,11 @@ export function AvatarBuilder({ learnerUuid, name, onSaved }: { learnerUuid: str
     );
 }
 
-const LITTLE_STEPS = [
-    { title: 'Pick your skin colour' },
-    { title: 'Pick your hair' },
-    { title: 'Pick your favourite colour' },
-    { title: 'A hat or a backpack?' },
+const LITTLE_STEPS = () => [
+    { title: tr('ui.pick-your-skin-colour') },
+    { title: tr('ui.pick-your-hair') },
+    { title: tr('ui.pick-your-favourite-colour') },
+    { title: tr('ui.hat-or-backpack') },
 ] as const;
 
 function LittleSteps({ choice, items, step, setStep, change, world }: { choice: AvatarChoice; items: AvatarItemState[]; step: number; setStep: (s: number) => void; change: (c: Partial<AvatarChoice>) => void; world: AvatarWorld }) {
@@ -185,11 +186,11 @@ function LittleSteps({ choice, items, step, setStep, change, world }: { choice: 
     return (
         <div className="space-y-4">
             <div className="flex items-center gap-2" aria-label={`Step ${step + 1} of 4`}>
-                {LITTLE_STEPS.map((s, i) => (
+                {LITTLE_STEPS().map((s, i) => (
                     <button key={s.title} type="button" onClick={() => setStep(i)} className={`h-3 flex-1 rounded-full ${i <= step ? 'bg-lumora-coral' : 'bg-lumora-line'}`} aria-label={s.title} />
                 ))}
             </div>
-            <h2 className="font-display text-2xl font-extrabold">{LITTLE_STEPS[step]!.title}</h2>
+            <h2 className="font-display text-2xl font-extrabold">{LITTLE_STEPS()[step]!.title}</h2>
             {step === 0 && (
                 <div className="grid grid-cols-5 gap-3">
                     {SKIN_TONES.map((c, i) => (
@@ -221,10 +222,10 @@ function LittleSteps({ choice, items, step, setStep, change, world }: { choice: 
             {step === 3 && (
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                     {[
-                        { label: 'Nothing', next: { headwear: null, accessory: null } },
+                        { label: tr('ui.nothing'), next: { headwear: null, accessory: null } },
                         { label: 'Cap', next: { headwear: 'cap', accessory: null } },
-                        { label: 'Sun hat', next: { headwear: 'bucket-hat', accessory: null } },
-                        { label: 'Backpack', next: { headwear: null, accessory: 'backpack' } },
+                        { label: tr('ui.sun-hat'), next: { headwear: 'bucket-hat', accessory: null } },
+                        { label: tr('ui.backpack'), next: { headwear: null, accessory: 'backpack' } },
                     ].map((o) => {
                         const on = choice.headwear === o.next.headwear && choice.accessory === o.next.accessory;
                         return (
@@ -237,8 +238,8 @@ function LittleSteps({ choice, items, step, setStep, change, world }: { choice: 
                 </div>
             )}
             <div className="flex gap-2">
-                {step > 0 && <Button variant="ghost" onClick={() => setStep(step - 1)}>Back</Button>}
-                {step < 3 && <Button variant="dark" onClick={() => setStep(step + 1)}>Next</Button>}
+                {step > 0 && <Button variant="ghost" onClick={() => setStep(step - 1)}>{tr('common.back')}</Button>}
+                {step < 3 && <Button variant="dark" onClick={() => setStep(step + 1)}>{tr('discovery.next')}</Button>}
             </div>
         </div>
     );
@@ -269,7 +270,7 @@ function Options({ label, slot, choice, items, world, change, full = false }: { 
                 {optional && (
                     <button type="button" aria-pressed={current === null} onClick={() => change({ [slot]: null } as Partial<AvatarChoice>)}
                         className={`flex min-h-24 flex-col items-center justify-center rounded-2xl bg-white p-2 text-xs font-bold ring-2 ${current === null ? 'ring-lumora-charcoal' : 'ring-lumora-line'}`}>
-                        None
+                        {tr('ui.none')}
                     </button>
                 )}
                 {list.map((i) => {

@@ -2,8 +2,9 @@ import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Card, Row, Toggle } from '@/components/grown-up-ui';
 import { messageOf, request, type NotificationChannel, type NotificationPreferences } from '@/lib/api';
+import { tr } from '@/i18n/tr';
 
-const LABEL: Record<NotificationChannel, string> = { in_app: 'In Lumora', push: 'Push', whatsapp: 'WhatsApp', email: 'E-mail', sms: 'SMS' };
+const LABEL = (): Record<NotificationChannel, string> => ({ in_app: tr('ui.in-lumora'), push: 'Push', whatsapp: 'WhatsApp', email: 'E-mail', sms: 'SMS' });
 
 /**
  * Notification settings in the app (Sprint 6C), the same as the website:
@@ -23,7 +24,7 @@ export function NotificationSettings({ token, learnerUuid, title }: { token: str
     try {
       const r = await request<{ data: NotificationPreferences }>('PUT', `/me/notification-preferences${query}`, { ...body, learner_settings: learnerUuid }, token);
       setPrefs(r.data);
-      setNote('Saved.');
+      setNote(tr('ui.saved'));
     } catch (e) {
       setNote(messageOf(e));
     }
@@ -31,25 +32,25 @@ export function NotificationSettings({ token, learnerUuid, title }: { token: str
 
   if (!prefs) return null;
   return (
-    <Card title={title ?? 'Notifications'} body="Choose how Lumora reaches you. Safety alerts always come on every channel.">
+    <Card title={title ?? tr('ui.notifications')} body={tr('ui.choose-how-lumora-reaches-you-safety')}>
       {prefs.types.map((t) => (
         <View key={t.key} style={styles.type}>
           <Text style={styles.label}>{t.label}</Text>
           <Text style={styles.help}>{t.description}</Text>
           {t.channels.map((c) => (
-            <Row key={c.channel} label={LABEL[c.channel]} right={<Toggle label={`${t.label}: ${LABEL[c.channel]}`} value={c.enabled} disabled={!t.can_opt_out} onChange={(v) => void save({ preferences: [{ type: t.key, channel: c.channel, enabled: v }] })} />} />
+            <Row key={c.channel} label={LABEL()[c.channel]} right={<Toggle label={`${t.label}: ${LABEL()[c.channel]}`} value={c.enabled} disabled={!t.can_opt_out} onChange={(v) => void save({ preferences: [{ type: t.key, channel: c.channel, enabled: v }] })} />} />
           ))}
         </View>
       ))}
       {!learnerUuid && (
         <View style={styles.type}>
-          <Text style={styles.label}>Quiet hours</Text>
-          <Text style={styles.help}>No reminders between these times (South African time). Safety alerts still come.</Text>
+          <Text style={styles.label}>{tr('ui.quiet-hours')}</Text>
+          <Text style={styles.help}>{tr('ui.no-reminders-between-these-times-south')}</Text>
           <View style={styles.row}>
-            <TextInput accessibilityLabel="Quiet hours start" value={prefs.quiet_start} onChangeText={(v) => setPrefs({ ...prefs, quiet_start: v })} style={styles.time} maxLength={5} keyboardType="numbers-and-punctuation" />
+            <TextInput accessibilityLabel={tr('ui.quiet-hours-start')} value={prefs.quiet_start} onChangeText={(v) => setPrefs({ ...prefs, quiet_start: v })} style={styles.time} maxLength={5} keyboardType="numbers-and-punctuation" />
             <Text style={styles.help}>to</Text>
-            <TextInput accessibilityLabel="Quiet hours end" value={prefs.quiet_end} onChangeText={(v) => setPrefs({ ...prefs, quiet_end: v })} style={styles.time} maxLength={5} keyboardType="numbers-and-punctuation" />
-            <Pressable accessibilityRole="button" onPress={() => void save({ quiet_start: prefs.quiet_start, quiet_end: prefs.quiet_end })} style={styles.save}><Text style={styles.saveText}>Save</Text></Pressable>
+            <TextInput accessibilityLabel={tr('ui.quiet-hours-end')} value={prefs.quiet_end} onChangeText={(v) => setPrefs({ ...prefs, quiet_end: v })} style={styles.time} maxLength={5} keyboardType="numbers-and-punctuation" />
+            <Pressable accessibilityRole="button" onPress={() => void save({ quiet_start: prefs.quiet_start, quiet_end: prefs.quiet_end })} style={styles.save}><Text style={styles.saveText}>{tr('ui.save')}</Text></Pressable>
           </View>
         </View>
       )}

@@ -2,6 +2,7 @@ import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { api, type InAppNotifications } from '../lib/api';
 import { Alert, Logo } from './ui';
+import { tr } from '../lib/i18n';
 
 interface Shared {
     auth: { name: string } | null;
@@ -14,8 +15,8 @@ export default function ParentLayout({ title, children }: { title: string; child
     const { auth, flash } = usePage<Shared>().props;
     const path = typeof window !== 'undefined' ? window.location.pathname : '';
     const nav = [
-        { href: '/parent', label: 'My family', active: path === '/parent' || path.startsWith('/parent/children') },
-        { href: '/parent/account', label: 'Account & security', active: path.startsWith('/parent/account') },
+        { href: '/parent', label: tr('ui.my-family'), active: path === '/parent' || path.startsWith('/parent/children') },
+        { href: '/parent/account', label: tr('ui.account-security'), active: path.startsWith('/parent/account') },
     ];
 
     return (
@@ -24,8 +25,8 @@ export default function ParentLayout({ title, children }: { title: string; child
             <div className="min-h-screen bg-lumora-canvas">
                 <header className="sticky top-0 z-10 border-b border-lumora-line bg-white/85 backdrop-blur">
                     <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-4 px-5">
-                        <Link href="/parent" aria-label="My family"><Logo size={32} /></Link>
-                        <nav className="hidden items-center gap-1 rounded-full bg-lumora-canvas p-1 sm:flex" aria-label="Parent portal">
+                        <Link href="/parent" aria-label={tr('ui.my-family')}><Logo size={32} /></Link>
+                        <nav className="hidden items-center gap-1 rounded-full bg-lumora-canvas p-1 sm:flex" aria-label={tr('ui.parent-portal')}>
                             {nav.map((item) => (
                                 <Link key={item.href} href={item.href} className={`rounded-full px-4 py-2 font-display text-sm font-bold ${item.active ? 'bg-lumora-charcoal text-white' : 'text-lumora-muted hover:text-lumora-charcoal'}`}>
                                     {item.label}
@@ -36,11 +37,11 @@ export default function ParentLayout({ title, children }: { title: string; child
                             <Bell />
                             <span className="hidden text-sm font-bold md:inline">{auth?.name}</span>
                             <button type="button" onClick={() => router.post('/sign-out')} className="rounded-full px-3 py-2 text-sm font-bold text-lumora-muted ring-1 ring-lumora-line hover:text-lumora-charcoal">
-                                Sign out
+                                {tr('me.signOut')}
                             </button>
                         </div>
                     </div>
-                    <nav className="flex gap-1 px-5 pb-3 sm:hidden" aria-label="Parent portal">
+                    <nav className="flex gap-1 px-5 pb-3 sm:hidden" aria-label={tr('ui.parent-portal')}>
                         {nav.map((item) => (
                             <Link key={item.href} href={item.href} className={`flex-1 rounded-full px-3 py-2 text-center font-display text-sm font-bold ${item.active ? 'bg-lumora-charcoal text-white' : 'bg-lumora-canvas text-lumora-muted'}`}>
                                 {item.label}
@@ -76,7 +77,7 @@ function Bell() {
             </button>
             {open && (
                 <div className="absolute right-0 mt-2 w-80 rounded-2xl border border-lumora-line bg-white p-2 shadow-lg">
-                    {data.items.length === 0 ? <p className="p-3 text-sm text-lumora-muted">No messages yet.</p> : (
+                    {data.items.length === 0 ? <p className="p-3 text-sm text-lumora-muted">{tr('ui.no-messages-yet')}</p> : (
                         <ul className="max-h-96 overflow-y-auto">
                             {data.items.map((n) => (
                                 <li key={n.uuid}>

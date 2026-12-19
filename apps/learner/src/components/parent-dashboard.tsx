@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Card, Row, Toggle } from '@/components/grown-up-ui';
 import { MASTERY_LABEL, messageOf, request, type Approval, type ChildDashboard, type FamilyDashboard } from '@/lib/api';
+import { tr } from '@/i18n/tr';
 
 /** Requests waiting for the parent (Sprint 6D), the same as on the website. */
 export function Approvals({ items, token, onDone }: { items: Approval[]; token: string | null; onDone: () => void }) {
@@ -18,13 +19,13 @@ export function Approvals({ items, token, onDone }: { items: Approval[]; token: 
     }
   }
   return (
-    <Card title="Waiting for you">
+    <Card title={tr('ui.waiting-for-you')}>
       {items.map((a) => (
         <View key={a.uuid} style={styles.approval}>
-          <Text style={styles.body}><Text style={styles.bold}>{a.first_name}</Text> asked: {a.summary}</Text>
+          <Text style={styles.body}>{tr('ui.asked', { name: a.first_name, summary: a.summary })}</Text>
           <View style={styles.row}>
-            <Pressable accessibilityRole="button" onPress={() => void decide(a, 'approve')} style={[styles.btn, styles.dark]}><Text style={styles.btnDark}>{a.kind === 'plan' ? 'Yes, choose plan' : 'Approve'}</Text></Pressable>
-            <Pressable accessibilityRole="button" onPress={() => void decide(a, 'decline')} style={[styles.btn, styles.light]}><Text style={styles.btnLight}>Not now</Text></Pressable>
+            <Pressable accessibilityRole="button" onPress={() => void decide(a, 'approve')} style={[styles.btn, styles.dark]}><Text style={styles.btnDark}>{a.kind === 'plan' ? tr('ui.yes-choose-plan') : tr('ui.approve')}</Text></Pressable>
+            <Pressable accessibilityRole="button" onPress={() => void decide(a, 'decline')} style={[styles.btn, styles.light]}><Text style={styles.btnLight}>{tr('ui.not-now')}</Text></Pressable>
           </View>
         </View>
       ))}
@@ -42,13 +43,13 @@ export function FamilyOverview({ token }: { token: string | null }) {
   return (
     <>
       <Approvals items={data.approvals} token={token} onDone={load} />
-      <Card title="This week">
+      <Card title={tr('ui.this-week')}>
         {data.children.map((c) => (
           <Pressable key={c.uuid} accessibilityRole="button" onPress={() => router.push(`/family/${c.uuid}`)} style={styles.child}>
             <Text style={styles.bold}>{c.first_name}</Text>
-            <Text style={styles.body}>{c.days} of {c.goal} learning days · {c.minutes} min · {c.sessions} sessions</Text>
-            <Text style={styles.muted}>{c.mastered > 0 ? `★ ${c.mastered} mastered` : 'No new mastered topics yet'}</Text>
-            {c.alerts > 0 && <Text style={[styles.bold, { color: '#B42318' }]}>⚑ Safety alert: please check in</Text>}
+            <Text style={styles.body}>{tr('ui.child-week-line', { days: c.days, goal: c.goal, minutes: c.minutes, sessions: c.sessions })}</Text>
+            <Text style={styles.muted}>{c.mastered > 0 ? tr('ui.n-mastered', { n: c.mastered }) : tr('ui.no-new-mastered-topics-yet')}</Text>
+            {c.alerts > 0 && <Text style={[styles.bold, { color: '#B42318' }]}>{tr('ui.safety-alert-check-in')}</Text>}
           </Pressable>
         ))}
       </Card>
@@ -74,16 +75,16 @@ export function ChildOverview({ learnerUuid, name, token }: { learnerUuid: strin
   return (
     <>
       <Approvals items={data.approvals} token={token} onDone={load} />
-      <Card title="This week">
+      <Card title={tr('ui.this-week')}>
         <View style={styles.stats}>
-          {[['Learning days', `${w.days} of ${w.goal}`], ['Minutes', String(w.minutes)], ['Sessions', String(w.sessions)], ['Mastered', String(w.mastered)]].map(([k, v]) => (
+          {[[tr('ui.learning-days'), tr('ui.n-of-goal', { n: w.days, goal: w.goal })], [tr('ui.minutes'), String(w.minutes)], [tr('ui.sessions'), String(w.sessions)], [tr('ui.mastered'), String(w.mastered)]].map(([k, v]) => (
             <View key={k} style={styles.stat}><Text style={styles.muted}>{k}</Text><Text style={styles.big}>{v}</Text></View>
           ))}
         </View>
         {data.mastery_changes.map((m, i) => <Text key={i} style={styles.body}>{m.title}: {MASTERY_LABEL[m.from]} → {MASTERY_LABEL[m.to]}</Text>)}
       </Card>
       {data.weak.length > 0 && (
-        <Card title={`Where ${name} needs help`}>
+        <Card title={tr('ui.where-needs-help', { name })}>
           {data.weak.map((t) => (
             <View key={t.topic} style={styles.tip}>
               <Text style={styles.bold}>{t.title} · {t.skill}</Text>
@@ -93,28 +94,28 @@ export function ChildOverview({ learnerUuid, name, token }: { learnerUuid: strin
         </Card>
       )}
       {data.by_subject.length > 0 && (
-        <Card title="Mastery by subject" body={`${name} sees words like “Confident”, never these numbers.`}>
+        <Card title={tr('ui.mastery-by-subject')} body={tr('ui.sees-words-not-numbers', { name })}>
           {data.by_subject.map((s) => <Text key={s.subject} style={styles.body}>{s.subject}: {s.practising} practising · {s.confident} confident · {s.mastered} mastered</Text>)}
         </Card>
       )}
-      <Card title="Learning time" body={c.now.resting ? `${name} is resting now.` : `${name} has learned ${c.now.minutes_today} minutes today. Applies on the apps and the website.`}>
-        <Text style={styles.muted}>Daily limit</Text>
+      <Card title={tr('ui.learning-time')} body={c.now.resting ? tr('ui.is-resting-now', { name }) : `${tr('ui.learned-minutes-today', { name, n: c.now.minutes_today })} ${tr('ui.applies-everywhere')}`}>
+        <Text style={styles.muted}>{tr('ui.daily-limit')}</Text>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
           {LIMITS.map((m) => (
             <Pressable key={String(m)} accessibilityRole="radio" accessibilityState={{ checked: c.daily_minutes === m }} onPress={() => void save({ daily_minutes: m })} style={[styles.chip, c.daily_minutes === m && styles.dark]}>
-              <Text style={c.daily_minutes === m ? styles.btnDark : styles.btnLight}>{m === null ? 'No limit' : `${m} min`}</Text>
+              <Text style={c.daily_minutes === m ? styles.btnDark : styles.btnLight}>{m === null ? tr('ui.no-limit') : `${m} min`}</Text>
             </Pressable>
           ))}
         </ScrollView>
-        <Text style={styles.muted}>Bedtime</Text>
+        <Text style={styles.muted}>{tr('ui.bedtime')}</Text>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
           {BEDTIMES.map((b) => (
             <Pressable key={String(b)} accessibilityRole="radio" accessibilityState={{ checked: c.bedtime === b }} onPress={() => void save({ bedtime: b })} style={[styles.chip, c.bedtime === b && styles.dark]}>
-              <Text style={c.bedtime === b ? styles.btnDark : styles.btnLight}>{b ?? 'None'}</Text>
+              <Text style={c.bedtime === b ? styles.btnDark : styles.btnLight}>{b ?? tr('ui.none')}</Text>
             </Pressable>
           ))}
         </ScrollView>
-        <Row label="Lum AI" right={<Toggle label="Lum AI on" value={c.lum_enabled} onChange={(v) => void save({ lum_enabled: v })} />} />
+        <Row label="Lum AI" right={<Toggle label={tr('ui.lum-ai-on')} value={c.lum_enabled} onChange={(v) => void save({ lum_enabled: v })} />} />
       </Card>
     </>
   );
