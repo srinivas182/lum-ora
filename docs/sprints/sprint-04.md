@@ -1,6 +1,6 @@
 # Sprint 4 · Interactive lessons
 
-Phase 1 (Launch) · Weeks 9–10 · Teams A and B · **Status: approved 18 Dec 2026; revised 18 Dec 2026 for the AI coaching model (S4-5, S4-6); in build: 4B delivered 19 Dec 2026**
+Phase 1 (Launch) · Weeks 9–10 · Teams A and B · **Status: approved 18 Dec 2026; revised 18 Dec 2026 for the AI coaching model (S4-5, S4-6); in build: 4A and 4B delivered 19 Dec 2026**
 
 ---
 
@@ -50,6 +50,16 @@ Phase 1 (Launch) · Weeks 9–10 · Teams A and B · **Status: approved 18 Dec 2
 | **4D** | B + A | Mastery model, badges and avatar milestones, read-aloud, animations, plan limits |
 
 ---
+
+## 3a. What 4A delivered (19 Dec 2026)
+
+- **Coach engine** (`App\Domain\Coach\CoachEngine`): starts at the learner's level for the topic (last session, else placement: a gap starts at 1, "secure" at 3, else 2; Little Builders 1). Two right in a row → harder (max 5); one wrong → same level with feedback; two wrong → easier and an offer of the explanation or an example. Sessions are 6 / 10 / 12 questions (Little / Rising / Studio) or fewer when the learner stops. No question repeats within the learner's last three sessions on the topic; a thin difficulty band asks the content engine for more. The same ladder is in `@lumora/core` (`climb`) for the app's offline coach.
+- **Feedback**: after a wrong answer, the tagged mistake as a kind sentence (the generator now writes misconceptions that way) and the worked solution; partial answers get "Nearly there". Never a buzzer or red screen.
+- **Summary**: "You're strong at" (≥ 75% on a skill, at least 2 answers) and "Let's work on" (< 60%) in plain words, plus up to two tips from the mistakes.
+- **Coach player, web and app, same flow**: explanation card (skipped once seen, always available again) → questions in all eight formats → feedback → summary. "Show me an example" opens a worked example from any question; read-aloud on every question (automatic for Little Builders). Progress shows as dots (Little), a trail (Rising) or a count (Studio); The Studio on the web has Enter for next and E for an example. Started from the topic page ("Start practising"); every answer saves, so a session resumes on any device.
+- **Offline in the app**: the plan screen keeps the next two plan topics (explanation, worked examples, 30 questions) in a file per learner (`expo-file-system`), skipped in low-data mode. Offline, the app coaches from that pack with the shared marking and ladder, saves the queue after every answer, and sends it when the connection returns. The server re-marks every synced answer against the version the learner saw; a retried sync is not counted twice. The pack is the one place questions carry their answers, so feedback works offline.
+- **Data**: `coach_sessions` and `assessment_responses` (every answer: version, response, correct, partial credit, misconception, skills, time). `CoachSessionFinished` is raised for mastery (4D).
+- **API**: `POST /learners/{uuid}/topics/{topic}/coach`, `GET …/coach/{session}`, `POST …/answers`, `…/explanation-seen`, `…/finish`, `GET …/coach/offline-pack`, `POST …/coach/offline-sync`.
 
 ## 3b. What 4B delivered (19 Dec 2026)
 

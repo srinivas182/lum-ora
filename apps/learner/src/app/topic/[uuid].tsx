@@ -83,7 +83,9 @@ export default function TopicScreen() {
                 </View>
               )}
               {lesson.worked_examples.map((ex, i) => <Example key={ex.uuid} index={i + 1} example={ex} language={lesson.language} onReport={(r) => void report(ex.uuid, r)} />)}
-              <LumiSays text="Practice with your coach is coming next." />
+              <Pressable accessibilityRole="button" onPress={() => router.push(`/coach/${uuid}`)} style={[styles.start, { backgroundColor: c.primary, borderRadius: world.radius.lg, minHeight: world.touchTarget }]}>
+                <Text style={[styles.startText, { color: c.onPrimary }]}>{little ? 'Let’s go!' : 'Start practising'}</Text>
+              </Pressable>
             </>
           )}
         </View>
@@ -147,4 +149,6 @@ const styles = StyleSheet.create({
   pillText: { fontFamily: fontFamily.bodyBold, fontSize: 14 },
   link: { fontFamily: fontFamily.bodyBold, fontSize: 14, textDecorationLine: 'underline' },
   reasons: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  start: { alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24 },
+  startText: { fontFamily: fontFamily.heading, fontSize: 18 },
 });

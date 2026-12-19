@@ -112,6 +112,14 @@ final class LearnController extends Controller
         return $door === 'learn' ? $this->page($request, 'learn/Plan') : $this->page($request, 'learn/Door', ['door' => $door]);
     }
 
+    /** The coach player for a topic (Sprint 4A). */
+    public function coach(Request $request, string $topic): Response|RedirectResponse
+    {
+        abort_unless(Str::isUuid($topic), 404);
+
+        return $this->page($request, 'learn/Coach', ['topicUuid' => $topic]);
+    }
+
     /** A topic: its explanation and worked examples (S3-10), with "Report a problem". */
     public function topic(Request $request, string $topic): Response|RedirectResponse
     {

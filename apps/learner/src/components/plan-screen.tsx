@@ -5,6 +5,8 @@ import { LumiSays } from '@/components/lumi';
 import { Notice, WorldScreen } from '@/components/ui';
 import { WorldNav } from '@/components/world-nav';
 import { messageOf, request, type LearnerPlan, type PlanItem } from '@/lib/api';
+import { refreshPack, syncQueue, syncWhenOnline } from '@/lib/offline-coach';
+import { useLowData } from '@/theme/low-data';
 import { deviceReadAloud } from '@/speech/read-aloud';
 import { useSession } from '@/session/session';
 import { fontFamily, useWorld } from '@/theme/world';
@@ -23,6 +25,14 @@ export function PlanScreen() {
   const [error, setError] = useState<string>();
   const c = world.colors;
   const little = world.key === 'little';
+
+  // Sprint 4A: keep the next two topics for offline coaching and send any answers given offline.
+  const { enabled: lowData } = useLowData();
+  useEffect(() => {
+    if (!learner) return;
+    void syncQueue(learner.uuid, token).then(() => refreshPack(learner.uuid, token, lowData));
+    return syncWhenOnline(learner.uuid, token);
+  }, [learner, token, lowData]);
 
   useEffect(() => {
     if (!learner) return;

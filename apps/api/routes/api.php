@@ -13,6 +13,7 @@ use App\Http\Controllers\Api\V1\Family\DataExportController;
 use App\Http\Controllers\Api\V1\Family\LearnerController;
 use App\Http\Controllers\Api\V1\Family\OwnLoginController;
 use App\Http\Controllers\Api\V1\Learning\AvatarController;
+use App\Http\Controllers\Api\V1\Learning\CoachController;
 use App\Http\Controllers\Api\V1\Learning\LearningPlanController;
 use App\Http\Controllers\Api\V1\Learning\LessonController;
 use App\Http\Controllers\Api\V1\Learning\OnboardingController;
@@ -91,6 +92,13 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         Route::post('learners/{learner}/content/{item:uuid}/report', [LessonController::class, 'report'])->withoutScopedBindings()->middleware('throttle:30,1')->name('learners.content.report');
 
         Route::get('learners/{learner}/plan', [LearningPlanController::class, 'show'])->name('learners.plan.show');
+        Route::post('learners/{learner}/topics/{topic:uuid}/coach', [CoachController::class, 'start'])->withoutScopedBindings()->name('learners.coach.start');
+        Route::get('learners/{learner}/coach/offline-pack', [CoachController::class, 'offlinePack'])->name('learners.coach.offline-pack');
+        Route::post('learners/{learner}/coach/offline-sync', [CoachController::class, 'offlineSync'])->middleware('throttle:30,1')->name('learners.coach.offline-sync');
+        Route::get('learners/{learner}/coach/{session:uuid}', [CoachController::class, 'show'])->withoutScopedBindings()->name('learners.coach.show');
+        Route::post('learners/{learner}/coach/{session:uuid}/answers', [CoachController::class, 'answer'])->withoutScopedBindings()->middleware('throttle:120,1')->name('learners.coach.answer');
+        Route::post('learners/{learner}/coach/{session:uuid}/explanation-seen', [CoachController::class, 'explanationSeen'])->withoutScopedBindings()->name('learners.coach.explanation');
+        Route::post('learners/{learner}/coach/{session:uuid}/finish', [CoachController::class, 'finish'])->withoutScopedBindings()->name('learners.coach.finish');
         Route::get('learners/{learner}/onboarding', [OnboardingController::class, 'show'])->name('learners.onboarding.show');
         Route::post('learners/{learner}/onboarding/finish', [OnboardingController::class, 'finish'])->name('learners.onboarding.finish');
         Route::put('learners/{learner}/onboarding/{step}', [OnboardingController::class, 'update'])->name('learners.onboarding.update');
