@@ -3,6 +3,7 @@ import type { Response } from '@lumora/core';
 import { worlds } from '@lumora/tokens';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import LearnLayout, { type LearnPageProps } from '../../components/LearnLayout';
+import { LumPanel } from '../../components/LumPanel';
 import { QuestionView } from '../../components/questions';
 import { ReadAlong } from '../../components/ReadAlong';
 import { Alert, Lumi } from '../../components/ui';
@@ -31,6 +32,7 @@ export default function Coach({ learner, topicUuid }: LearnPageProps & { topicUu
     const [reply, setReply] = useState<CoachAnswerReply | null>(null);
     const [summary, setSummary] = useState<CoachSummary | null>(null);
     const [phase, setPhase] = useState<Phase>('question');
+    const [lum, setLum] = useState(false);
     const [example, setExample] = useState<number | null>(null);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string>();
@@ -132,6 +134,10 @@ export default function Coach({ learner, topicUuid }: LearnPageProps & { topicUu
                 </article>
             )}
 
+            {lum && question && (
+                <LumPanel learnerUuid={learner.uuid} world={world} language={lang} title={lesson?.topic.title} onClose={() => setLum(false)}
+                    context={{ type: 'item', item: question.uuid, attempts: phase === 'feedback' ? 1 : 0, finished: phase === 'feedback' }} />
+            )}
             {(phase === 'question' || phase === 'feedback') && question && (
                 <div className="space-y-4 border p-6" style={card} aria-live="polite">
                     <div className="flex flex-wrap items-start justify-between gap-2">
@@ -139,6 +145,7 @@ export default function Coach({ learner, topicUuid }: LearnPageProps & { topicUu
                         <div className="flex gap-2">
                             <button type="button" onClick={() => void readContent({ learnerUuid: learner.uuid, item: question.uuid, part: 'read_aloud', text: question.read_aloud, language: lang })} className="rounded-full border px-3 py-1.5 text-sm font-bold" aria-label="Read the question to me">🔊</button>
                             {(lesson?.worked_examples.length ?? 0) > 0 && <button type="button" onClick={() => setExample(0)} className="rounded-full border px-3 py-1.5 text-sm font-bold">Show me an example</button>}
+                            <button type="button" onClick={() => setLum(true)} className="rounded-full border px-3 py-1.5 text-sm font-bold">✦ Ask Lumi</button>
                         </div>
                     </div>
                     <QuestionView key={question.uuid} question={question} world={world} disabled={busy || phase === 'feedback'} onAnswer={(r) => void answer(r)} />

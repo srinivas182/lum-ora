@@ -41,3 +41,16 @@ describe('createClient', () => {
     expect(onUnauthorized).toHaveBeenCalledWith({ reason: 'idle_timeout' });
   });
 });
+
+describe('uploads', () => {
+  it('sends FormData as multipart without a JSON content type', async () => {
+    const fetch = respond(201, { data: { ok: true } });
+    const request = createClient({ baseUrl: 'https://api.test', client: 'app', fetch });
+    const form = new FormData();
+    form.append('text', 'hi');
+    await request('POST', '/x', form, 'tok');
+    const init = (fetch.mock.calls[0] as unknown as [string, RequestInit])[1];
+    expect(init.body).toBe(form);
+    expect((init.headers as Record<string, string>)['Content-Type']).toBeUndefined();
+  });
+});

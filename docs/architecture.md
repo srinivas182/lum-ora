@@ -130,6 +130,11 @@ All third-party providers are configured in **HQ → Integrations**, never in se
 
 - `App\Domain\Home\LearnerHome::build()` assembles the home from `plan_items`, `topic_mastery`, `coach_sessions`, `assessment_attempts` and recent `assessment_responses`. Both clients render it with the same blocks per world. `learner_profiles.daily_target` (null means the world default) is set only by the parent.
 
+## 4m. Lum AI (Sprint 5C)
+
+- `App\Domain\Lum`: `ChunkIndexer` (runs from the `ContentItem::saved` hook), `Retriever` (Postgres full-text search over `content_chunks`, limited to the learner's topics), `LumPrompts`, `LumTutor` (the order of checks above), `MathsCheck`, `Safety` (removing personal details, at-risk phrases, helplines) and `SafeguardingAlert`. Every model call goes through `AiGateway` with purpose `tutor` or `tutor_photo`, and `ai_messages` records tokens and cost.
+- `App\Domain\Speech\SpeechToText` handles the app's voice clips (Google, or Azure for WAV); clips are never stored.
+
 ## 5. API
 
 Versioned under `/api/v1`, JSON, rate-limited to 120 requests per minute per user or IP.

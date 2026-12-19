@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
+import { LumSheet } from '@/components/lum-sheet';
 import { ReadAlong } from '@/components/read-along';
 import { LumiSays } from '@/components/lumi';
 import { Notice, WorldScreen } from '@/components/ui';
@@ -24,6 +25,7 @@ const REASONS: { key: ContentReportReason; label: string }[] = [
  * problem" on every piece. Practice with the coach arrives in Sprint 4.
  */
 export default function TopicScreen() {
+  const [lum, setLum] = useState(false);
   const { uuid } = useLocalSearchParams<{ uuid: string }>();
   const { learner, learnerToken, guardianToken } = useSession();
   const { world } = useWorld();
@@ -88,6 +90,10 @@ export default function TopicScreen() {
                   <Text style={[styles.startText, { color: c.text }]}>Check what I know</Text>
                 </Pressable>
               )}
+              <Pressable accessibilityRole="button" onPress={() => setLum(true)} style={[styles.start, { borderWidth: 1, borderColor: c.border, borderRadius: world.radius.lg, minHeight: world.touchTarget }]}>
+                <Text style={[styles.startText, { color: c.text }]}>✦ Ask Lumi</Text>
+              </Pressable>
+              <LumSheet visible={lum} onClose={() => setLum(false)} title={lesson.topic.title} context={{ type: 'topic', topic: uuid }} />
             </>
           )}
         </View>

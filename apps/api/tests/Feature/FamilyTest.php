@@ -244,7 +244,7 @@ it('exports a child’s data for the parent to download', function () {
     $download = $this->withToken($this->token)->get("/api/v1/learners/{$uuid}/data-exports/{$export['id']}/download")->assertOk();
     $json = json_decode($download->streamedContent(), true);
     expect($json['profile']['first_name'])->toBe('Thabo')->and($json['consent_history'])->not->toBeEmpty()
-        ->and($json['learning'])->toHaveKeys(['goals', 'subjects', 'topic_mastery', 'mastery_history', 'badges', 'coaching_sessions', 'checks_and_tests', 'answers', 'learning_days'])
+        ->and($json['learning'])->toHaveKeys(['goals', 'subjects', 'topic_mastery', 'mastery_history', 'badges', 'coaching_sessions', 'checks_and_tests', 'answers', 'lum_ai_conversations', 'learning_days'])
         ->and($json['learning']['weekly_goal'])->toBe(3);
 
     $this->withToken($this->token)->postJson("/api/v1/learners/{$uuid}/data-exports")->assertStatus(429);

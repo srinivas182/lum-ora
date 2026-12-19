@@ -92,3 +92,5 @@ Schedule::command('plans:refresh')->dailyAt('00:40')->withoutOverlapping();
 
 // Mastery (Sprint 4D): mastered topics not practised for a while ask for a quick review.
 Schedule::call(fn () => app(MasteryService::class)->flagReviews())->name('mastery-reviews')->dailyAt('02:40');
+
+Schedule::command('lum:prune')->hourly()->name('lum-prune')->withoutOverlapping();

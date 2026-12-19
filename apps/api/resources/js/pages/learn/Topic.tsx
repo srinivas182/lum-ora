@@ -2,6 +2,7 @@ import { Link } from '@inertiajs/react';
 import { worlds } from '@lumora/tokens';
 import { useEffect, useState } from 'react';
 import LearnLayout, { type LearnPageProps } from '../../components/LearnLayout';
+import { LumPanel } from '../../components/LumPanel';
 import { ReadAlong } from '../../components/ReadAlong';
 import { Alert, Lumi } from '../../components/ui';
 import { api, messageOf, type ContentReportReason, type TopicLesson } from '../../lib/api';
@@ -22,6 +23,7 @@ const REASONS: { key: ContentReportReason; label: string }[] = [
  * Practice with the coach arrives in Sprint 4.
  */
 export default function Topic({ learner, topicUuid }: LearnPageProps & { topicUuid: string }) {
+    const [lum, setLum] = useState(false);
     const [lesson, setLesson] = useState<TopicLesson | null>(null);
     const [error, setError] = useState<string>();
     const [notice, setNotice] = useState<string>();
@@ -85,11 +87,13 @@ export default function Topic({ learner, topicUuid }: LearnPageProps & { topicUu
                                 <p className="flex-1 font-bold">{little ? 'Ready to play?' : 'Ready to practise with your coach?'}</p>
                                 <Link href={`/learn/topics/${topicUuid}/coach`} className="rounded-2xl px-6 py-3 font-display text-lg font-extrabold" style={{ background: w.colors.primary, color: w.colors.onPrimary }}>{little ? 'Let’s go!' : 'Start practising'}</Link>
                                 {!little && <Link href={`/learn/topics/${topicUuid}/test`} className="rounded-2xl border px-6 py-3 font-display text-lg font-extrabold" style={{ borderColor: w.colors.border }}>Check what I know</Link>}
+                                <button type="button" onClick={() => setLum(true)} className="rounded-2xl border px-6 py-3 font-display text-lg font-extrabold" style={{ borderColor: w.colors.border }}>✦ Ask Lumi</button>
                             </div>
                         </>
                     )}
                 </>
             )}
+            {lum && <LumPanel learnerUuid={learner.uuid} world={learner.world.key} language={learner.home_language ?? 'en'} title={lesson?.topic.title} context={{ type: 'topic', topic: topicUuid }} onClose={() => setLum(false)} />}
         </LearnLayout>
     );
 }

@@ -67,7 +67,9 @@ export function createClient(options: ClientOptions): Request {
       'X-Lumora-Client': options.client,
       ...(options.headers?.() ?? {}),
     };
-    if (body !== undefined) headers['Content-Type'] = 'application/json';
+    // FormData (photo and voice uploads) sets its own multipart boundary.
+    const multipart = typeof FormData !== 'undefined' && body instanceof FormData;
+    if (body !== undefined && !multipart) headers['Content-Type'] = 'application/json';
     if (token) headers.Authorization = `Bearer ${token}`;
 
     let response: Response;
@@ -76,7 +78,7 @@ export function createClient(options: ClientOptions): Request {
         method,
         headers,
         credentials: options.credentials,
-        body: body === undefined ? undefined : JSON.stringify(body),
+        body: body === undefined ? undefined : multipart ? (body as FormData) : JSON.stringify(body),
       });
     } catch {
       throw new ApiError(NETWORK_ERROR, 0);

@@ -3,6 +3,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Lumi } from '@/components/lumi';
+import { LumSheet } from '@/components/lum-sheet';
 import { ReadAlong } from '@/components/read-along';
 import { QuestionView } from '@/components/questions';
 import { Notice, WorldScreen } from '@/components/ui';
@@ -41,6 +42,7 @@ export default function CoachScreen() {
   const [summary, setSummary] = useState<CoachSummary | null>(null);
   const [phase, setPhase] = useState<Phase>('question');
   const [example, setExample] = useState<number | null>(null);
+  const [lum, setLum] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   const [offline, setOffline] = useState(false);
@@ -162,7 +164,9 @@ export default function CoachScreen() {
           <View style={styles.row}>
             <Pressable accessibilityRole="button" accessibilityLabel="Read the question to me" onPress={() => void deviceReadAloud.speak(question.read_aloud ?? question.stem, { language: lang })} style={[styles.pill, { borderColor: c.border }]}><Text style={[styles.pillText, { color: c.text }]}>🔊</Text></Pressable>
             {examples.length > 0 && <Pressable accessibilityRole="button" onPress={() => setExample(0)} style={[styles.pill, { borderColor: c.border }]}><Text style={[styles.pillText, { color: c.text }]}>Show me an example</Text></Pressable>}
+            {!local.current && <Pressable accessibilityRole="button" onPress={() => setLum(true)} style={[styles.pill, { borderColor: c.border }]}><Text style={[styles.pillText, { color: c.text }]}>✦ Ask Lumi</Text></Pressable>}
           </View>
+          <LumSheet visible={lum} onClose={() => setLum(false)} title={lesson?.title} context={{ type: 'item', item: question.uuid, attempts: phase === 'feedback' ? 1 : 0, finished: phase === 'feedback' }} />
           <QuestionView key={question.uuid} question={question} disabled={busy || phase === 'feedback'} onAnswer={(r) => void answer(r)} />
 
           {phase === 'feedback' && reply && (

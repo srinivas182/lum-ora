@@ -6,7 +6,7 @@ import OwnLoginFlow from '../../components/OwnLoginFlow';
 import { ChildBadge, ChildFields, childProblems, ConsentList, type ChildDraft, type ConsentItem } from '../../components/family';
 import ParentLayout from '../../components/ParentLayout';
 import { Alert, ArrowLeft, Button, Card, Field, TextInput, WorldChip } from '../../components/ui';
-import { api, MASTERY_LABEL, messageOf, type Grade, type Learner, type LearnerPlan, type MasteryView, type PlacementResult, type CalendarView } from '../../lib/api';
+import { api, MASTERY_LABEL, messageOf, type Grade, type Learner, type LearnerPlan, type MasteryView, type PlacementResult, type CalendarView, type LumMessage, ApiError } from '../../lib/api';
 import { GoalPicker } from '../../components/LearningCalendar';
 
 interface ConsentState {
@@ -309,6 +309,7 @@ function LearningTab({ learner }: { learner: Learner }) {
             )}
             <DailyTarget learnerUuid={learner.uuid} name={learner.first_name} />
             <ParentWeek learnerUuid={learner.uuid} name={learner.first_name} />
+            <LumChats learnerUuid={learner.uuid} name={learner.first_name} />
             {mastery && (
                 <Card>
                     <h2 className="font-display text-lg font-extrabold">Mastery</h2>
@@ -405,6 +406,42 @@ function ParentWeek({ learnerUuid, name }: { learnerUuid: string; name: string }
             <p className="mt-1 text-sm text-lumora-muted">{name} learned on {data.week.days.length} of a goal of {data.week.goal} days this week, and {data.days.length} days this month. There are no streaks; a missed day costs nothing.</p>
             <p className="mt-3 text-sm font-bold">Weekly goal</p>
             <div className="mt-1"><GoalPicker learnerUuid={learnerUuid} goal={data.week.goal} onSaved={(wk) => setData({ ...data, week: wk })} /></div>
+        </Card>
+    );
+}
+
+type LumChat = { uuid: string; topic: string | null; first: string | null; flagged: boolean; last_message_at: string | null };
+
+/** A younger child's Lumi chats (Sprint 5C): parents see them until 14; then they are private. */
+function LumChats({ learnerUuid, name }: { learnerUuid: string; name: string }) {
+    const [chats, setChats] = useState<LumChat[] | null>(null);
+    const [privateNow, setPrivate] = useState(false);
+    const [open, setOpen] = useState<{ uuid: string; messages: LumMessage[] } | null>(null);
+    useEffect(() => {
+        api<{ data: LumChat[] }>('GET', `/api/v1/learners/${learnerUuid}/lum/conversations`).then((r) => setChats(r.data)).catch((e) => { if (e instanceof ApiError && e.status === 403) setPrivate(true); });
+    }, [learnerUuid]);
+    if (privateNow) return <Card><h2 className="font-display text-lg font-extrabold">Lum AI chats</h2><p className="mt-1 text-sm text-lumora-muted">From 14, {name}’s chats with Lumi are private. You are still told if something suggests {name} may need support.</p></Card>;
+    if (!chats) return null;
+    return (
+        <Card>
+            <h2 className="font-display text-lg font-extrabold">Lum AI chats</h2>
+            {chats.length === 0 ? <p className="mt-1 text-sm text-lumora-muted">{name} hasn’t asked Lumi anything yet.</p> : (
+                <ul className="mt-2 divide-y divide-lumora-line">
+                    {chats.slice(0, 10).map((c) => (
+                        <li key={c.uuid} className="py-2">
+                            <button type="button" className="w-full text-left" onClick={() => open?.uuid === c.uuid ? setOpen(null) : void api<{ data: { messages: LumMessage[] } }>('GET', `/api/v1/learners/${learnerUuid}/lum/conversations/${c.uuid}`).then((r) => setOpen({ uuid: c.uuid, messages: r.data.messages }))}>
+                                <span className="font-bold">{c.first ?? 'Photo question'}</span>
+                                <span className="block text-xs text-lumora-muted">{c.topic ?? 'Free question'}{c.last_message_at ? ` · ${new Date(c.last_message_at).toLocaleDateString('en-ZA')}` : ''}{c.flagged ? ' · flagged for care' : ''}</span>
+                            </button>
+                            {open?.uuid === c.uuid && (
+                                <ol className="mt-2 space-y-1 rounded-xl bg-lumora-canvas p-3 text-sm">
+                                    {open.messages.map((m) => <li key={m.uuid}><strong>{m.role === 'lumi' ? 'Lumi' : name}:</strong> {m.text}</li>)}
+                                </ol>
+                            )}
+                        </li>
+                    ))}
+                </ul>
+            )}
         </Card>
     );
 }

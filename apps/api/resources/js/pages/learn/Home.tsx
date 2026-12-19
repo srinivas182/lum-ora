@@ -3,6 +3,7 @@ import { worlds } from '@lumora/tokens';
 import { useEffect, useState } from 'react';
 import { AvatarFigure } from '../../components/avatar';
 import { WeekStrip } from '../../components/LearningCalendar';
+import { LumPanel } from '../../components/LumPanel';
 import LearnLayout, { type LearnPageProps } from '../../components/LearnLayout';
 import { Lumi } from '../../components/ui';
 import { api, MASTERY_LABEL, type AvatarState, type LearnerHomeView } from '../../lib/api';
@@ -27,6 +28,7 @@ export default function Home({ learner }: LearnPageProps) {
           ? world === 'little' ? `Hi ${name}! Let’s play ${first.title}.` : `Hi ${name}! Next up: ${first.title}.`
           : world === 'little' ? `Hi ${name}! Tap a picture to play.` : `Hi ${name}, I'm Lumi, your coach.`;
     const [grew, setGrew] = useState<AvatarState | null>(null);
+    const [lum, setLum] = useState(false);
 
     useEffect(() => {
         api<{ data: LearnerHomeView }>('GET', `/api/v1/learners/${learner.uuid}/home`).then((r) => setHome(r.data)).catch(() => setHome(null));
@@ -76,6 +78,10 @@ export default function Home({ learner }: LearnPageProps) {
                 {world !== 'future' && <button type="button" aria-label="Read aloud" onClick={() => speak(line, learner.home_language)} className="ml-auto rounded-full p-2 text-xl">🔊</button>}
             </div>
 
+            <button type="button" onClick={() => setLum(true)} className="flex w-full items-center justify-between rounded-full border px-5 py-3 text-left" style={{ background: w.colors.surface, borderColor: w.colors.border, color: w.colors.textMuted }}>
+                <span>✦ {world === 'little' ? 'Ask Lumi' : 'Ask Lumi anything…'}</span><span aria-hidden>🎤 📷</span>
+            </button>
+            {lum && <LumPanel learnerUuid={learner.uuid} world={world} language={learner.home_language} context={{ type: 'free' }} onClose={() => setLum(false)} />}
             {home && <LearnBlocks home={home} world={world} />}
             {home?.learning_week && <WeekStrip week={home.learning_week} world={world} />}
 

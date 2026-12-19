@@ -17,11 +17,13 @@ use App\Domain\Integrations\Testers\AzureSpeechTester;
 use App\Domain\Integrations\Testers\BackupGatewayTester;
 use App\Domain\Integrations\Testers\GoogleSpeechTester;
 use App\Domain\Integrations\Testers\S3Tester;
+use App\Domain\Lum\ChunkIndexer;
 use App\Domain\Mastery\MasteryService;
 use App\Domain\Messaging\MessageRouter;
 use App\Domain\Progress\LearningDays;
 use App\Models\AssessmentAttempt;
 use App\Models\CoachSession;
+use App\Models\ContentItem;
 use App\Models\LearnerProfile;
 use App\Models\User;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -66,6 +68,12 @@ class AppServiceProvider extends ServiceProvider
         });
 
         // Sprint 4D: mastery follows coaching and tests.
+        // Lum AI's passages follow publishing (Sprint 5C).
+        ContentItem::saved(function (ContentItem $item): void {
+            if ($item->wasChanged(['status', 'published_version_id']) || $item->wasRecentlyCreated) {
+                app(ChunkIndexer::class)->index($item);
+            }
+        });
         Event::listen(CoachSessionFinished::class, function (CoachSessionFinished $e): void {
             $session = CoachSession::query()->with('topic')->find($e->sessionId);
             $learner = $session !== null ? LearnerProfile::query()->find($session->learner_profile_id) : null;
