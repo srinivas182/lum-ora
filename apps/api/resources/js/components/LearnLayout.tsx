@@ -7,6 +7,7 @@ import { useLowData } from '../lib/low-data';
 import { AvatarBadge } from './avatar';
 import ForgotPin from './ForgotPin';
 import { Alert, Button, OtpInput } from './ui';
+import { tr } from '../lib/i18n';
 
 export interface LearnPageProps {
     learner: Learner;
@@ -14,12 +15,12 @@ export interface LearnPageProps {
     pinSet: boolean;
 }
 
-const NAV = [
-    { href: '/learn/home', key: 'home', label: 'Home', icon: '🏠' },
-    { href: '/learn/explore', key: 'explore', label: 'Explore', icon: '🧭' },
-    { href: '/learn/learn', key: 'learn', label: 'Learn', icon: '📘' },
-    { href: '/learn/build', key: 'build', label: 'Build', icon: '🧩' },
-    { href: '/learn/me', key: 'me', label: 'Me', icon: '🙂' },
+const NAV = () => [
+    { href: '/learn/home', key: 'home', label: tr('door.home'), icon: '🏠' },
+    { href: '/learn/explore', key: 'explore', label: tr('door.explore'), icon: '🧭' },
+    { href: '/learn/learn', key: 'learn', label: tr('door.learn'), icon: '📘' },
+    { href: '/learn/build', key: 'build', label: tr('door.build'), icon: '🧩' },
+    { href: '/learn/me', key: 'me', label: tr('door.me'), icon: '🙂' },
 ] as const;
 
 /**
@@ -29,7 +30,7 @@ const NAV = [
  * - The Studio: a floating dock.
  * The lock (grown-ups) asks for the parent PIN before leaving the child's world.
  */
-export default function LearnLayout({ title, children, active, bare = false }: { title: string; children: ReactNode; active: (typeof NAV)[number]['key'] | 'avatar' | 'portfolio' | 'onboarding'; bare?: boolean }) {
+export default function LearnLayout({ title, children, active, bare = false }: { title: string; children: ReactNode; active: ReturnType<typeof NAV>[number]['key'] | 'avatar' | 'portfolio' | 'onboarding'; bare?: boolean }) {
     const { learner, ownLogin, pinSet } = usePage().props as unknown as LearnPageProps;
     const world: WorldKey = learner.world.key;
     const w = worlds[world];
@@ -45,13 +46,13 @@ export default function LearnLayout({ title, children, active, bare = false }: {
                     <span className="font-display text-xl font-extrabold">{learner.display_name}</span>
                 </Link>
                 <div className="flex items-center gap-2">
-                    {lowData.enabled && <span className="rounded-full border px-3 py-1 text-xs font-bold" style={{ borderColor: w.colors.border }}>Low-data mode</span>}
+                    {lowData.enabled && <span className="rounded-full border px-3 py-1 text-xs font-bold" style={{ borderColor: w.colors.border }}>{tr('lowData.chip')}</span>}
                     {ownLogin ? (
                         <form method="post" action="/sign-out" onSubmit={(e) => { e.preventDefault(); router.post('/sign-out'); }}>
-                            <button type="submit" className="rounded-2xl border px-4 py-2 text-sm font-bold" style={{ borderColor: w.colors.border, background: w.colors.surface }}>Sign out</button>
+                            <button type="submit" className="rounded-2xl border px-4 py-2 text-sm font-bold" style={{ borderColor: w.colors.border, background: w.colors.surface }}>{tr('me.signOut')}</button>
                         </form>
                     ) : (
-                        <button type="button" aria-label="Grown-ups" onClick={() => setGate(true)} className="flex items-center justify-center rounded-2xl border" style={{ width: w.touchTarget, height: w.touchTarget, borderColor: w.colors.border, background: w.colors.surface }}>
+                        <button type="button" aria-label={tr('who.grownUps')} onClick={() => setGate(true)} className="flex items-center justify-center rounded-2xl border" style={{ width: w.touchTarget, height: w.touchTarget, borderColor: w.colors.border, background: w.colors.surface }}>
                             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden><path d="M6 11h12v9H6z" /><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3" /></svg>
                         </button>
                     )}
@@ -70,7 +71,7 @@ export default function LearnLayout({ title, children, active, bare = false }: {
                 <nav aria-label="Main" className={world === 'future'
                     ? 'fixed inset-x-0 bottom-4 mx-auto flex w-fit gap-1 rounded-full border p-1.5 shadow-xl'
                     : 'fixed inset-x-0 bottom-0 flex justify-around border-t p-2'} style={{ background: w.colors.surface, borderColor: w.colors.border }}>
-                    {NAV.map((n) => (
+                    {NAV().map((n) => (
                         <Link key={n.key} href={n.href} aria-current={active === n.key ? 'page' : undefined}
                             className={`flex min-h-12 flex-col items-center justify-center rounded-full px-4 text-xs font-bold ${world === 'future' ? 'flex-row gap-2 text-sm' : ''}`}
                             style={active === n.key ? { background: w.colors.accentSoft, color: w.colors.text } : { color: w.colors.textMuted }}>
@@ -94,32 +95,32 @@ function ParentGate({ pinSet, onClose }: { pinSet: boolean; onClose: () => void 
     const leave = (to: 'parent' | 'who', value = pin) => {
         setBusy(true);
         router.post('/learn/leave', { pin: value, to }, {
-            onError: (e) => { setError(e.pin ?? 'That PIN is not right.'); setPin(''); setBusy(false); },
+            onError: (e) => { setError(e.pin ?? tr('ui.that-pin-is-not-right')); setPin(''); setBusy(false); },
         });
     };
 
     return (
-        <div role="dialog" aria-modal="true" aria-label="Grown-ups only" className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+        <div role="dialog" aria-modal="true" aria-label={tr('gate.title')} className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
             <div className="w-full max-w-sm space-y-4 rounded-3xl bg-white p-6 text-lumora-charcoal">
-                <h2 className="font-display text-2xl font-extrabold">Grown-ups only</h2>
+                <h2 className="font-display text-2xl font-extrabold">{tr('gate.title')}</h2>
                 {forgot ? (
                     <ForgotPin onCancel={() => setForgot(false)} onDone={(token, newPin) => new Promise<void>((resolve, reject) => {
-                        router.post('/learn/leave', { verification_token: token, new_pin: newPin, new_pin_confirmation: newPin, to: 'parent' }, { onSuccess: () => resolve(), onError: (e) => reject(new Error(Object.values(e)[0] ?? 'Could not save the PIN.')) });
+                        router.post('/learn/leave', { verification_token: token, new_pin: newPin, new_pin_confirmation: newPin, to: 'parent' }, { onSuccess: () => resolve(), onError: (e) => reject(new Error(Object.values(e)[0] ?? tr('ui.could-not-save-the-pin'))) });
                     })} />
                 ) : pinSet ? (
                     <>
-                        <p className="text-sm text-lumora-muted">Enter the parent PIN to leave this learner's world.</p>
-                        <OtpInput length={4} masked value={pin} onChange={setPin} label="Parent PIN" invalid={!!error} onComplete={(v) => leave('who', v)} />
+                        <p className="text-sm text-lumora-muted">{tr('ui.enter-the-parent-pin-to-leave')}</p>
+                        <OtpInput length={4} masked value={pin} onChange={setPin} label={tr('ui.parent-pin')} invalid={!!error} onComplete={(v) => leave('who', v)} />
                         {error && <Alert tone="error">{error}</Alert>}
-                        <button type="button" onClick={() => setForgot(true)} className="block text-sm font-bold underline">Forgot the PIN?</button>
+                        <button type="button" onClick={() => setForgot(true)} className="block text-sm font-bold underline">{tr('ui.forgot-the-pin')}</button>
                     </>
                 ) : (
-                    <p className="text-sm text-lumora-muted">Set a parent PIN in Account &amp; security so children can't leave their world by themselves.</p>
+                    <p className="text-sm text-lumora-muted">{tr('ui.set-a-parent-pin-in-account')}</p>
                 )}
                 {!forgot && <div className="flex gap-2">
-                    <Button variant="ghost" onClick={onClose}>Back</Button>
-                    {!pinSet && <Button variant="dark" loading={busy} onClick={() => leave('who')}>Switch learner</Button>}
-                    {!pinSet && <Button variant="dark" loading={busy} onClick={() => leave('parent')}>Grown-ups</Button>}
+                    <Button variant="ghost" onClick={onClose}>{tr('common.back')}</Button>
+                    {!pinSet && <Button variant="dark" loading={busy} onClick={() => leave('who')}>{tr('me.switch')}</Button>}
+                    {!pinSet && <Button variant="dark" loading={busy} onClick={() => leave('parent')}>{tr('who.grownUps')}</Button>}
                 </div>}
             </div>
         </div>

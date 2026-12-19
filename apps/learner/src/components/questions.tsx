@@ -3,6 +3,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View, type StyleProp, type ViewStyle } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import { fontFamily, useWorld } from '@/theme/world';
+import { tr } from '@/i18n/tr';
 
 /**
  * Question formats in the app (Sprint 4B), the same props and design as the
@@ -75,7 +76,7 @@ function Choice({ q, disabled, onAnswer }: P) {
   const half = pictures || little;
   return (
     <View style={{ gap: 10 }}>
-      {multiple && <Text style={[styles.hint, { color: c.textMuted }]}>Choose all that are right.</Text>}
+      {multiple && <Text style={[styles.hint, { color: c.textMuted }]}>{tr('ui.choose-all-that-are-right')}</Text>}
       <View style={styles.wrap}>
         {(q.options ?? []).map((o) => (
           <Tile key={o.id} disabled={disabled} selected={chosen.includes(o.id)} label={o.alt ?? o.text} style={{ width: half ? '48%' : '100%', minHeight: pictures ? 140 : undefined }}
@@ -97,9 +98,9 @@ function Numeric({ q, disabled, onAnswer }: P) {
   const submit = () => value.trim() && onAnswer({ value: value.trim() });
   return (
     <View style={styles.row}>
-      <TextInput accessibilityLabel="Your answer" value={value} onChangeText={setValue} editable={!disabled} keyboardType="numbers-and-punctuation" autoFocus returnKeyType="done" onSubmitEditing={submit}
+      <TextInput accessibilityLabel={tr('ui.your-answer')} value={value} onChangeText={setValue} editable={!disabled} keyboardType="numbers-and-punctuation" autoFocus returnKeyType="done" onSubmitEditing={submit}
         style={[styles.input, { minHeight: target, borderRadius: radius, borderColor: c.border, backgroundColor: c.surface, color: c.text }]} />
-      <Check disabled={disabled} ready={!!value.trim()} onPress={submit} label="Done" />
+      <Check disabled={disabled} ready={!!value.trim()} onPress={submit} label={tr('discovery.done')} />
     </View>
   );
 }
@@ -142,7 +143,7 @@ function Sort({ q, disabled, onAnswer }: P) {
     <View style={{ gap: 12 }}>
       <View style={styles.wrap}>
         {loose.map((i) => <Tile key={i.id} disabled={disabled} selected={picked === i.id} onPress={() => setPicked(picked === i.id ? null : i.id)}><TileText>{i.text}</TileText></Tile>)}
-        {loose.length === 0 && <Text style={[styles.hint, { color: c.textMuted }]}>All sorted. Tap an item in a group to move it.</Text>}
+        {loose.length === 0 && <Text style={[styles.hint, { color: c.textMuted }]}>{tr('ui.all-sorted-tap-an-item-in')}</Text>}
       </View>
       {(q.buckets ?? []).map((b) => (
         <Pressable key={b.id} accessibilityRole="button" accessibilityLabel={`Put in ${b.label}`} disabled={disabled || !picked}
@@ -204,7 +205,7 @@ function Build({ q, disabled, onAnswer }: P) {
     <View style={{ gap: 12 }}>
       <View accessibilityLabel={`Your answer: ${parts.map(text).join(' ') || 'empty'}`} style={[styles.answerBox, { borderRadius: radius, borderColor: c.text }]}>
         {parts.map((id, i) => <Tile key={`${id}-${i}`} disabled={disabled} label={`${text(id)}, tap to remove`} onPress={() => setParts((x) => x.filter((_, j) => j !== i))}><TileText>{text(id)}</TileText></Tile>)}
-        {parts.length === 0 && <Text style={[styles.hint, { color: c.textMuted }]}>Tap the pieces below</Text>}
+        {parts.length === 0 && <Text style={[styles.hint, { color: c.textMuted }]}>{tr('ui.tap-the-pieces-below')}</Text>}
       </View>
       <View style={styles.wrap}>
         {(q.parts ?? []).filter((x) => !parts.includes(x.id)).map((x) => <Tile key={x.id} disabled={disabled} onPress={() => setParts((y) => [...y, x.id])}><TileText>{x.text}</TileText></Tile>)}
@@ -227,7 +228,7 @@ function NumberLine({ q, disabled, onAnswer }: P) {
   const hit = Math.max(28, Math.min(little ? 64 : 48, width / marks.length));
   return (
     <View style={{ gap: 12 }}>
-      <View accessible accessibilityRole="adjustable" accessibilityLabel="Number line" accessibilityValue={{ text: index !== null ? markLabel(marks[index]!) : 'not placed' }}
+      <View accessible accessibilityRole="adjustable" accessibilityLabel={tr('ui.number-line')} accessibilityValue={{ text: index !== null ? markLabel(marks[index]!) : 'not placed' }}
         accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
         onAccessibilityAction={(e) => setIndex((i) => (e.nativeEvent.actionName === 'increment' ? Math.min(marks.length - 1, (i ?? -1) + 1) : Math.max(0, (i ?? 1) - 1)))}
         onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={styles.line}>

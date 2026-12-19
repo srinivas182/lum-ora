@@ -12,6 +12,7 @@ import { isOnline, loadPack, queueSession, type QueuedSession } from '@/lib/offl
 import { deviceReadAloud } from '@/speech/read-aloud';
 import { useSession } from '@/session/session';
 import { fontFamily, useWorld } from '@/theme/world';
+import { tr } from '@/i18n/tr';
 
 type Phase = 'explain' | 'question' | 'feedback' | 'summary';
 type OfflineTopic = OfflineCoachPack['topics'][number];
@@ -68,7 +69,7 @@ export default function CoachScreen() {
       }
       const pack = await loadPack(learner!.uuid);
       const topic = pack?.topics.find((t) => t.uuid === uuid);
-      if (!pack || !topic) throw new Error('You’re offline and this topic isn’t saved on this phone yet. Try one from “Next up”.');
+      if (!pack || !topic) throw new Error(tr('ui.youre-offline-and-this-topic-isnt'));
       setOffline(true);
       local.current = {
         topic, ladder: { difficulty: topic.level, right: 0, wrong: 0 }, asked: [], results: [], length: pack.length,
@@ -102,7 +103,7 @@ export default function CoachScreen() {
       setReply(data);
       setLastResponse(response);
       setPhase('feedback');
-      if (little) void deviceReadAloud.speak(data.correct ? 'Well done!' : (data.feedback?.message ?? 'Let’s look at it together.'), { language: lang });
+      if (little) void deviceReadAloud.speak(data.correct ? tr('ui.well-done') : (data.feedback?.message ?? tr('ui.lets-look-at-it-together')), { language: lang });
     } catch (e) {
       setError(messageOf(e));
     } finally {
@@ -148,8 +149,8 @@ export default function CoachScreen() {
           </View>
         )}
       </View>
-      {offline && <Notice tone="info">You’re offline. Your answers are saved and sent when you’re back online.</Notice>}
-      {error && (error.includes('More on Monday') ? (
+      {offline && <Notice tone="info">{tr('ui.youre-offline-your-answers-are-saved')}</Notice>}
+      {error && (error.includes(tr('ui.more-on-monday')) ? (
         <View style={[card, styles.row]}><Lumi size={64} mood="celebrating" /><Text style={[styles.bold, { color: c.text, flex: 1, fontSize: 18 }]}>{error}</Text></View>
       ) : <Notice tone="error">{error}</Notice>)}
 
@@ -157,7 +158,7 @@ export default function CoachScreen() {
         <View style={card}>
           <Text style={[styles.h1, { color: c.text }]}>{lesson.explanation.body.title}</Text>
           <ReadAlong item={lesson.explanation.uuid} paragraphs={lesson.explanation.body.paragraphs} language={lang} />
-          <Primary label={little ? 'Let’s play!' : 'Let’s practise'} onPress={() => void startQuiz()} />
+          <Primary label={little ? tr('ui.lets-play') : tr('ui.lets-practise')} onPress={() => void startQuiz()} />
         </View>
       )}
 
@@ -165,10 +166,10 @@ export default function CoachScreen() {
         <View style={card} accessibilityLiveRegion="polite">
           <Text style={[styles.stem, { color: c.text, fontSize: (little ? 28 : 22) * world.typeScale }]}>{question.stem}</Text>
           <View style={styles.row}>
-            <Pressable accessibilityRole="button" accessibilityLabel="Read the question to me" onPress={() => void deviceReadAloud.speak(question.read_aloud ?? question.stem, { language: lang })} style={[styles.pill, { borderColor: c.border }]}><Text style={[styles.pillText, { color: c.text }]}>🔊</Text></Pressable>
-            {examples.length > 0 && <Pressable accessibilityRole="button" onPress={() => setExample(0)} style={[styles.pill, { borderColor: c.border }]}><Text style={[styles.pillText, { color: c.text }]}>Show me an example</Text></Pressable>}
+            <Pressable accessibilityRole="button" accessibilityLabel={tr('ui.read-the-question-to-me')} onPress={() => void deviceReadAloud.speak(question.read_aloud ?? question.stem, { language: lang })} style={[styles.pill, { borderColor: c.border }]}><Text style={[styles.pillText, { color: c.text }]}>🔊</Text></Pressable>
+            {examples.length > 0 && <Pressable accessibilityRole="button" onPress={() => setExample(0)} style={[styles.pill, { borderColor: c.border }]}><Text style={[styles.pillText, { color: c.text }]}>{tr('ui.show-me-an-example')}</Text></Pressable>}
             {!local.current && <Pressable accessibilityRole="button" onPress={() => { setExplain(null); setLum(true); }} style={[styles.pill, { borderColor: c.border }]}><Text style={[styles.pillText, { color: c.text }]}>✦ Ask Lumi</Text></Pressable>}
-            {!local.current && phase === 'question' && <Pressable accessibilityRole="button" onPress={() => { setExplain({ item: question.uuid, response: null }); setLum(true); }} style={[styles.pill, { borderColor: c.border }]}><Text style={[styles.pillText, { color: c.text }]}>Explain this</Text></Pressable>}
+            {!local.current && phase === 'question' && <Pressable accessibilityRole="button" onPress={() => { setExplain({ item: question.uuid, response: null }); setLum(true); }} style={[styles.pill, { borderColor: c.border }]}><Text style={[styles.pillText, { color: c.text }]}>{tr('ui.explain-this')}</Text></Pressable>}
           </View>
           <LumSheet visible={lum} onClose={() => { setLum(false); setExplain(null); }} title={lesson?.title} explain={explain}
             lesson={lesson?.explanation ? { title: lesson.title, text: lesson.explanation.body.paragraphs.join(' '), topic: uuid } : null}
@@ -177,9 +178,9 @@ export default function CoachScreen() {
 
           {phase === 'feedback' && reply && (
             <View style={{ gap: 10, borderTopWidth: 1, borderTopColor: c.border, paddingTop: 12 }}>
-              {reply.correct ? <Text style={[styles.h1, { color: c.text }]}>{little ? '🌟 Well done!' : 'That’s right!'}</Text> : (
+              {reply.correct ? <Text style={[styles.h1, { color: c.text }]}>{little ? '🌟 Well done!' : tr('ui.thats-right')}</Text> : (
                 <View style={[styles.feedback, { backgroundColor: c.accentSoft, borderRadius: world.radius.md }]}>
-                  <Text style={[styles.h2, { color: c.text }]}>{reply.partial > 0 ? 'Nearly there.' : little ? 'Let’s look at it together.' : 'Not quite.'}</Text>
+                  <Text style={[styles.h2, { color: c.text }]}>{reply.partial > 0 ? tr('ui.nearly-there') : little ? tr('ui.lets-look-at-it-together') : tr('ui.not-quite')}</Text>
                   {reply.feedback?.message && <Text style={[styles.bold, { color: c.text }]}>{reply.feedback.message}</Text>}
                   {reply.feedback?.solution.map((s, i) => <Text key={i} style={[styles.body, { color: c.text }]}>{i + 1}. {s}</Text>)}
                   {!local.current && (
@@ -191,24 +192,24 @@ export default function CoachScreen() {
               )}
               {reply.offer_help && (
                 <View style={styles.row}>
-                  {lesson?.explanation && <Pressable accessibilityRole="button" onPress={() => setPhase('explain')} style={[styles.pill, { borderColor: c.border }]}><Text style={[styles.pillText, { color: c.text }]}>Explain it again</Text></Pressable>}
-                  {examples.length > 0 && <Pressable accessibilityRole="button" onPress={() => setExample(0)} style={[styles.pill, { borderColor: c.border }]}><Text style={[styles.pillText, { color: c.text }]}>Show me an example</Text></Pressable>}
+                  {lesson?.explanation && <Pressable accessibilityRole="button" onPress={() => setPhase('explain')} style={[styles.pill, { borderColor: c.border }]}><Text style={[styles.pillText, { color: c.text }]}>{tr('ui.explain-it-again')}</Text></Pressable>}
+                  {examples.length > 0 && <Pressable accessibilityRole="button" onPress={() => setExample(0)} style={[styles.pill, { borderColor: c.border }]}><Text style={[styles.pillText, { color: c.text }]}>{tr('ui.show-me-an-example')}</Text></Pressable>}
                 </View>
               )}
-              <Primary label={reply.done ? 'See how I did' : 'Next'} onPress={next} />
+              <Primary label={reply.done ? tr('ui.see-how-i-did') : 'Next'} onPress={next} />
             </View>
           )}
-          {phase === 'question' && <Pressable accessibilityRole="button" onPress={() => void stop()} style={{ minHeight: 44, justifyContent: 'center' }}><Text style={[styles.link, { color: c.textMuted }]}>That’s enough for now</Text></Pressable>}
+          {phase === 'question' && <Pressable accessibilityRole="button" onPress={() => void stop()} style={{ minHeight: 44, justifyContent: 'center' }}><Text style={[styles.link, { color: c.textMuted }]}>{tr('ui.thats-enough-for-now')}</Text></Pressable>}
         </View>
       )}
 
       {phase === 'summary' && summary && (
         <View style={card}>
-          <View style={styles.row}><Lumi size={64} mood="celebrating" /><Text style={[styles.h1, { color: c.text, flex: 1 }]}>{little ? 'Great practising!' : 'Nice work!'}</Text></View>
-          {summary.strong.length > 0 && <><Text style={[styles.bold, { color: c.text }]}>You’re strong at</Text>{summary.strong.map((s) => <Text key={s} style={[styles.body, { color: c.text }]}>• {s}</Text>)}</>}
-          {summary.work_on.length > 0 && <><Text style={[styles.bold, { color: c.text }]}>Let’s work on</Text>{summary.work_on.map((s) => <Text key={s} style={[styles.body, { color: c.text }]}>• {s}</Text>)}</>}
-          {summary.tips.length > 0 && <View style={[styles.feedback, { backgroundColor: c.accentSoft, borderRadius: world.radius.md }]}><Text style={[styles.bold, { color: c.text }]}>Remember</Text>{summary.tips.map((t) => <Text key={t} style={[styles.body, { color: c.text }]}>{t}</Text>)}</View>}
-          <Primary label="Back to my plan" onPress={() => router.replace('/learn')} />
+          <View style={styles.row}><Lumi size={64} mood="celebrating" /><Text style={[styles.h1, { color: c.text, flex: 1 }]}>{little ? tr('ui.great-practising') : tr('ui.nice-work')}</Text></View>
+          {summary.strong.length > 0 && <><Text style={[styles.bold, { color: c.text }]}>{tr('ui.youre-strong-at')}</Text>{summary.strong.map((s) => <Text key={s} style={[styles.body, { color: c.text }]}>• {s}</Text>)}</>}
+          {summary.work_on.length > 0 && <><Text style={[styles.bold, { color: c.text }]}>{tr('ui.lets-work-on')}</Text>{summary.work_on.map((s) => <Text key={s} style={[styles.body, { color: c.text }]}>• {s}</Text>)}</>}
+          {summary.tips.length > 0 && <View style={[styles.feedback, { backgroundColor: c.accentSoft, borderRadius: world.radius.md }]}><Text style={[styles.bold, { color: c.text }]}>{tr('ui.remember')}</Text>{summary.tips.map((t) => <Text key={t} style={[styles.body, { color: c.text }]}>{t}</Text>)}</View>}
+          <Primary label={tr('ui.back-to-my-plan')} onPress={() => router.replace('/learn')} />
         </View>
       )}
 
@@ -221,8 +222,8 @@ export default function CoachScreen() {
                 <Text style={[styles.h2, { color: c.text }]}>{examples[example]!.body.problem}</Text>
                 {examples[example]!.body.steps.map((s, i) => <Text key={i} style={[styles.body, { color: c.text }]}>{i + 1}. {s.text}</Text>)}
                 <Text style={[styles.bold, { color: c.text }]}>Answer: {examples[example]!.body.answer}</Text>
-                {example + 1 < examples.length && <Pressable accessibilityRole="button" onPress={() => setExample(example + 1)} style={[styles.pill, { borderColor: c.border }]}><Text style={[styles.pillText, { color: c.text }]}>Another example</Text></Pressable>}
-                <Primary label="Back to my question" onPress={() => setExample(null)} />
+                {example + 1 < examples.length && <Pressable accessibilityRole="button" onPress={() => setExample(example + 1)} style={[styles.pill, { borderColor: c.border }]}><Text style={[styles.pillText, { color: c.text }]}>{tr('ui.another-example')}</Text></Pressable>}
+                <Primary label={tr('ui.back-to-my-question')} onPress={() => setExample(null)} />
               </>
             )}
           </ScrollView>

@@ -1,3 +1,4 @@
+import { setLocale } from '@/i18n/tr';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Platform } from 'react-native';
 import { request, type Account, type Learner } from '@/lib/api';
@@ -41,6 +42,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [learner, setLearner] = useState<Learner | null>(null);
   const [guardianToken, setGuardianToken] = useState<string | null>(null);
   const [learnerToken, setLearnerToken] = useState<string | null>(null);
+
+  useEffect(() => setLocale(account?.locale), [account]); // Sprint 7E: tr() follows the account
 
   const isTeen = (a: Account | null) => !!a && a.roles.includes('learner') && !a.roles.includes('parent');
 

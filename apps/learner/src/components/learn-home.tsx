@@ -5,6 +5,7 @@ import { MASTERY_LABEL, request, type LearnerHomeView } from '@/lib/api';
 import { deviceReadAloud } from '@/speech/read-aloud';
 import { useSession } from '@/session/session';
 import { fontFamily, useWorld } from '@/theme/world';
+import { tr } from '@/i18n/tr';
 
 const coach = (topic: string, focus?: string) => router.push(focus ? `/coach/${topic}?focus=${encodeURIComponent(focus)}` : `/coach/${topic}`);
 const ICONS = ['🔢', '🔤', '🌱', '🎨', '🧩', '⭐'];
@@ -33,7 +34,7 @@ export function LearnBlocks({ home }: { home: LearnerHomeView }) {
 
   if (world.key === 'little') {
     return (
-      <View style={styles.bigGrid} accessibilityLabel="Today">
+      <View style={styles.bigGrid} accessibilityLabel={tr('ui.today')}>
         {home.today.map((t, i) => (
           <Pressable key={t.topic} accessibilityRole="button" accessibilityLabel={t.title}
             onPress={() => { void deviceReadAloud.speak(t.title, { language: learner?.home_language ?? 'en' }); open(t); }}
@@ -52,7 +53,7 @@ export function LearnBlocks({ home }: { home: LearnerHomeView }) {
     <Pressable accessibilityRole="button" onPress={() => (cont.kind === 'coach' ? coach(cont.topic) : router.push(`/test/${cont.topic}`))}
       style={[styles.resume, card, { borderColor: c.primary }]}>
       <View style={{ flex: 1 }}>
-        <Text style={[styles.small, { color: c.textMuted }]}>{cont.kind === 'coach' ? 'Continue coaching' : 'Finish your test'}</Text>
+        <Text style={[styles.small, { color: c.textMuted }]}>{cont.kind === 'coach' ? tr('ui.continue-coaching') : tr('ui.finish-your-test')}</Text>
         <Text style={[styles.h3, { color: c.text }]}>{cont.title}</Text>
       </View>
       <Text style={[styles.pill, { backgroundColor: c.primary, color: c.onPrimary }]}>Continue{cont.length ? ` · ${Math.min(cont.answered ?? 0, cont.length)}/${cont.length}` : ''}</Text>
@@ -60,16 +61,16 @@ export function LearnBlocks({ home }: { home: LearnerHomeView }) {
   );
 
   const today = (
-    <View style={[styles.block, card]} accessibilityLabel="Today">
-      <Text style={[styles.h2, { color: c.text }]}>Today</Text>
-      {home.today.length === 0 && <Text style={[styles.body, { color: c.textMuted }]}>All done for this term’s plan. Try a review or explore a new topic.</Text>}
+    <View style={[styles.block, card]} accessibilityLabel={tr('ui.today')}>
+      <Text style={[styles.h2, { color: c.text }]}>{tr('ui.today')}</Text>
+      {home.today.length === 0 && <Text style={[styles.body, { color: c.textMuted }]}>{tr('ui.all-done-for-this-terms-plan')}</Text>}
       {home.today.map((t) => (
         <Pressable key={t.topic} accessibilityRole="button" onPress={() => open(t)} style={[styles.row, { borderColor: c.border, minHeight: world.touchTarget }]}>
           <View style={{ flex: 1 }}>
             <Text style={[styles.small, { color: c.textMuted }]}>{t.kind === 'catch_up' && t.ready_for ? `Getting ready for ${t.ready_for}` : t.subject}</Text>
             <Text style={[styles.h3, { color: c.text }]}>{t.title}</Text>
           </View>
-          <Text style={[styles.small, { color: c.textMuted }]}>{t.ready ? (t.mastery === 'not_started' ? 'Start' : MASTERY_LABEL[t.mastery]) : 'Coming soon'}</Text>
+          <Text style={[styles.small, { color: c.textMuted }]}>{t.ready ? (t.mastery === 'not_started' ? 'Start' : MASTERY_LABEL[t.mastery]) : tr('ui.coming-soon')}</Text>
         </Pressable>
       ))}
     </View>
@@ -79,13 +80,13 @@ export function LearnBlocks({ home }: { home: LearnerHomeView }) {
     <>
       {home.review.length > 0 && (
         <View style={[styles.block, card]}>
-          <Text style={[styles.h2, { color: c.text }]}>Time for a quick review</Text>
+          <Text style={[styles.h2, { color: c.text }]}>{tr('ui.time-for-a-quick-review')}</Text>
           <View style={styles.chips}>{home.review.map((t) => <Pressable key={t.topic} accessibilityRole="button" onPress={() => coach(t.topic)} style={[styles.chip, { borderColor: c.border }]}><Text style={[styles.chipText, { color: c.text }]}>↻ {t.title}</Text></Pressable>)}</View>
         </View>
       )}
       {home.weak.length > 0 && (
         <View style={[styles.block, card]}>
-          <Text style={[styles.h2, { color: c.text }]}>Let’s strengthen</Text>
+          <Text style={[styles.h2, { color: c.text }]}>{tr('ui.lets-strengthen')}</Text>
           {home.weak.map((t) => (
             <Pressable key={t.topic} accessibilityRole="button" onPress={() => coach(t.topic, t.skill)} style={[styles.weak, { backgroundColor: c.accentSoft, borderRadius: world.radius.md }]}>
               <Text style={[styles.chipText, { color: c.text }]}>{t.title} · <Text style={styles.body}>practise {t.skill}</Text></Text>
@@ -103,7 +104,7 @@ export function LearnBlocks({ home }: { home: LearnerHomeView }) {
         {today}
         {home.trail.length > 0 && (
           <View style={[styles.block, card]}>
-            <Text style={[styles.h2, { color: c.text }]}>My Term {home.term} trail</Text>
+            <Text style={[styles.h2, { color: c.text }]}>{tr('ui.term-trail', { term: home.term ?? '' })}</Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingVertical: 8 }}>
               {home.trail.map((t) => {
                 const now = home.today.some((d) => d.topic === t.topic);
@@ -127,7 +128,7 @@ export function LearnBlocks({ home }: { home: LearnerHomeView }) {
   const found = query.trim().length > 1 ? home.trail.filter((t) => t.title.toLowerCase().includes(query.trim().toLowerCase())).slice(0, 6) : [];
   return (
     <>
-      <TextInput value={query} onChangeText={setQuery} placeholder="Search my topics" accessibilityLabel="Search my topics" placeholderTextColor={c.textMuted}
+      <TextInput value={query} onChangeText={setQuery} placeholder={tr('ui.search-my-topics')} accessibilityLabel={tr('ui.search-my-topics')} placeholderTextColor={c.textMuted}
         style={[styles.search, { borderColor: c.border, backgroundColor: c.surface, color: c.text }]} />
       {found.map((t) => (
         <Pressable key={t.topic} accessibilityRole="button" onPress={() => router.push(`/topic/${t.topic}`)} style={[styles.row, { borderColor: c.border }]}>
@@ -137,7 +138,7 @@ export function LearnBlocks({ home }: { home: LearnerHomeView }) {
       {resume}
       {today}
       <View style={[styles.block, card]}>
-        <Text style={[styles.h2, { color: c.text }]}>Term {home.term} by subject</Text>
+        <Text style={[styles.h2, { color: c.text }]}>{tr('ui.term-by-subject', { term: home.term ?? '' })}</Text>
         {home.week.map((s, i) => (
           <View key={i} style={{ gap: 4 }}>
             <View style={styles.between}><Text style={[styles.chipText, { color: c.text }]}>{s.subject}</Text><Text style={[styles.small, { color: c.textMuted }]}>{s.done} of {s.total}</Text></View>

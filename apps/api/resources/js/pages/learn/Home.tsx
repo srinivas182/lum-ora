@@ -9,10 +9,11 @@ import { Lumi } from '../../components/ui';
 import { api, MASTERY_LABEL, type AvatarState, type LearnerHomeView } from '../../lib/api';
 import { speak } from '../../lib/speech';
 import { useT } from '../../lib/i18n';
+import { tr } from '../../lib/i18n';
 
 const greeting = () => {
     const h = new Date().getHours();
-    return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
+    return h < 12 ? tr('home.morning') : h < 18 ? tr('home.afternoon') : tr('home.evening');
 };
 
 /** Learner home on the website, per world (Design D), same content as the app. */
@@ -25,10 +26,10 @@ export default function Home({ learner }: LearnPageProps) {
     const next = home?.continue ?? null;
     const first = home?.today.find((t) => t.ready);
     const line = next
-        ? `Welcome back, ${name}! Let’s finish ${next.title}.`
+        ? tr('ui.welcome-back', { name, title: next.title })
         : first
-          ? world === 'little' ? `Hi ${name}! Let’s play ${first.title}.` : `Hi ${name}! Next up: ${first.title}.`
-          : world === 'little' ? `Hi ${name}! Tap a picture to play.` : `Hi ${name}, I'm Lumi, your coach.`;
+          ? world === 'little' ? tr('ui.lets-play-topic', { name, title: first.title }) : tr('ui.next-up-topic', { name, title: first.title })
+          : world === 'little' ? tr('home.little.lumi', { name }) : world === 'rising' ? tr('home.rising.lumi', { name }) : tr('home.future.lumi', { name });
     const [grew, setGrew] = useState<AvatarState | null>(null);
     const [lum, setLum] = useState(false);
 
@@ -59,13 +60,13 @@ export default function Home({ learner }: LearnPageProps) {
 
             {!learner.avatar_set && (
                 <Link href="/learn/avatar" className="block rounded-3xl p-4 font-bold" style={{ background: w.colors.accentSoft }}>
-                    {world === 'little' ? 'Tap here to make your avatar!' : 'Make your avatar: choose your hair, clothes and style.'}
+                    {world === 'little' ? tr('ui.tap-here-to-make-your-avatar') : tr('ui.make-your-avatar-choose-your-hair')}
                 </Link>
             )}
 
             {grew?.grew_up && (
                 <button type="button" onClick={() => { setGrew(null); void api('POST', `/api/v1/learners/${learner.uuid}/avatar/seen`); }} className="flex w-full flex-col items-center gap-2 rounded-3xl border-2 bg-white p-4" style={{ borderColor: w.colors.accent }}>
-                    <span className="font-display text-xl font-extrabold">Your avatar grew up too!</span>
+                    <span className="font-display text-xl font-extrabold">{tr('ui.your-avatar-grew-up-too')}</span>
                     <span className="flex items-center gap-4">
                         <AvatarFigure choice={grew.choice} world={grew.grew_up.from} size={100} />
                         <span className="font-display text-3xl" style={{ color: w.colors.accent }}>→</span>
@@ -77,19 +78,19 @@ export default function Home({ learner }: LearnPageProps) {
             <div className="flex items-center gap-4 rounded-[var(--lm-radius-lg)] border p-4" style={{ background: world === 'little' ? w.colors.accentSoft : w.colors.surface, borderColor: w.colors.border }}>
                 <Lumi size={world === 'little' ? 96 : 72} />
                 <p className="font-display text-lg font-extrabold">{line}</p>
-                {world !== 'future' && <button type="button" aria-label="Read aloud" onClick={() => speak(line, learner.home_language)} className="ml-auto rounded-full p-2 text-xl">🔊</button>}
+                {world !== 'future' && <button type="button" aria-label={tr('ui.read-aloud')} onClick={() => speak(line, learner.home_language)} className="ml-auto rounded-full p-2 text-xl">🔊</button>}
             </div>
 
             <button type="button" onClick={() => setLum(true)} className="flex w-full items-center justify-between rounded-full border px-5 py-3 text-left" style={{ background: w.colors.surface, borderColor: w.colors.border, color: w.colors.textMuted }}>
-                <span>✦ {world === 'little' ? 'Ask Lumi' : 'Ask Lumi anything…'}</span><span aria-hidden>🎤 📷</span>
+                <span>✦ {world === 'little' ? tr('ui.ask-lumi') : tr('home.askLumi')}</span><span aria-hidden>🎤 📷</span>
             </button>
             {lum && <LumPanel learnerUuid={learner.uuid} world={world} language={learner.home_language} context={{ type: 'free' }} onClose={() => setLum(false)} />}
             {home?.rest?.resting ? (
-                <section aria-label="Time to rest" className="flex items-center gap-5 border p-6" style={{ background: w.colors.accentSoft, borderColor: w.colors.border, borderRadius: w.radius.lg }}>
+                <section aria-label={tr('ui.time-to-rest')} className="flex items-center gap-5 border p-6" style={{ background: w.colors.accentSoft, borderColor: w.colors.border, borderRadius: w.radius.lg }}>
                     <Lumi size={84} mood="thinking" />
                     <div>
-                        <p className="font-display text-2xl font-extrabold">Time to rest. See you tomorrow!</p>
-                        <p className="mt-1" style={{ color: w.colors.textMuted }}>{home.rest.reason === 'bedtime' ? 'It’s past bedtime. Lumi is resting too.' : 'You’ve done your learning for today. Well done!'}</p>
+                        <p className="font-display text-2xl font-extrabold">{tr('ui.time-to-rest-see-you-tomorrow')}</p>
+                        <p className="mt-1" style={{ color: w.colors.textMuted }}>{home.rest.reason === 'bedtime' ? tr('ui.its-past-bedtime-lumi-is-resting') : tr('ui.youve-done-your-learning-for-today')}</p>
                     </div>
                 </section>
             ) : home && <LearnBlocks home={home} world={world} />}
@@ -131,7 +132,7 @@ function LearnBlocks({ home, world }: { home: LearnerHomeView; world: keyof type
 
     if (world === 'little') {
         return (
-            <section aria-label="Today" className="grid gap-4 sm:grid-cols-3">
+            <section aria-label={tr('ui.today')} className="grid gap-4 sm:grid-cols-3">
                 {home.today.map((t, i) => (
                     <Link key={t.topic} href={t.ready ? coachHref(t.topic) : `/learn/topics/${t.topic}`} onClick={() => speak(t.title)}
                         className="flex min-h-40 flex-col items-center justify-center gap-2 border-2 p-5 text-center font-display text-2xl font-extrabold motion-safe:transition motion-safe:hover:-translate-y-1"
@@ -146,9 +147,9 @@ function LearnBlocks({ home, world }: { home: LearnerHomeView; world: keyof type
     }
 
     const today = (
-        <section aria-label="Today" className="border p-5" style={card}>
-            <h2 className="font-display text-xl font-extrabold">Today</h2>
-            {home.today.length === 0 ? <p className="mt-2" style={{ color: w.colors.textMuted }}>All done for this term’s plan. Try a review or explore a new topic.</p> : (
+        <section aria-label={tr('ui.today')} className="border p-5" style={card}>
+            <h2 className="font-display text-xl font-extrabold">{tr('ui.today')}</h2>
+            {home.today.length === 0 ? <p className="mt-2" style={{ color: w.colors.textMuted }}>{tr('ui.all-done-for-this-terms-plan')}</p> : (
                 <ul className="mt-3 space-y-2">
                     {home.today.map((t) => (
                         <li key={t.topic}>
@@ -157,7 +158,7 @@ function LearnBlocks({ home, world }: { home: LearnerHomeView; world: keyof type
                                     <span className="block text-xs font-bold" style={{ color: w.colors.textMuted }}>{t.kind === 'catch_up' && t.ready_for ? `Getting ready for ${t.ready_for}` : t.subject}</span>
                                     <span className="font-display text-lg font-extrabold">{t.title}</span>
                                 </span>
-                                <span className="shrink-0 text-xs font-bold" style={{ color: w.colors.textMuted }}>{t.ready ? (t.mastery === 'not_started' ? 'Start' : MASTERY_LABEL[t.mastery]) : 'Coming soon'}</span>
+                                <span className="shrink-0 text-xs font-bold" style={{ color: w.colors.textMuted }}>{t.ready ? (t.mastery === 'not_started' ? 'Start' : MASTERY_LABEL[t.mastery]) : tr('ui.coming-soon')}</span>
                             </Link>
                         </li>
                     ))}
@@ -169,14 +170,14 @@ function LearnBlocks({ home, world }: { home: LearnerHomeView; world: keyof type
     const extras = (
         <>
             {home.review.length > 0 && (
-                <section aria-label="Time for a quick review" className="border p-5" style={card}>
-                    <h2 className="font-display text-lg font-extrabold">Time for a quick review</h2>
+                <section aria-label={tr('ui.time-for-a-quick-review')} className="border p-5" style={card}>
+                    <h2 className="font-display text-lg font-extrabold">{tr('ui.time-for-a-quick-review')}</h2>
                     <div className="mt-2 flex flex-wrap gap-2">{home.review.map((t) => <Link key={t.topic} href={coachHref(t.topic)} className="rounded-full border px-3 py-1.5 font-bold" style={{ borderColor: w.colors.border }}>↻ {t.title}</Link>)}</div>
                 </section>
             )}
             {home.weak.length > 0 && (
-                <section aria-label="Let's strengthen" className="border p-5" style={card}>
-                    <h2 className="font-display text-lg font-extrabold">Let’s strengthen</h2>
+                <section aria-label={tr('ui.lets-strengthen')} className="border p-5" style={card}>
+                    <h2 className="font-display text-lg font-extrabold">{tr('ui.lets-strengthen')}</h2>
                     <ul className="mt-2 space-y-2">
                         {home.weak.map((t) => (
                             <li key={t.topic}><Link href={coachHref(t.topic, t.skill)} className="block rounded-2xl px-4 py-2.5 font-bold" style={{ background: w.colors.accentSoft }}>{t.title} · <span className="font-normal">practise {t.skill}</span></Link></li>
@@ -189,7 +190,7 @@ function LearnBlocks({ home, world }: { home: LearnerHomeView; world: keyof type
 
     const resume = c && continueHref && (
         <Link href={continueHref} className="flex items-center justify-between gap-3 border-2 p-4" style={{ ...card, borderColor: w.colors.primary }}>
-            <span><span className="block text-xs font-bold" style={{ color: w.colors.textMuted }}>{c.kind === 'coach' ? 'Continue coaching' : 'Finish your test'}</span><span className="font-display text-lg font-extrabold">{c.title}</span></span>
+            <span><span className="block text-xs font-bold" style={{ color: w.colors.textMuted }}>{c.kind === 'coach' ? tr('ui.continue-coaching') : tr('ui.finish-your-test')}</span><span className="font-display text-lg font-extrabold">{c.title}</span></span>
             <span className="rounded-full px-4 py-2 font-display font-extrabold" style={{ background: w.colors.primary, color: w.colors.onPrimary }}>Continue{c.length ? ` · ${Math.min(c.answered ?? 0, c.length)}/${c.length}` : ''}</span>
         </Link>
     );
@@ -200,8 +201,8 @@ function LearnBlocks({ home, world }: { home: LearnerHomeView; world: keyof type
                 {resume}
                 {today}
                 {home.trail.length > 0 && (
-                    <section aria-label={`Term ${home.term} trail`} className="border p-5" style={card}>
-                        <h2 className="font-display text-lg font-extrabold">My Term {home.term} trail</h2>
+                    <section aria-label={tr('ui.term-trail', { term: home.term ?? '' })} className="border p-5" style={card}>
+                        <h2 className="font-display text-lg font-extrabold">{tr('ui.term-trail', { term: home.term ?? '' })}</h2>
                         <ol className="mt-4 flex gap-3 overflow-x-auto pb-2">
                             {home.trail.map((t) => {
                                 const now = home.today.some((d) => d.topic === t.topic);
@@ -227,7 +228,7 @@ function LearnBlocks({ home, world }: { home: LearnerHomeView; world: keyof type
     return (
         <>
             <div className="relative">
-                <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search my topics" aria-label="Search my topics"
+                <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={tr('ui.search-my-topics')} aria-label={tr('ui.search-my-topics')}
                     className="w-full rounded-full border px-5 py-3" style={{ borderColor: w.colors.border, background: w.colors.surface }} />
                 {found.length > 0 && (
                     <ul className="absolute z-10 mt-1 w-full rounded-2xl border bg-white p-2 shadow" style={{ borderColor: w.colors.border }}>
@@ -238,8 +239,8 @@ function LearnBlocks({ home, world }: { home: LearnerHomeView; world: keyof type
             {resume}
             <div className="grid gap-4 lg:grid-cols-2">
                 {today}
-                <section aria-label="This term by subject" className="border p-5" style={card}>
-                    <h2 className="font-display text-lg font-extrabold">Term {home.term} by subject</h2>
+                <section aria-label={tr('ui.this-term-by-subject')} className="border p-5" style={card}>
+                    <h2 className="font-display text-lg font-extrabold">{tr('ui.term-by-subject', { term: home.term ?? '' })}</h2>
                     <ul className="mt-3 space-y-3">
                         {home.week.map((s, i) => (
                             <li key={i}>

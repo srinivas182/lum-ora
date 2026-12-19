@@ -18,6 +18,7 @@ import { markGatePassed } from '@/session/gate-pass';
 import { useSession } from '@/session/session';
 import { useLowData } from '@/theme/low-data';
 import { fontFamily, useWorld } from '@/theme/world';
+import { tr } from '@/i18n/tr';
 
 /**
  * Home in the learner's own world: greeting, Lumi, today's topics, where to
@@ -38,16 +39,16 @@ export default function Home() {
   const home = useLearnerHome();
   const first = home?.today.find((x) => x.ready);
   const lumiLine = home?.continue
-    ? `Welcome back, ${name}! Let’s finish ${home.continue.title}.`
+    ? tr('ui.welcome-back', { name, title: home.continue.title })
     : first
-      ? world.key === 'little' ? `Hi ${name}! Let’s play ${first.title}.` : `Hi ${name}! Next up: ${first.title}.`
+      ? world.key === 'little' ? tr('ui.lets-play-topic', { name, title: first.title }) : tr('ui.next-up-topic', { name, title: first.title })
       : world.key === 'little' ? t('home.little.lumi', { name }) : world.key === 'rising' ? t('home.rising.lumi', { name }) : t('home.future.lumi', { name });
 
   return (
     <WorldScreen footer={<WorldNav />}>
       <View style={styles.top}>
         <View style={styles.who}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Change my avatar" onPress={() => router.push('/avatar')}>
+          <Pressable accessibilityRole="button" accessibilityLabel={tr('ui.change-my-avatar')} onPress={() => router.push('/avatar')}>
             <Avatar size={world.key === 'little' ? 56 : 48} />
           </Pressable>
           <View>
@@ -56,7 +57,7 @@ export default function Home() {
           </View>
         </View>
         {!ownLogin && (
-          <Pressable accessibilityRole="button" accessibilityLabel="Grown-ups" onPress={() => setGate(true)} style={[styles.lock, { backgroundColor: c.surface, borderColor: c.border, width: world.touchTarget, height: world.touchTarget, borderRadius: world.radius.md }]}>
+          <Pressable accessibilityRole="button" accessibilityLabel={tr('who.grownUps')} onPress={() => setGate(true)} style={[styles.lock, { backgroundColor: c.surface, borderColor: c.border, width: world.touchTarget, height: world.touchTarget, borderRadius: world.radius.md }]}>
             <Svg width={24} height={24} viewBox="0 0 24 24" fill="none" stroke={c.text} strokeWidth={2.2} strokeLinecap="round"><Path d="M6 11h12v9H6z" /><Path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3" /></Svg>
           </Pressable>
         )}
@@ -67,11 +68,11 @@ export default function Home() {
       <GrewUp />
       {learner && !learner.avatar_set && (
         <Pressable accessibilityRole="button" onPress={() => router.push('/avatar')}>
-          <Notice tone="info">{world.key === 'little' ? 'Tap here to make your avatar!' : 'Make your avatar: choose your hair, clothes and style.'}</Notice>
+          <Notice tone="info">{world.key === 'little' ? tr('ui.tap-here-to-make-your-avatar') : tr('ui.make-your-avatar-choose-your-hair')}</Notice>
         </Pressable>
       )}
       {justArrived && learner && (
-        <Pressable onPress={dismissArrival} accessibilityRole="button" accessibilityLabel="Close">
+        <Pressable onPress={dismissArrival} accessibilityRole="button" accessibilityLabel={tr('strengths.close')}>
           <Notice tone="success">{t('birthday.welcome', { world: world.name })} {t('birthday.body', { name })}</Notice>
         </Pressable>
       )}
@@ -80,17 +81,17 @@ export default function Home() {
         <LumiSays text={lumiLine} />
       </View>
 
-      <Pressable accessibilityRole="button" accessibilityLabel="Ask Lumi" onPress={() => setLum(true)} style={[styles.ask, { backgroundColor: c.surface, borderColor: c.border }]}>
-        <Text style={[styles.askText, { color: c.textMuted }]}>✦ {world.key === 'little' ? 'Ask Lumi' : 'Ask Lumi anything…'}</Text>
+      <Pressable accessibilityRole="button" accessibilityLabel={tr('ui.ask-lumi')} onPress={() => setLum(true)} style={[styles.ask, { backgroundColor: c.surface, borderColor: c.border }]}>
+        <Text style={[styles.askText, { color: c.textMuted }]}>✦ {world.key === 'little' ? tr('ui.ask-lumi') : tr('home.askLumi')}</Text>
         <Text accessibilityElementsHidden>🎤 📷</Text>
       </Pressable>
       <LumSheet visible={lum} onClose={() => setLum(false)} context={{ type: 'free' }} />
       {home?.rest?.resting ? (
-        <View accessible accessibilityLabel="Time to rest" style={[styles.rest, { backgroundColor: c.accentSoft, borderColor: c.border, borderRadius: world.radius.lg }]}>
+        <View accessible accessibilityLabel={tr('ui.time-to-rest')} style={[styles.rest, { backgroundColor: c.accentSoft, borderColor: c.border, borderRadius: world.radius.lg }]}>
           <Lumi size={72} mood="resting" />
           <View style={{ flex: 1, gap: 4 }}>
-            <Text style={[styles.restTitle, { color: c.text }]}>Time to rest. See you tomorrow!</Text>
-            <Text style={[styles.askText, { color: c.textMuted }]}>{home.rest.reason === 'bedtime' ? 'It’s past bedtime. Lumi is resting too.' : 'You’ve done your learning for today. Well done!'}</Text>
+            <Text style={[styles.restTitle, { color: c.text }]}>{tr('ui.time-to-rest-see-you-tomorrow')}</Text>
+            <Text style={[styles.askText, { color: c.textMuted }]}>{home.rest.reason === 'bedtime' ? tr('ui.its-past-bedtime-lumi-is-resting') : tr('ui.youve-done-your-learning-for-today')}</Text>
           </View>
         </View>
       ) : home && <LearnBlocks home={home} />}

@@ -7,13 +7,14 @@ import { ReadAlong } from '../../components/ReadAlong';
 import { Alert, Lumi } from '../../components/ui';
 import { api, messageOf, type ContentReportReason, type TopicLesson } from '../../lib/api';
 import { speak, stopSpeaking } from '../../lib/speech';
+import { tr } from '../../lib/i18n';
 
-const REASONS: { key: ContentReportReason; label: string }[] = [
-    { key: 'wrong_answer', label: 'Something is wrong' },
-    { key: 'confusing', label: 'It’s confusing' },
+const REASONS = (): { key: ContentReportReason; label: string }[] => [
+    { key: 'wrong_answer', label: tr('ui.something-is-wrong') },
+    { key: 'confusing', label: tr('ui.its-confusing') },
     { key: 'typo', label: 'A spelling mistake' },
-    { key: 'inappropriate', label: 'It’s not OK for children' },
-    { key: 'other', label: 'Something else' },
+    { key: 'inappropriate', label: tr('ui.its-not-ok-for-children') },
+    { key: 'other', label: tr('ui.something-else') },
 ];
 
 /**
@@ -47,17 +48,17 @@ export default function Topic({ learner, topicUuid }: LearnPageProps & { topicUu
     const card = { background: w.colors.surface, borderColor: w.colors.border, borderRadius: w.radius.lg };
 
     return (
-        <LearnLayout title={lesson?.topic.title ?? 'Topic'} active="learn">
+        <LearnLayout title={lesson?.topic.title ?? tr('ui.topic')} active="learn">
             <Link href="/learn/learn" className="inline-block font-bold underline">← My plan</Link>
             {error && <Alert tone="error">{error}</Alert>}
             {notice && <Alert tone="success">{notice}</Alert>}
-            {!lesson ? <p>Loading…</p> : (
+            {!lesson ? <p>{tr('ui.loading')}</p> : (
                 <>
                     <h1 className={`font-display font-extrabold ${little ? 'text-4xl' : 'text-3xl'}`}>{lesson.topic.title}</h1>
                     {lesson.coming_soon ? (
                         <div className="flex items-center gap-4 border p-5" style={card}>
                             <Lumi size={64} mood="thinking" />
-                            <p className="font-bold">This lesson is being written. Check back soon!</p>
+                            <p className="font-bold">{tr('ui.this-lesson-is-being-written-check')}</p>
                         </div>
                     ) : (
                         <>
@@ -84,9 +85,9 @@ export default function Topic({ learner, topicUuid }: LearnPageProps & { topicUu
                             {lesson.worked_examples.map((ex, i) => <WorkedExample key={ex.uuid} index={i + 1} example={ex} card={card} language={lesson.language} onReport={(r) => void report(ex.uuid, r)} />)}
                             <div className="flex flex-wrap items-center gap-4 border p-5" style={card}>
                                 <Lumi size={56} mood="happy" />
-                                <p className="flex-1 font-bold">{little ? 'Ready to play?' : 'Ready to practise with your coach?'}</p>
-                                <Link href={`/learn/topics/${topicUuid}/coach`} className="rounded-2xl px-6 py-3 font-display text-lg font-extrabold" style={{ background: w.colors.primary, color: w.colors.onPrimary }}>{little ? 'Let’s go!' : 'Start practising'}</Link>
-                                {!little && <Link href={`/learn/topics/${topicUuid}/test`} className="rounded-2xl border px-6 py-3 font-display text-lg font-extrabold" style={{ borderColor: w.colors.border }}>Check what I know</Link>}
+                                <p className="flex-1 font-bold">{little ? tr('ui.ready-to-play') : tr('ui.ready-to-practise-with-your-coach')}</p>
+                                <Link href={`/learn/topics/${topicUuid}/coach`} className="rounded-2xl px-6 py-3 font-display text-lg font-extrabold" style={{ background: w.colors.primary, color: w.colors.onPrimary }}>{little ? tr('ui.lets-go') : tr('ui.start-practising')}</Link>
+                                {!little && <Link href={`/learn/topics/${topicUuid}/test`} className="rounded-2xl border px-6 py-3 font-display text-lg font-extrabold" style={{ borderColor: w.colors.border }}>{tr('ui.check-what-i-know')}</Link>}
                                 <button type="button" onClick={() => setLum(true)} className="rounded-2xl border px-6 py-3 font-display text-lg font-extrabold" style={{ borderColor: w.colors.border }}>✦ Ask Lumi</button>
                             </div>
                         </>
@@ -110,7 +111,7 @@ function WorkedExample({ index, example, card, language, onReport }: { index: nu
                 {steps.slice(0, shown).map((s, i) => <li key={i}>{s.text}</li>)}
             </ol>
             {shown < steps.length ? (
-                <button type="button" onClick={() => { setShown(shown + 1); speak(steps[shown]!.read_aloud ?? steps[shown]!.text, language); }} className="rounded-full border px-4 py-2 font-bold">Next step</button>
+                <button type="button" onClick={() => { setShown(shown + 1); speak(steps[shown]!.read_aloud ?? steps[shown]!.text, language); }} className="rounded-full border px-4 py-2 font-bold">{tr('ui.next-step')}</button>
             ) : (
                 <p className="font-bold">Answer: {example.body.answer}</p>
             )}
@@ -124,11 +125,11 @@ function ReportProblem({ onReport }: { onReport: (r: ContentReportReason) => voi
     return (
         <div className="pt-2">
             {!open ? (
-                <button type="button" onClick={() => setOpen(true)} className="text-sm font-bold underline opacity-70">Report a problem</button>
+                <button type="button" onClick={() => setOpen(true)} className="text-sm font-bold underline opacity-70">{tr('ui.report-a-problem')}</button>
             ) : (
-                <div role="group" aria-label="What’s the problem?" className="flex flex-wrap gap-2">
-                    {REASONS.map((r) => <button key={r.key} type="button" onClick={() => { setOpen(false); onReport(r.key); }} className="rounded-full border px-3 py-1.5 text-sm font-bold">{r.label}</button>)}
-                    <button type="button" onClick={() => setOpen(false)} className="px-3 py-1.5 text-sm underline">Cancel</button>
+                <div role="group" aria-label={tr('ui.whats-the-problem')} className="flex flex-wrap gap-2">
+                    {REASONS().map((r) => <button key={r.key} type="button" onClick={() => { setOpen(false); onReport(r.key); }} className="rounded-full border px-3 py-1.5 text-sm font-bold">{r.label}</button>)}
+                    <button type="button" onClick={() => setOpen(false)} className="px-3 py-1.5 text-sm underline">{tr('common.cancel')}</button>
                 </div>
             )}
         </div>

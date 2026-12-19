@@ -11,6 +11,7 @@ import { ApiError, messageOf, request, type LumContext, type LumMessage, type Lu
 import { deviceReadAloud } from '@/speech/read-aloud';
 import { useSession } from '@/session/session';
 import { fontFamily, useWorld } from '@/theme/world';
+import { tr } from '@/i18n/tr';
 
 /** Short voice clips the server can transcribe: AMR-WB on Android, 16 kHz WAV on iPhone (S5-5). */
 const VOICE: RecordingOptions = {
@@ -32,14 +33,14 @@ async function shrink(uri: string): Promise<string> {
   return saved.uri;
 }
 
-const TOOLS: { key: LumTool; label: string; ask: string }[] = [
-  { key: 'summarise', label: 'Summarise', ask: 'Summarise this lesson for me.' },
-  { key: 'quiz', label: 'Quiz me', ask: 'Quiz me on this topic.' },
-  { key: 'explain_differently', label: 'Explain differently', ask: 'Explain this in a different way.' },
-  { key: 'flashcards', label: 'Flashcards', ask: 'Make flashcards for this topic.' },
+const TOOLS = (): { key: LumTool; label: string; ask: string }[] => [
+  { key: 'summarise', label: tr('ui.summarise'), ask: tr('ui.summarise-this-lesson-for-me') },
+  { key: 'quiz', label: 'Quiz me', ask: tr('ui.quiz-me-on-this-topic') },
+  { key: 'explain_differently', label: tr('ui.explain-differently'), ask: tr('ui.explain-this-in-a-different-way') },
+  { key: 'flashcards', label: tr('ui.flashcards'), ask: tr('ui.make-flashcards-for-this-topic') },
 ];
-const REASONS = [
-  { key: 'wrong', label: 'Something is wrong' }, { key: 'confusing', label: 'Confusing' }, { key: 'too_long', label: 'Too long' }, { key: 'not_helpful', label: 'Not helpful' }, { key: 'unkind', label: 'Not kind' },
+const REASONS = () => [
+  { key: 'wrong', label: tr('ui.something-is-wrong') }, { key: 'confusing', label: tr('ui.confusing') }, { key: 'too_long', label: tr('ui.too-long') }, { key: 'not_helpful', label: tr('ui.not-helpful') }, { key: 'unkind', label: tr('ui.not-kind') },
 ];
 
 /**
@@ -182,7 +183,7 @@ export function LumSheet({ visible, onClose, context, title, lesson, explain }: 
 
   async function photo(fromCamera: boolean) {
     const perm = fromCamera ? await ImagePicker.requestCameraPermissionsAsync() : await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!perm.granted) return setError(fromCamera ? 'Lumora needs the camera to read your question.' : 'Lumora needs your photos to read your question.');
+    if (!perm.granted) return setError(fromCamera ? tr('ui.lumora-needs-the-camera-to-read') : tr('ui.lumora-needs-your-photos-to-read'));
     const result = fromCamera ? await ImagePicker.launchCameraAsync({ mediaTypes: 'images', quality: 0.8 }) : await ImagePicker.launchImageLibraryAsync({ mediaTypes: 'images', quality: 0.8 });
     if (result.canceled || !result.assets[0]) return;
     await send({ text: text.trim() || undefined, image: await shrink(result.assets[0].uri), input: 'photo' });
@@ -210,7 +211,7 @@ export function LumSheet({ visible, onClose, context, title, lesson, explain }: 
       return;
     }
     const perm = await requestRecordingPermissionsAsync();
-    if (!perm.granted) return setError('Lumora needs the microphone to hear your question.');
+    if (!perm.granted) return setError(tr('ui.lumora-needs-the-microphone-to-hear'));
     await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
     await recorder.prepareToRecordAsync();
     recorder.record();
@@ -221,9 +222,9 @@ export function LumSheet({ visible, onClose, context, title, lesson, explain }: 
   const canVoice = status?.voice && status.server_voice;
   const lastLumi = [...messages].reverse().find((m) => m.role === 'lumi');
   const chips = little ? [] : [
-    ...(context.type === 'item' && context.finished ? ['Why is my answer wrong?'] : []),
-    ...(context.type === 'item' ? ['Give me a hint'] : []),
-    ...(hasTopic ? ['Explain it another way', 'Show me an example'] : ['What should I learn next?']),
+    ...(context.type === 'item' && context.finished ? [tr('ui.why-is-my-answer-wrong')] : []),
+    ...(context.type === 'item' ? [tr('ui.give-me-a-hint')] : []),
+    ...(hasTopic ? [tr('ui.explain-it-another-way'), tr('ui.show-me-an-example')] : [tr('ui.what-should-i-learn-next')]),
   ];
 
   return (
@@ -232,17 +233,17 @@ export function LumSheet({ visible, onClose, context, title, lesson, explain }: 
         <View style={[styles.header, { borderColor: c.border }]}>
           <Lumi size={44} />
           <View style={{ flex: 1 }}>
-            <Text style={[styles.h2, { color: c.text }]}>{little ? 'Talk to Lumi' : 'Ask Lumi'}</Text>
-            <Text style={[styles.small, { color: c.textMuted }]}>{title ?? 'Your learning coach'}{status?.remaining_today != null ? ` · ${status.remaining_today} questions left today` : ''}</Text>
+            <Text style={[styles.h2, { color: c.text }]}>{little ? tr('ui.talk-to-lumi') : tr('ui.ask-lumi')}</Text>
+            <Text style={[styles.small, { color: c.textMuted }]}>{title ?? tr('ui.your-learning-coach')}{status?.remaining_today != null ? ` · ${status.remaining_today} questions left today` : ''}</Text>
           </View>
-          <View style={[styles.langs, { borderColor: c.border }]} accessibilityRole="radiogroup" accessibilityLabel="Language">
+          <View style={[styles.langs, { borderColor: c.border }]} accessibilityRole="radiogroup" accessibilityLabel={tr('ui.language')}>
             {(['en', 'zu'] as const).map((l) => (
               <Pressable key={l} accessibilityRole="radio" accessibilityState={{ checked: lang === l }} onPress={() => switchLanguage(l)} style={[styles.lang, lang === l && { backgroundColor: c.primary }]}>
                 <Text style={[styles.small, { color: lang === l ? c.onPrimary : c.text }]}>{l === 'en' ? 'EN' : 'isiZulu'}</Text>
               </Pressable>
             ))}
           </View>
-          <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} style={styles.icon}><Text style={[styles.h2, { color: c.text }]}>×</Text></Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel={tr('strengths.close')} onPress={onClose} style={styles.icon}><Text style={[styles.h2, { color: c.text }]}>×</Text></Pressable>
         </View>
 
         {lesson && !little && (
@@ -253,10 +254,10 @@ export function LumSheet({ visible, onClose, context, title, lesson, explain }: 
           </Pressable>
         )}
         <ScrollView ref={scroll} contentContainerStyle={styles.list} accessibilityLiveRegion="polite" onContentSizeChange={() => scroll.current?.scrollToEnd({ animated: true })}>
-          <Text style={[styles.small, { color: c.textMuted, textAlign: 'center' }]}>{studio ? 'Your chats with Lumi are private.' : 'Your grown-up can see these chats.'}</Text>
+          <Text style={[styles.small, { color: c.textMuted, textAlign: 'center' }]}>{studio ? tr('ui.your-chats-with-lumi-are-private') : tr('ui.your-grownup-can-see-these-chats')}</Text>
           {messages.length === 0 && !closed && (
             <Text style={[styles.body, styles.intro, { backgroundColor: c.accentSoft, color: c.text, fontSize: little ? 20 : 15, fontFamily: little ? fontFamily.bodyBold : fontFamily.body }]}>
-              {context.type === 'item' ? 'Stuck on this question? Tell me what you tried, and I’ll give you a hint.' : little ? 'Hi! Tap the mic and ask me anything.' : 'Ask about anything in your lessons. You can type, talk or send a photo of the question.'}
+              {context.type === 'item' ? tr('ui.stuck-on-this-question-tell-me') : little ? tr('ui.hi-tap-the-mic-and-ask') : tr('ui.ask-about-anything-in-your-lessons')}
             </Text>
           )}
           {messages.map((m) => {
@@ -266,7 +267,7 @@ export function LumSheet({ visible, onClose, context, title, lesson, explain }: 
               <View key={m.uuid} style={{ gap: 8 }}>
                 <View style={[styles.bubble, m.role === 'learner' ? { alignSelf: 'flex-end', backgroundColor: c.primary } : { alignSelf: 'flex-start', backgroundColor: c.surface, borderColor: c.border, borderWidth: 1 }]}>
                   {m.input === 'photo' && m.role === 'learner' && <Text style={[styles.small, { color: c.onPrimary }]}>📷 Photo</Text>}
-                  {m.withdrawn ? <Text style={[styles.body, { color: c.textMuted, fontStyle: 'italic' }]}>Thanks for telling us. Lumi will say it another way.</Text>
+                  {m.withdrawn ? <Text style={[styles.body, { color: c.textMuted, fontStyle: 'italic' }]}>{tr('ui.thanks-for-telling-us-lumi-will')}</Text>
                     : m.role === 'lumi' && !little
                     ? <RichText text={text} maths={studio} style={{ ...styles.body, color: c.text }} />
                     : <Text style={[styles.body, { color: m.role === 'learner' ? c.onPrimary : c.text, fontSize: little && m.role === 'lumi' ? 20 : 15 }]}>{text}</Text>}
@@ -274,27 +275,27 @@ export function LumSheet({ visible, onClose, context, title, lesson, explain }: 
                     <View style={styles.chips}>
                       {m.sources.map((src) => (
                         <Pressable key={src.topic} accessibilityRole="link" onPress={() => { onClose(); router.push(`/topic/${src.topic}`); }} style={[styles.chip, { backgroundColor: c.accentSoft }]}>
-                          <Text style={[styles.small, { color: c.text }]}>From your lesson: {src.title}</Text>
+                          <Text style={[styles.small, { color: c.text }]}>{tr('ui.from-your-lesson', { title: src.title })}</Text>
                         </Pressable>
                       ))}
-                      <Pressable accessibilityRole="button" accessibilityLabel="Read aloud" onPress={() => void deviceReadAloud.speak(speakable(m.text), { language: m.language ?? 'en' })} style={styles.tiny}><Text>🔊</Text></Pressable>
+                      <Pressable accessibilityRole="button" accessibilityLabel={tr('ui.read-aloud')} onPress={() => void deviceReadAloud.speak(speakable(m.text), { language: m.language ?? 'en' })} style={styles.tiny}><Text>🔊</Text></Pressable>
                       {!little && (
                         <>
-                          <Pressable accessibilityRole="button" accessibilityLabel="Helpful" accessibilityState={{ selected: m.feedback === 'up' }} onPress={() => void rate(m, 'up')} style={[styles.tiny, m.feedback === 'up' && styles.picked]}><Text>👍</Text></Pressable>
-                          <Pressable accessibilityRole="button" accessibilityLabel="Not helpful" accessibilityState={{ selected: m.feedback === 'down' }} onPress={() => void rate(m, 'down')} style={[styles.tiny, m.feedback === 'down' && styles.picked]}><Text>👎</Text></Pressable>
-                          <Pressable accessibilityRole="button" onPress={() => void reportWording(m)}><Text style={[styles.small, { color: c.textMuted, textDecorationLine: 'underline' }]}>Report wording</Text></Pressable>
+                          <Pressable accessibilityRole="button" accessibilityLabel={tr('ui.helpful')} accessibilityState={{ selected: m.feedback === 'up' }} onPress={() => void rate(m, 'up')} style={[styles.tiny, m.feedback === 'up' && styles.picked]}><Text>👍</Text></Pressable>
+                          <Pressable accessibilityRole="button" accessibilityLabel={tr('ui.not-helpful')} accessibilityState={{ selected: m.feedback === 'down' }} onPress={() => void rate(m, 'down')} style={[styles.tiny, m.feedback === 'down' && styles.picked]}><Text>👎</Text></Pressable>
+                          <Pressable accessibilityRole="button" onPress={() => void reportWording(m)}><Text style={[styles.small, { color: c.textMuted, textDecorationLine: 'underline' }]}>{tr('ui.report-wording')}</Text></Pressable>
                         </>
                       )}
                     </View>
                   )}
                   {reasonFor === m.uuid && (
-                    <View style={styles.chips} accessibilityLabel="What was wrong?">
-                      {REASONS.map((r) => <Pressable key={r.key} accessibilityRole="button" onPress={() => void rate(m, 'down', r.key)} style={[styles.chip, { borderWidth: 1, borderColor: c.border }]}><Text style={[styles.small, { color: c.text }]}>{r.label}</Text></Pressable>)}
+                    <View style={styles.chips} accessibilityLabel={tr('ui.what-was-wrong')}>
+                      {REASONS().map((r) => <Pressable key={r.key} accessibilityRole="button" onPress={() => void rate(m, 'down', r.key)} style={[styles.chip, { borderWidth: 1, borderColor: c.border }]}><Text style={[styles.small, { color: c.text }]}>{r.label}</Text></Pressable>)}
                     </View>
                   )}
                 </View>
                 {little && last && !reveal && (m.choices?.length ?? 0) > 0 && (
-                  <View style={styles.choices} accessibilityLabel="Tap an answer">
+                  <View style={styles.choices} accessibilityLabel={tr('ui.tap-an-answer')}>
                     {m.choices!.map((ch) => (
                       <Pressable key={ch.text} accessibilityRole="button" disabled={busy} onPress={() => { void deviceReadAloud.speak(ch.text, { language }); void send({ text: ch.text, input: 'text' }); }}
                         style={[styles.choice, { borderColor: c.primary, backgroundColor: c.surface }]}>
@@ -307,14 +308,14 @@ export function LumSheet({ visible, onClose, context, title, lesson, explain }: 
               </View>
             );
           })}
-          {busy && <ActivityIndicator color={c.primary} accessibilityLabel="Lumi is thinking" />}
+          {busy && <ActivityIndicator color={c.primary} accessibilityLabel={tr('ui.lumi-is-thinking')} />}
           {closed && (
             <View style={[styles.closed, { backgroundColor: c.accentSoft, flexWrap: 'wrap' }]}>
               <Lumi size={40} /><Text style={[styles.body, { color: c.text, flex: 1, fontFamily: fontFamily.bodyBold }]}>{status.message}</Text>
               {status.reason === 'plan' && studio && (asked
-                ? <Text style={[styles.small, { color: c.text }]}>Asked! Your grown-up will see it in Lumora.</Text>
-                : <Pressable accessibilityRole="button" onPress={() => void request('POST', `/learners/${learner?.uuid}/approvals`, { kind: 'plan', plan: 'premium', note: 'I’d like to use Lum AI for my studies.' }, token).then(() => setAsked(true)).catch((e) => setError(messageOf(e)))} style={[styles.send, { flex: 0, paddingHorizontal: 16, backgroundColor: c.primary }]}>
-                    <Text style={[styles.sendText, { color: c.onPrimary }]}>Ask my grown-up for Premium</Text>
+                ? <Text style={[styles.small, { color: c.text }]}>{tr('ui.asked-your-grownup-will-see-it')}</Text>
+                : <Pressable accessibilityRole="button" onPress={() => void request('POST', `/learners/${learner?.uuid}/approvals`, { kind: 'plan', plan: 'premium', note: tr('ui.premium-note') }, token).then(() => setAsked(true)).catch((e) => setError(messageOf(e)))} style={[styles.send, { flex: 0, paddingHorizontal: 16, backgroundColor: c.primary }]}>
+                    <Text style={[styles.sendText, { color: c.onPrimary }]}>{tr('ui.ask-my-grownup-for-premium')}</Text>
                   </Pressable>)}
             </View>
           )}
@@ -330,37 +331,37 @@ export function LumSheet({ visible, onClose, context, title, lesson, explain }: 
             )}
             {studio && hasTopic && !busy && (
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-                {TOOLS.map((t) => <Pressable key={t.key} accessibilityRole="button" onPress={() => void send({ text: t.ask, input: 'text', tool: t.key })} style={[styles.chip, { backgroundColor: c.accentSoft }]}><Text style={[styles.small, { color: c.text, fontSize: 13 }]}>{t.label}</Text></Pressable>)}
+                {TOOLS().map((t) => <Pressable key={t.key} accessibilityRole="button" onPress={() => void send({ text: t.ask, input: 'text', tool: t.key })} style={[styles.chip, { backgroundColor: c.accentSoft }]}><Text style={[styles.small, { color: c.text, fontSize: 13 }]}>{t.label}</Text></Pressable>)}
               </ScrollView>
             )}
             {little && !typing ? (
               <View style={styles.littleRow}>
                 {canVoice && (
-                  <Pressable accessibilityRole="button" accessibilityLabel={recording ? 'Stop recording' : 'Talk to Lumi'} onPress={() => void voice()} style={[styles.bigMic, { backgroundColor: recording ? c.primary : c.accentSoft }]}><Text style={{ fontSize: 36 }}>🎤</Text></Pressable>
+                  <Pressable accessibilityRole="button" accessibilityLabel={recording ? tr('ui.stop-recording') : tr('ui.talk-to-lumi')} onPress={() => void voice()} style={[styles.bigMic, { backgroundColor: recording ? c.primary : c.accentSoft }]}><Text style={{ fontSize: 36 }}>🎤</Text></Pressable>
                 )}
-                <Pressable accessibilityRole="button" accessibilityLabel="Show Lumi a photo" onPress={() => void photo(true)} style={[styles.round, { width: 64, height: 64, borderRadius: 32, backgroundColor: c.accentSoft }]}><Text style={{ fontSize: 28 }}>📷</Text></Pressable>
+                <Pressable accessibilityRole="button" accessibilityLabel={tr('ui.show-lumi-a-photo')} onPress={() => void photo(true)} style={[styles.round, { width: 64, height: 64, borderRadius: 32, backgroundColor: c.accentSoft }]}><Text style={{ fontSize: 28 }}>📷</Text></Pressable>
                 {busy ? (
-                  <Pressable accessibilityRole="button" onPress={stop} style={[styles.send, { flex: 0, paddingHorizontal: 20, borderWidth: 2, borderColor: c.border }]}><Text style={[styles.sendText, { color: c.text }]}>Stop</Text></Pressable>
+                  <Pressable accessibilityRole="button" onPress={stop} style={[styles.send, { flex: 0, paddingHorizontal: 20, borderWidth: 2, borderColor: c.border }]}><Text style={[styles.sendText, { color: c.text }]}>{tr('ui.stop')}</Text></Pressable>
                 ) : (
-                  <Pressable accessibilityRole="button" onPress={() => setTyping(true)}><Text style={[styles.small, { color: c.textMuted, textDecorationLine: 'underline' }]}>A grown-up can type</Text></Pressable>
+                  <Pressable accessibilityRole="button" onPress={() => setTyping(true)}><Text style={[styles.small, { color: c.textMuted, textDecorationLine: 'underline' }]}>{tr('ui.a-grownup-can-type')}</Text></Pressable>
                 )}
               </View>
             ) : (
               <>
-                {input === 'voice' && text !== '' && <Text style={[styles.small, { color: c.textMuted }]}>Check the words, then send.</Text>}
-                <TextInput value={text} onChangeText={setText} placeholder={recording ? 'Listening… tap the mic to stop' : 'Type your question'} placeholderTextColor={c.textMuted} multiline maxLength={1500} accessibilityLabel="Your question"
+                {input === 'voice' && text !== '' && <Text style={[styles.small, { color: c.textMuted }]}>{tr('ui.check-the-words-then-send')}</Text>}
+                <TextInput value={text} onChangeText={setText} placeholder={recording ? tr('ui.listening-tap-the-mic-to-stop') : tr('ui.type-your-question')} placeholderTextColor={c.textMuted} multiline maxLength={1500} accessibilityLabel={tr('ui.your-question')}
                   style={[styles.input, { borderColor: c.border, color: c.text, backgroundColor: c.surface }]} />
                 <View style={styles.actions}>
                   {canVoice && (
-                    <Pressable accessibilityRole="button" accessibilityLabel={recording ? 'Stop recording' : 'Ask by voice'} onPress={() => void voice()} style={[styles.round, { backgroundColor: recording ? c.primary : c.accentSoft }]}><Text style={styles.emoji}>🎤</Text></Pressable>
+                    <Pressable accessibilityRole="button" accessibilityLabel={recording ? tr('ui.stop-recording') : tr('ui.ask-by-voice')} onPress={() => void voice()} style={[styles.round, { backgroundColor: recording ? c.primary : c.accentSoft }]}><Text style={styles.emoji}>🎤</Text></Pressable>
                   )}
-                  <Pressable accessibilityRole="button" accessibilityLabel="Take a photo of the question" onPress={() => void photo(true)} style={[styles.round, { backgroundColor: c.accentSoft }]}><Text style={styles.emoji}>📷</Text></Pressable>
-                  <Pressable accessibilityRole="button" accessibilityLabel="Choose a photo of the question" onPress={() => void photo(false)} style={[styles.round, { backgroundColor: c.accentSoft }]}><Text style={styles.emoji}>🖼️</Text></Pressable>
+                  <Pressable accessibilityRole="button" accessibilityLabel={tr('ui.take-a-photo-of-the-question')} onPress={() => void photo(true)} style={[styles.round, { backgroundColor: c.accentSoft }]}><Text style={styles.emoji}>📷</Text></Pressable>
+                  <Pressable accessibilityRole="button" accessibilityLabel={tr('ui.choose-a-photo-of-the-question')} onPress={() => void photo(false)} style={[styles.round, { backgroundColor: c.accentSoft }]}><Text style={styles.emoji}>🖼️</Text></Pressable>
                   {busy || reveal ? (
-                    <Pressable accessibilityRole="button" onPress={stop} style={[styles.send, { borderWidth: 2, borderColor: c.border }]}><Text style={[styles.sendText, { color: c.text }]}>Stop</Text></Pressable>
+                    <Pressable accessibilityRole="button" onPress={stop} style={[styles.send, { borderWidth: 2, borderColor: c.border }]}><Text style={[styles.sendText, { color: c.text }]}>{tr('ui.stop')}</Text></Pressable>
                   ) : (
                     <Pressable accessibilityRole="button" disabled={!text.trim()} onPress={() => void send({ text: text.trim(), input })} style={[styles.send, { backgroundColor: c.primary, opacity: !text.trim() ? 0.4 : 1 }]}>
-                      <Text style={[styles.sendText, { color: c.onPrimary }]}>Send</Text>
+                      <Text style={[styles.sendText, { color: c.onPrimary }]}>{tr('ui.send')}</Text>
                     </Pressable>
                   )}
                 </View>
@@ -368,10 +369,10 @@ export function LumSheet({ visible, onClose, context, title, lesson, explain }: 
             )}
             {conversation && messages.length > 1 && !saved && !little && (
               <Pressable accessibilityRole="button" onPress={() => void request('POST', `${base}/conversations/${conversation}/save`, {}, token).then(() => setSaved(true)).catch((e) => setError(messageOf(e)))}>
-                <Text style={[styles.small, { color: c.textMuted, textDecorationLine: 'underline' }]}>Save this chat (photos are deleted within an hour unless saved)</Text>
+                <Text style={[styles.small, { color: c.textMuted, textDecorationLine: 'underline' }]}>{tr('ui.save-this-chat-photos-are-deleted')}</Text>
               </Pressable>
             )}
-            {saved && <Text style={[styles.small, { color: c.textMuted }]}>Saved for 12 months.</Text>}
+            {saved && <Text style={[styles.small, { color: c.textMuted }]}>{tr('ui.saved-for-12-months')}</Text>}
           </View>
         )}
       </KeyboardAvoidingView>

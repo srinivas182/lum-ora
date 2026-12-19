@@ -10,13 +10,14 @@ import { messageOf, request, type ContentReportReason, type TopicLesson } from '
 import { deviceReadAloud } from '@/speech/read-aloud';
 import { useSession } from '@/session/session';
 import { fontFamily, useWorld } from '@/theme/world';
+import { tr } from '@/i18n/tr';
 
-const REASONS: { key: ContentReportReason; label: string }[] = [
-  { key: 'wrong_answer', label: 'Something is wrong' },
-  { key: 'confusing', label: 'It’s confusing' },
+const REASONS = (): { key: ContentReportReason; label: string }[] => [
+  { key: 'wrong_answer', label: tr('ui.something-is-wrong') },
+  { key: 'confusing', label: tr('ui.its-confusing') },
   { key: 'typo', label: 'A spelling mistake' },
-  { key: 'inappropriate', label: 'It’s not OK for children' },
-  { key: 'other', label: 'Something else' },
+  { key: 'inappropriate', label: tr('ui.its-not-ok-for-children') },
+  { key: 'other', label: tr('ui.something-else') },
 ];
 
 /**
@@ -60,10 +61,10 @@ export default function TopicScreen() {
       <Pressable accessibilityRole="button" onPress={() => router.back()} style={styles.back}><Text style={[styles.backText, { color: c.text }]}>← My plan</Text></Pressable>
       {error && <Notice tone="error">{error}</Notice>}
       {notice && <Notice tone="success">{notice}</Notice>}
-      {!lesson ? <Text style={{ color: c.textMuted }}>Loading…</Text> : (
+      {!lesson ? <Text style={{ color: c.textMuted }}>{tr('ui.loading')}</Text> : (
         <View style={{ gap: 16 }}>
           <Text accessibilityRole="header" style={[styles.title, { color: c.text, fontSize: (little ? 32 : 26) * world.typeScale }]}>{lesson.topic.title}</Text>
-          {lesson.coming_soon ? <LumiSays text="This lesson is being written. Check back soon!" mood="thinking" /> : (
+          {lesson.coming_soon ? <LumiSays text={tr('ui.this-lesson-is-being-written-check')} mood="thinking" /> : (
             <>
               {lesson.explanation && (
                 <View style={card}>
@@ -83,11 +84,11 @@ export default function TopicScreen() {
               )}
               {lesson.worked_examples.map((ex, i) => <Example key={ex.uuid} index={i + 1} example={ex} language={lesson.language} onReport={(r) => void report(ex.uuid, r)} />)}
               <Pressable accessibilityRole="button" onPress={() => router.push(`/coach/${uuid}`)} style={[styles.start, { backgroundColor: c.primary, borderRadius: world.radius.lg, minHeight: world.touchTarget }]}>
-                <Text style={[styles.startText, { color: c.onPrimary }]}>{little ? 'Let’s go!' : 'Start practising'}</Text>
+                <Text style={[styles.startText, { color: c.onPrimary }]}>{little ? tr('ui.lets-go') : tr('ui.start-practising')}</Text>
               </Pressable>
               {!little && (
                 <Pressable accessibilityRole="button" onPress={() => router.push(`/test/${uuid}`)} style={[styles.start, { borderWidth: 1, borderColor: c.border, borderRadius: world.radius.lg, minHeight: world.touchTarget }]}>
-                  <Text style={[styles.startText, { color: c.text }]}>Check what I know</Text>
+                  <Text style={[styles.startText, { color: c.text }]}>{tr('ui.check-what-i-know')}</Text>
                 </Pressable>
               )}
               <Pressable accessibilityRole="button" onPress={() => setLum(true)} style={[styles.start, { borderWidth: 1, borderColor: c.border, borderRadius: world.radius.lg, minHeight: world.touchTarget }]}>
@@ -115,7 +116,7 @@ function Example({ index, example, language, onReport }: { index: number; exampl
       {steps.slice(0, shown).map((s, i) => <Text key={i} style={[styles.body, { color: c.text }]}>{i + 1}. {s.text}</Text>)}
       {shown < steps.length ? (
         <Pressable accessibilityRole="button" onPress={() => { setShown(shown + 1); void deviceReadAloud.speak(steps[shown]!.read_aloud ?? steps[shown]!.text, { language }); }} style={[styles.pill, { borderColor: c.border }]}>
-          <Text style={[styles.pillText, { color: c.text }]}>Next step</Text>
+          <Text style={[styles.pillText, { color: c.text }]}>{tr('ui.next-step')}</Text>
         </Pressable>
       ) : <Text style={[styles.h3, { color: c.text }]}>Answer: {example.body.answer}</Text>}
       <Report onReport={onReport} />
@@ -128,16 +129,16 @@ function Report({ onReport }: { onReport: (r: ContentReportReason) => void }) {
   const c = world.colors;
   const [open, setOpen] = useState(false);
   if (!open) {
-    return <Pressable accessibilityRole="button" onPress={() => setOpen(true)} style={{ minHeight: 40, justifyContent: 'center' }}><Text style={[styles.link, { color: c.textMuted }]}>Report a problem</Text></Pressable>;
+    return <Pressable accessibilityRole="button" onPress={() => setOpen(true)} style={{ minHeight: 40, justifyContent: 'center' }}><Text style={[styles.link, { color: c.textMuted }]}>{tr('ui.report-a-problem')}</Text></Pressable>;
   }
   return (
-    <View style={styles.reasons} accessibilityLabel="What’s the problem?">
-      {REASONS.map((r) => (
+    <View style={styles.reasons} accessibilityLabel={tr('ui.whats-the-problem')}>
+      {REASONS().map((r) => (
         <Pressable key={r.key} accessibilityRole="button" onPress={() => { setOpen(false); onReport(r.key); }} style={[styles.pill, { borderColor: c.border }]}>
           <Text style={[styles.pillText, { color: c.text }]}>{r.label}</Text>
         </Pressable>
       ))}
-      <Pressable accessibilityRole="button" onPress={() => setOpen(false)} style={styles.pill}><Text style={[styles.link, { color: c.textMuted }]}>Cancel</Text></Pressable>
+      <Pressable accessibilityRole="button" onPress={() => setOpen(false)} style={styles.pill}><Text style={[styles.link, { color: c.textMuted }]}>{tr('common.cancel')}</Text></Pressable>
     </View>
   );
 }

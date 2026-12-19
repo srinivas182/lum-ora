@@ -149,6 +149,27 @@ Phase 1 (Launch) · Weeks 15–16 · Teams A and B · **Status: approved 18 Dec 
 - **Tests**: `SparkCardsTest` (6 tests). Checks: Pest passed 364 of 364, Larastan reported 0 errors, typecheck and all JS tests passed, and the Vite build and Expo Android export both completed.
 - **Needed from Lumora**: approval of a WhatsApp template named for the Spark question, with two quick-reply buttons ("Yes", "Not this week"), in HQ → Notifications. Until then the question arrives in Lumora and by push.
 
+## 3e. What 7E delivered, part 1: learner screens (19 Dec 2026)
+
+- **Every learner screen from Sprints 3–6 now shows isiZulu** for isiZulu users, on the website and in the app (S7-6). That covers:
+  - home, plan, topic, coaching, checks and tests;
+  - Me, badges, the learning calendar and the question types;
+  - Lum AI (chat, tools, feedback, report, photo and voice);
+  - My subjects, read-aloud, and the website's learner menu and PIN gate.
+  - Greetings with names ("Siyakwamukela futhi, Thabo! Masiqedele …"), term and grade lines, day letters, month names and the weekly and monthly summaries are covered too.
+- About 200 new dictionary keys in English and isiZulu (AI-written, under the same report-and-replace rule as 6B). The coverage test still requires every key in both languages with matching placeholders.
+  - The website and the app use the same keys, so a word changed once changes on both.
+  - Existing keys are reused wherever the English matched.
+- **`tr()` works anywhere** without a hook, following the signed-in account's language:
+  - The website keeps it in step with every page change.
+  - The app sets it when the account loads.
+  - `currentLocale()` gives the language for dates.
+  - Lists built at load time (report reasons, Lum AI tools, day names, the menu) became functions, so they switch language too.
+- `weekSummary` in `@lumora/core` has an isiZulu version, with a test. Core tests passed 72 of 72.
+- **Still English on purpose**: subject and topic names (official CAPS names), world names (brand names) and the badge names and descriptions (these wait for Lumora's badge wording).
+- **Part 2** moves the parent screens: the dashboard, notifications and the child's page.
+- Checks: Pest passed 364 of 364, typecheck and all JS tests passed, and the Vite build and Expo Android export both completed. The learner screens were checked in a browser in isiZulu.
+
 ## 4. Specification
 
 ### 4.1 Strength Map engine (7A)
