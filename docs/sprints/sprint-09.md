@@ -77,6 +77,26 @@ Phase 1 (Launch) · Weeks 19–20 · Teams A and B · **Status: plan approved 19
   - Each challenge is in English and isiZulu, and its reference solution must pass or seeding stops.
 - **Tests**: 14 shared fixtures in TypeScript and PHP, plus engine helper tests and a new `WorkbenchTest` (5). Checks: Pest passed 402 of 402, Larastan reported 0 errors, typecheck and all JS tests passed.
 
+## 3b. What 9B delivered (20 Dec 2026)
+
+- **Build door on the website** (`/learn/build`): the learner's skills with levels and challenges. A challenge is ✅ done, 🛠️ open, or 🔒 locked until the one before is passed.
+- **Challenge player** (`/learn/build/{challenge}`):
+  - **3D view** with React Three Fiber: code-drawn terrain, river and parts. Drag to orbit, scroll or pinch to zoom; it only redraws when something changes. Tapping picks a cell on the same grid as the tests.
+  - **Simple (2D) view**: a side view where every cell is a grid button.
+  - Automatic choice (S9-4): 3D only with WebGL2, at least 3 GB of memory and low-data mode off. The learner can switch, and the choice is remembered.
+  - **Parts palette**: part families (Pier · wood, Beam · steel…) with a size picker (1–4 long or high, "2 deep"), plus Remove. Undo, redo and start again. An accessible "Your parts" list can remove any part.
+  - **Keyboard and screen reader**: arrow keys move a cursor, Enter places, Delete removes; every change is announced.
+  - **Steps** with live ✅ checks (shared `stepDone`) and hints. A hint is recorded but never costs anything.
+  - **Test it**: the server runs the tests while a truck crosses (about 1.5 s). The result shows each check in the learner's language, highlights the weak spans in red ("The red span sagged: it held 4 of 10…"), and on a pass shows "It works!" with **Next challenge**.
+  - The design saves automatically. One attempt is started per visit, even when a save and a test start together.
+  - A parent sees "Only {name} can build here. You can look."
+- **Shared code**: `@lumora/core` `workbench-edit.ts` (`toolsFor`, `placeAt`, `removeAt`, `partAt`, `stepDone`, `weakSpans`, with tests), so the app (9C) builds the same way. There are 66 new English and isiZulu strings for parts, checks and controls.
+- **Deviation**:
+  - Parts have a fixed orientation (piers stand, beams lie), so there is no rotate button; the tests don't need one.
+  - The 3D chunk is about 250 KB gzipped, not under 200 KB. It loads only when the 3D view is used on a Workbench page; the 2D view needs none of it.
+- The old "coming soon" door page is removed: all three doors are now real.
+- **Tests**: `WorkbenchTest` +1 (web routes). Checks: Pest passed 403 of 403, Larastan reported 0 errors, typecheck and all JS tests passed, and the Vite build completed. Visual check in Chrome: 2D fail and pass, and 3D.
+
 ## 4. Specification
 
 ### 4.1 Build model and tests (9A)
