@@ -29,7 +29,7 @@ const NAV = [
  * - The Studio: a floating dock.
  * The lock (grown-ups) asks for the parent PIN before leaving the child's world.
  */
-export default function LearnLayout({ title, children, active }: { title: string; children: ReactNode; active: (typeof NAV)[number]['key'] | 'avatar' | 'portfolio' }) {
+export default function LearnLayout({ title, children, active, bare = false }: { title: string; children: ReactNode; active: (typeof NAV)[number]['key'] | 'avatar' | 'portfolio' | 'onboarding'; bare?: boolean }) {
     const { learner, ownLogin, pinSet } = usePage().props as unknown as LearnPageProps;
     const world: WorldKey = learner.world.key;
     const w = worlds[world];
@@ -60,7 +60,7 @@ export default function LearnLayout({ title, children, active }: { title: string
 
             <main className={`mx-auto max-w-5xl space-y-5 px-4 py-6 ${world === 'rising' ? 'pb-28 lg:pb-6' : 'pb-28'}`}>{children}</main>
 
-            {world === 'little' ? (
+            {bare ? null : world === 'little' ? (
                 active !== 'home' && (
                     <div className="fixed inset-x-0 bottom-4 flex justify-center">
                         <Link href="/learn/home" className="rounded-[34px] px-8 py-4 font-display text-2xl font-extrabold shadow-lg" style={{ background: w.colors.primary, color: w.colors.onPrimary }}>🏠 Home</Link>

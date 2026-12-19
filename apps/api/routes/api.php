@@ -12,6 +12,8 @@ use App\Http\Controllers\Api\V1\Family\LearnerController;
 use App\Http\Controllers\Api\V1\Family\OwnLoginController;
 use App\Http\Controllers\Api\V1\Learning\AvatarController;
 use App\Http\Controllers\Api\V1\Learning\LessonController;
+use App\Http\Controllers\Api\V1\Learning\OnboardingController;
+use App\Http\Controllers\Api\V1\Learning\PlacementController;
 use App\Http\Controllers\Api\V1\Learning\SubjectsController;
 use App\Http\Controllers\Api\V1\MetaController;
 use App\Http\Controllers\Api\V1\PlanController;
@@ -84,6 +86,17 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
 
         Route::get('learners/{learner}/topics/{topic:uuid}/lesson', [LessonController::class, 'show'])->withoutScopedBindings()->name('learners.topics.lesson');
         Route::post('learners/{learner}/content/{item:uuid}/report', [LessonController::class, 'report'])->withoutScopedBindings()->middleware('throttle:30,1')->name('learners.content.report');
+
+        Route::get('learners/{learner}/onboarding', [OnboardingController::class, 'show'])->name('learners.onboarding.show');
+        Route::post('learners/{learner}/onboarding/finish', [OnboardingController::class, 'finish'])->name('learners.onboarding.finish');
+        Route::put('learners/{learner}/onboarding/{step}', [OnboardingController::class, 'update'])->name('learners.onboarding.update');
+
+        Route::get('learners/{learner}/placements', [PlacementController::class, 'index'])->name('learners.placements.index');
+        Route::post('learners/{learner}/placements', [PlacementController::class, 'store'])->name('learners.placements.store');
+        Route::get('learners/{learner}/placements/results', [PlacementController::class, 'results'])->name('learners.placements.results');
+        Route::get('learners/{learner}/placements/{placement}', [PlacementController::class, 'show'])->withoutScopedBindings()->name('learners.placements.show');
+        Route::post('learners/{learner}/placements/{placement}/answers', [PlacementController::class, 'answer'])->withoutScopedBindings()->middleware('throttle:120,1')->name('learners.placements.answer');
+        Route::post('learners/{learner}/placements/{placement}/finish', [PlacementController::class, 'finish'])->withoutScopedBindings()->name('learners.placements.finish');
 
         Route::get('learners/{learner}/avatar', [AvatarController::class, 'show'])->name('learners.avatar.show');
         Route::put('learners/{learner}/avatar', [AvatarController::class, 'update'])->name('learners.avatar.update');

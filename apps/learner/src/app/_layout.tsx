@@ -17,7 +17,8 @@ const pickerRoutes = new Set(['who', 'grown-ups', 'family']);
 
 /** Sends each kind of session to the right place: welcome, "Who's learning?", or the learner's world. */
 function Guard() {
-  const { status } = useSession();
+  const { status, learner } = useSession();
+  const needsOnboarding = status === 'learner' && learner !== null && !learner.onboarded;
   const segments = useSegments();
   const first = segments[0] ?? '';
 
@@ -26,8 +27,9 @@ function Guard() {
     SplashScreen.hideAsync();
     if (status === 'signedOut' && !authRoutes.has(first)) router.replace('/welcome');
     else if (status === 'picker' && !pickerRoutes.has(first)) router.replace('/who');
+    else if (needsOnboarding && first !== 'onboarding' && first !== 'avatar') router.replace('/onboarding');
     else if (status === 'learner' && (authRoutes.has(first) || pickerRoutes.has(first))) router.replace('/');
-  }, [status, first]);
+  }, [status, first, needsOnboarding]);
 
   return <Stack screenOptions={{ headerShown: false, animation: 'fade' }} />;
 }

@@ -32,6 +32,8 @@ export interface Learner {
   world: LearnerWorld;
   grade: { code: string; name: string } | null;
   home_language: string;
+  /** False until onboarding is finished (Sprint 3C). */
+  onboarded: boolean;
   /** The avatar choice, already checked by the server (defaults filled in). */
   avatar: AvatarChoice;
   /** False until the learner (or parent) saves an avatar for the first time. */
@@ -234,3 +236,71 @@ export interface TopicLesson {
 }
 
 export type ContentReportReason = 'wrong_answer' | 'confusing' | 'typo' | 'inappropriate' | 'other';
+
+/** Onboarding steps (Sprint 3C). Placement is skipped for ages 1–3; subjects appear in Grades 10–12. */
+export type OnboardingStep = 'grade' | 'languages' | 'subjects' | 'avatar' | 'goals' | 'placement';
+
+export interface SubjectChoice extends SubjectSummary {
+  /** "What is this subject?" (Grades 10–12). */
+  about: string | null;
+}
+
+export type PlacementStatus = 'not_started' | 'in_progress' | 'done' | 'abandoned' | 'unavailable';
+
+/** GET /learners/{uuid}/onboarding (and the reply to every step). */
+export interface OnboardingState {
+  /** 'parent' for ages 1–3: a grown-up answers. */
+  mode: 'parent' | 'child';
+  by_parent: boolean;
+  world: WorldKey;
+  age: number;
+  steps: OnboardingStep[];
+  done: OnboardingStep[];
+  onboarded: boolean;
+  grade: { code: string; name: string } | null;
+  typical_grade: { code: string; name: string } | null;
+  grades: { code: string; name: string; typical_age: number }[];
+  languages: {
+    all: { code: string; name: string }[];
+    home: string | null;
+    additional: string | null;
+    needs_additional: boolean;
+    school_subjects: boolean;
+  };
+  subjects: { maths: SubjectChoice[]; electives: SubjectChoice[]; electives_count: number; chosen: string[] };
+  goals: { set: 'early' | 'little' | 'rising' | 'future'; max: number; options: { key: string; label: string }[]; chosen: string[]; aim: string | null };
+  placement: { code: string; name: string; status: PlacementStatus; session: string | null }[];
+}
+
+/** A placement question. Never carries the answer. */
+export interface PlacementQuestion {
+  uuid: string;
+  stem: string;
+  interaction: 'multiple_choice' | 'numeric';
+  options: { id: string; text: string }[];
+  read_aloud: string;
+  progress: { answered: number; max: number };
+}
+
+/** POST /learners/{uuid}/placements and GET …/placements/{uuid} */
+export interface PlacementSessionView {
+  uuid: string;
+  subject: { code: string; name: string };
+  done: boolean;
+  question: PlacementQuestion | null;
+}
+
+/** POST …/placements/{uuid}/answers: always "Thanks!", never right or wrong. */
+export interface PlacementAnswerReply {
+  message: string;
+  done: boolean;
+  question: PlacementQuestion | null;
+}
+
+/** GET /learners/{uuid}/placements/results (parent only). */
+export interface PlacementResult {
+  subject: { code: string; name: string };
+  finished_at: string | null;
+  strengthen: { title: string; grade: string; earlier_grade: boolean }[];
+  secure_up_to: { title: string; grade: string } | null;
+}

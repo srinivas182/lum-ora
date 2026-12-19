@@ -98,6 +98,11 @@ final class LearnController extends Controller
         return $this->page($request, 'learn/Portfolio');
     }
 
+    public function onboarding(Request $request): Response|RedirectResponse
+    {
+        return $this->page($request, 'learn/Onboarding');
+    }
+
     public function door(Request $request, string $door): Response|RedirectResponse
     {
         abort_unless(in_array($door, ['explore', 'learn', 'build'], true), 404);
@@ -112,6 +117,13 @@ final class LearnController extends Controller
         $learner = $this->teenLearner($user) ?? $this->childInMode($user);
         if ($learner === null) {
             return redirect('/learn');
+        }
+        // Sprint 3C: first visit goes through onboarding.
+        if ($learner->onboarded_at === null && $component !== 'learn/Onboarding' && $component !== 'learn/Avatar') {
+            return redirect('/learn/onboarding');
+        }
+        if ($learner->onboarded_at !== null && $component === 'learn/Onboarding') {
+            return redirect('/learn/home');
         }
 
         return Inertia::render($component, $props + [

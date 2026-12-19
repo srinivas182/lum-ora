@@ -111,6 +111,11 @@ All third-party providers are configured in **HQ → Integrations**, never in se
 - `App\Domain\Content\ContentEngine` generates, checks (`ContentSchema`, `MathsVerifier`, `Moderation`, second-model review) and publishes. `ContentReports` handles reports and rechecks; `ContentCoverage` reports coverage and queues work (`GenerateTopicContent`, one per topic and language).
 - Learners read `content_items.published_version_id` only. Editing always creates a new version; nothing is overwritten.
 
+## 4i. Onboarding and placement (Sprint 3C)
+
+- `OnboardingService` decides the steps per learner and saves each one; `PlacementEngine` runs the adaptive check and stores its state in `placement_sessions.state`. Neither ever returns an answer key to a learner.
+- Both clients redirect a learner with `onboarded: false` to onboarding.
+
 ## 5. API
 
 Versioned under `/api/v1`, JSON, rate-limited to 120 requests per minute per user or IP.
