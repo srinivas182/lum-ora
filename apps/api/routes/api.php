@@ -4,6 +4,8 @@ use App\Http\Controllers\Api\V1\Auth\OtpController;
 use App\Http\Controllers\Api\V1\Auth\SessionController;
 use App\Http\Controllers\Api\V1\Billing\BillingController;
 use App\Http\Controllers\Api\V1\Billing\PaymentWebhookController;
+use App\Http\Controllers\Api\V1\Billing\StoreController;
+use App\Http\Controllers\Api\V1\Billing\StoreWebhookController;
 use App\Http\Controllers\Api\V1\CurriculumController;
 use App\Http\Controllers\Api\V1\Family\AccountController;
 use App\Http\Controllers\Api\V1\Family\ConsentController;
@@ -106,6 +108,9 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
 
         // Billing (Sprint 2): read on web and app; buy, change and refund on the website.
         Route::get('learners/{learner}/billing', [BillingController::class, 'show'])->name('learners.billing.show');
+        Route::post('learners/{learner}/store/intent', [StoreController::class, 'intent'])->middleware('throttle:auth')->name('learners.store.intent');
+        Route::post('store/apple/verify', [StoreController::class, 'verifyApple'])->middleware('throttle:auth')->name('store.apple.verify');
+        Route::post('store/google/verify', [StoreController::class, 'verifyGoogle'])->middleware('throttle:auth')->name('store.google.verify');
         Route::post('learners/{learner}/billing/checkout', [BillingController::class, 'checkout'])->middleware('throttle:auth')->name('learners.billing.checkout');
         Route::post('learners/{learner}/billing/change', [BillingController::class, 'change'])->name('learners.billing.change');
         Route::post('learners/{learner}/billing/cancel', [BillingController::class, 'cancel'])->name('learners.billing.cancel');
@@ -117,6 +122,8 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
     Route::middleware('throttle:webhooks')->group(function (): void {
         Route::get('webhooks/whatsapp', [WhatsAppWebhookController::class, 'verify'])->name('webhooks.whatsapp.verify');
         Route::post('webhooks/whatsapp', [WhatsAppWebhookController::class, 'receive'])->name('webhooks.whatsapp');
+        Route::post('webhooks/apple', [StoreWebhookController::class, 'apple'])->name('webhooks.apple');
+        Route::post('webhooks/google', [StoreWebhookController::class, 'google'])->name('webhooks.google');
         Route::post('webhooks/{gateway}', PaymentWebhookController::class)->whereIn('gateway', ['payfast', 'paystack'])->name('webhooks.payments');
     });
 });

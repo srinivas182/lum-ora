@@ -130,7 +130,13 @@ export interface Billing {
     downgrade_to: string | null;
     grant_reason: string | null;
   } | null;
+  /** True in the app when the plan was bought on the website (or granted): change it there. */
   manage_on_web: boolean;
+  /** In the app only (Sprint 3D): plans sold through the App Store / Google Play. Prices come from the store. */
+  store?: {
+    managed_by: 'apple' | 'google' | null;
+    products: { plan: string; name: string; description: string; apple_product_id: string | null; google_product_id: string | null; features: Plan['features'] }[];
+  } | null;
   gateways?: PaymentGatewayKey[];
   pending_price?: { display: string; from: string | null } | null;
   payments?: BillingPayment[];

@@ -7,6 +7,8 @@ use App\Domain\Ai\AiGateway;
 use App\Domain\Avatar\AvatarService;
 use App\Domain\Billing\Gateways\PayFastGateway;
 use App\Domain\Billing\Gateways\PaystackGateway;
+use App\Domain\Billing\Stores\AppStoreClient;
+use App\Domain\Billing\Stores\GooglePlayClient;
 use App\Domain\Integrations\IntegrationManager;
 use App\Domain\Integrations\ProviderCatalog;
 use App\Domain\Integrations\Testers\AzureSpeechTester;
@@ -79,6 +81,8 @@ class AppServiceProvider extends ServiceProvider
         // Sprint 2: payments, speech and storage.
         $integrations->registerTester('payfast', PayFastGateway::class);
         $integrations->registerTester('paystack', PaystackGateway::class);
+        $integrations->registerTester('app_store', AppStoreClient::class);
+        $integrations->registerTester('google_play', GooglePlayClient::class);
         foreach (AiGateway::PROVIDERS as $provider => $class) {
             $integrations->registerTester($provider, $class);
         }

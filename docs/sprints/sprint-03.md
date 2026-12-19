@@ -1,6 +1,6 @@
 # Sprint 3 · Onboarding and curriculum
 
-Phase 1 (Launch) · Weeks 7–8 · Teams A and B · **Status: approved 18 Dec 2026; revised 18 Dec 2026 for the AI coaching model and fully automatic content (S3-8 to S3-10); in build: 3A, 3B, 3C and 3D part 1 delivered 19 Dec 2026** (roadmap in the [Sprints 3–7 review](https://claude.ai/artifact/UsTNpo7zoyPYVwhfm1RiQq))
+Phase 1 (Launch) · Weeks 7–8 · Teams A and B · **Status: approved 18 Dec 2026; revised 18 Dec 2026 for the AI coaching model and fully automatic content (S3-8 to S3-10); delivered 19 Dec 2026 (3A PR #9, 3B PR #10, 3C PR #11, 3D PRs #12 and #13)** (roadmap in the [Sprints 3–7 review](https://claude.ai/artifact/UsTNpo7zoyPYVwhfm1RiQq))
 
 ---
 
@@ -108,6 +108,16 @@ Every learner-facing screen ships in both codebases (Inertia web, Expo app) in t
 - **Lesson view, web and app**: the explanation (read aloud on request, diagram shown as an image only), worked examples step by step, and "Report a problem" on each piece (3B). A catch-up topic from an earlier grade opens; other earlier-grade topics do not.
 - **Parent view, web and app**: a Learning tab (web) / card (app) with what the placement found ("We found 2 topics to strengthen in Mathematics"), the plan per subject and "Why this?" on catch-up. The web tab for the subscription is renamed "Subscription".
 - **API**: `GET /learners/{uuid}/plan`; `PUT /hq/curriculum/calendar`. Tables `school_terms`, `learner_plans`, `plan_items`.
+
+**Part 2: Apple and Google in-app purchase (S3-5)**
+- **App library:** `expo-iap` 6.7 (StoreKit 2 and Google Play Billing; the Expo guide's option for apps with their own server), installed with `expo install` with its config plugin and `expo-build-properties`. It needs an EAS development build; it does not run in Expo Go.
+- **Flow:** behind the parent PIN, Grown-ups → Plans shows Premium and Platinum at the **store's price**. The app asks Lumora for a purchase intent for that child and plan; its token goes to the store as Apple's `appAccountToken` / Google's `obfuscatedAccountId`. After purchase, the app sends the signed transaction (Apple) or purchase token (Google). The server re-reads it from the store's own API and checks the app, product, plan and family before granting the plan. Only then does the app finish the transaction, so a dropped connection loses nothing. "Restore purchases" re-verifies everything the store has, and "Manage or cancel" opens the store's subscription page.
+- **Server:** App Store Server API (ES256 token signed with the in-app purchase key) and Google Play Developer API subscriptions v2 (service-account token); Google purchases are acknowledged. Status mapping: active; auto-renew off → cancelled with access to the period end; billing retry / grace → past due (grace from the store); on hold, paused, expired, revoked → no access. A Google upgrade replaces the linked purchase.
+- **Notifications:** App Store Server Notifications V2 (`POST /api/v1/webhooks/apple`, signature checked against the certificate in the payload) and Google real-time developer notifications via Pub/Sub push (`POST /api/v1/webhooks/google?token=…`, secret token from HQ). Each is idempotent and only triggers a fresh read from the store's API, so a forged notification cannot change a plan.
+- **Rules kept:** never from a child session; a plan bought on the website or granted by HQ is "managed on the website"; a plan bought on the other kind of phone is changed there. The stores are merchant of record: they bill, refund and send receipts, so store purchases create no Lumora receipts.
+- **HQ → Integrations:** new App Store (issuer ID, key ID, .p8 key, bundle ID, environment) and Google Play (package name, service account JSON, push URL token) entries with live tests; product IDs are entered per plan in HQ → Plans.
+- **API:** `POST /learners/{uuid}/store/intent`, `POST /store/apple/verify`, `POST /store/google/verify`; `GET /learners/{uuid}/billing` now carries a `store` block in the app. Table `store_intents`.
+- **Still needed from Lumora:** App Store Connect and Play Console access, the two subscriptions created in each store, and the keys above. Sandbox and test-track purchases can be tested from the first EAS development build.
 
 ## 4. Team B specification
 

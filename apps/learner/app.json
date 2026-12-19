@@ -31,7 +31,9 @@
           "imageWidth": 120
         }
       ],
-      "expo-secure-store"
+      "expo-secure-store",
+      "expo-build-properties",
+      "expo-iap"
     ],
     "experiments": {
       "typedRoutes": true,
