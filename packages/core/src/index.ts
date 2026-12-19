@@ -7,3 +7,4 @@ export * from './rich-text';
 export * from './strengths';
 export * from './careers';
 export * from './workbench';
+export * from './workbench-edit';

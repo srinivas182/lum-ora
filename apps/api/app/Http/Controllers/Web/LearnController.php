@@ -108,11 +108,11 @@ final class LearnController extends Controller
     {
         abort_unless(in_array($door, ['explore', 'learn', 'build'], true), 404);
 
-        // Sprint 3D: the Learn door is the learner's plan.
+        // Learn is the plan (3D), Explore the Strength Map and careers (7C, 8C), Build the Workbench (9B).
         return match ($door) {
             'learn' => $this->page($request, 'learn/Plan'),
-            'explore' => $this->page($request, 'learn/Explore'), // Sprint 7C
-            default => $this->page($request, 'learn/Door', ['door' => $door]),
+            'explore' => $this->page($request, 'learn/Explore'),
+            default => $this->page($request, 'learn/Build'),
         };
     }
 
@@ -122,6 +122,14 @@ final class LearnController extends Controller
         abort_unless(Str::isUuid($activity), 404);
 
         return $this->page($request, 'learn/Discover', ['activityUuid' => $activity]);
+    }
+
+    /** A Workbench challenge (Sprint 9B). */
+    public function challenge(Request $request, string $challenge): Response|RedirectResponse
+    {
+        abort_unless(Str::isUuid($challenge), 404);
+
+        return $this->page($request, 'learn/Challenge', ['challengeUuid' => $challenge]);
     }
 
     /** Every career, to browse (Sprint 8C). */

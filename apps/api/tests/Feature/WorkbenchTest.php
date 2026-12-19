@@ -93,3 +93,11 @@ it('ships launch challenges whose reference solutions pass', function () {
         expect($engine->run($c->scene, $c->solution ?? [], $c->tests, $c->parts)['passed'])->toBeTrue();
     }
 });
+
+it('serves the Build door and the challenge player on the website (Sprint 9B)', function () {
+    app('auth')->shouldUse('web');
+    $this->actingAs($this->parent, 'web')->withSession(['learn.child' => $this->kid->uuid]);
+    $this->get('/learn/build')->assertOk()->assertInertia(fn ($p) => $p->component('learn/Build'));
+    $this->get("/learn/build/{$this->stream->uuid}")->assertOk()->assertInertia(fn ($p) => $p->component('learn/Challenge')->where('challengeUuid', $this->stream->uuid));
+    $this->get('/learn/build/not-a-uuid')->assertNotFound();
+});
