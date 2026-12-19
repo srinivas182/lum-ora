@@ -468,6 +468,8 @@ export interface LearnerHomeView {
   week: { subject: string | null; done: number; total: number; next: string | null }[];
   /** Sprint 5B: learning days this week against the goal. */
   learning_week: LearningWeek;
+  /** Sprint 6D: bedtime or the daily limit reached. */
+  rest?: RestStatus;
 }
 
 /** GET /learners/{uuid}/calendar?month=YYYY-MM (Sprint 5B). */
@@ -545,4 +547,23 @@ export interface InAppNotifications {
 export interface AppConfig {
   expo_project_id: string | null;
   web_push_public_key: string | null;
+}
+
+/** Sprint 6D: parent dashboard. */
+export interface ChildWeek { days: number; goal: number; minutes: number; sessions: number; mastered: number }
+export interface Approval { uuid: string; kind: 'subjects' | 'plan'; learner: string; first_name: string; summary: string; created_at: string }
+export interface FamilyDashboard {
+  children: (ChildWeek & { uuid: string; first_name: string; world: 'little' | 'rising' | 'future'; alerts: number })[];
+  approvals: Approval[];
+}
+export interface RestStatus { resting: boolean; reason: 'bedtime' | 'limit' | null; message: string | null; minutes_today: number; limit: number | null; bedtime: string | null }
+export interface ChildDashboard {
+  learner: { uuid: string; first_name: string; world: 'little' | 'rising' | 'future' };
+  week: ChildWeek;
+  mastery_changes: { title: string; from: MasteryLevel; to: MasteryLevel; reason: string }[];
+  by_subject: { subject: string; practising: number; confident: number; mastered: number }[];
+  weak: { topic: string; title: string; subject: string | null; skill: string; tip: string | null }[];
+  lum: { enabled: boolean; messages_this_week: number; topics: string[]; safety_alerts: number; private: boolean };
+  controls: { daily_minutes: number | null; bedtime: string | null; lum_enabled: boolean; now: RestStatus };
+  approvals: Approval[];
 }

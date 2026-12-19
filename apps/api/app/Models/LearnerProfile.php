@@ -46,7 +46,7 @@ class LearnerProfile extends Model
     /** A closed profile can be restored for this many days, then it is purged. */
     public const RESTORE_DAYS = 30;
 
-    protected $fillable = ['guardian_user_id', 'user_id', 'first_name', 'display_name', 'date_of_birth', 'grade_id', 'home_language', 'province', 'avatar', 'status', 'onboarded_at', 'onboarding', 'daily_target', 'weekly_goal'];
+    protected $fillable = ['guardian_user_id', 'user_id', 'first_name', 'display_name', 'date_of_birth', 'grade_id', 'home_language', 'province', 'avatar', 'status', 'onboarded_at', 'onboarding', 'daily_target', 'weekly_goal', 'daily_minutes', 'bedtime', 'lum_enabled'];
 
     /**
      * Only the public uuid column is a UUID; the primary key stays an integer.
@@ -73,6 +73,8 @@ class LearnerProfile extends Model
             'onboarding' => 'array',
             'daily_target' => 'integer',
             'weekly_goal' => 'integer',
+            'daily_minutes' => 'integer',
+            'lum_enabled' => 'boolean',
         ];
     }
 

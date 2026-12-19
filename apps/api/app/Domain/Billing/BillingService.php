@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Billing;
 
+use App\Domain\Notifications\Notifier;
 use App\Domain\Platform\PlatformSettings;
 use App\Models\BillingEvent;
 use App\Models\LearnerProfile;
@@ -335,8 +336,18 @@ final class BillingService
             if ($first) {
                 $this->replaceUpgradedPlan($subscription);
             }
-            $this->notifier->send($subscription->payer, 'Your Lumora receipt '.$payment->receipt_number,
-                'Thank you! We received R'.number_format($payment->amount_cents / 100, 2)." for {$learner->first_name}'s {$subscription->plan->name} plan. Your receipt is in the Lumora parent portal under {$learner->first_name} → Plan.", 'billing_receipt');
+            // Sprint 6D: receipts through the notifications service (e-mail, and WhatsApp with an approved template).
+            if ($subscription->payer !== null) {
+                $amount = 'R'.number_format($payment->amount_cents / 100, 2);
+                $link = url("/parent/children/{$learner->uuid}?tab=plan");
+                app(Notifier::class)->send($subscription->payer, 'payment_receipt', [
+                    'title' => 'Your Lumora receipt '.$payment->receipt_number,
+                    'body' => "Thank you! We received {$amount} for {$learner->first_name}'s {$subscription->plan->name} plan. Download your receipt: {$link}",
+                    'url' => "/parent/children/{$learner->uuid}?tab=plan",
+                    // Template: {{1}} receipt number, {{2}} amount, {{3}} child, {{4}} plan, {{5}} link to the PDF.
+                    'params' => [(string) $payment->receipt_number, $amount, $learner->first_name, $subscription->plan->name, $link],
+                ]);
+            }
         });
     }
 

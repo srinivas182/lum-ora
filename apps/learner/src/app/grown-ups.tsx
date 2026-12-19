@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AvatarBadge } from '@/components/avatar';
+import { FamilyOverview } from '@/components/parent-dashboard';
 import { FamilyPlans } from '@/components/family-plans';
 import { Button } from '@/components/ui';
 import { API_URL, request, type Learner } from '@/lib/api';
@@ -40,6 +41,7 @@ export default function GrownUps() {
           <Button variant="dark" label="Open the parent portal" onPress={() => void Linking.openURL(`${API_URL}/parent`)} />
         </View>
 
+        {!ownLogin && <FamilyOverview token={guardianToken} />}
         {!ownLogin && (
           <View style={styles.card}>
             <Text style={styles.cardTitle}>Your children</Text>
