@@ -75,6 +75,39 @@ Phase 1 (Launch) · Weeks 15–16 · Teams A and B · **Status: approved 18 Dec 
 - **Tests**: `StrengthMapTest` (6 tests). Checks: Pest passed 350 of 350, Larastan reported 0 errors, typecheck and all JS tests passed, and the Vite build completed.
 - The views for each world come in 7C, on the website and in the app. 7A has no learner screens.
 
+## 3b. What 7B delivered (19 Dec 2026)
+
+- **Discovery activities** for each world, as an engine and an API. The learner screens come in 7C, on the website and in the app.
+  - Types: picture choice and play (Sunny Clay), scenarios and puzzles (Sunrise Trail), scenarios, puzzles and "a day in…" (The Studio).
+  - All text is in English and isiZulu.
+- **Every answer becomes Strength Map evidence.**
+  - Choices add their interest signals ("You chose “Build the stalls”").
+  - Puzzles add ability evidence: +0.8 when right, −0.3 when not. "Why this?" only lists the positive ones.
+  - A finished activity shows the areas that lit up, in encouraging words. One activity alone is never "confident" (S7-2).
+- **Safe by design:** the learner's app never receives signals or answer keys. Activities only open for the learner's own world. Learning-time limits and bedtime apply.
+- **Suggestions:** one activity a week is suggested from the ones not yet done, and the same one stays all week. All activities are listed for Explore.
+- **Written and checked automatically** (S7-5; `discovery:top-up`, Mondays 03:30). It keeps every world stocked so the most active learner always has 4 or more not yet done. Each activity is:
+  1. written in English and isiZulu for the area the world has least of, in the setting it has least of (township, rural, city, coastal);
+  2. checked for shape;
+  3. moderated;
+  4. checked by a second model (a different provider when one is connected) for each answer's area, age fit, stereotypes and isiZulu meaning.
+  - Passing activities are published and illustrated.
+  - Failing ones stay "rejected", with the reasons, in HQ.
+- **Pictures** (`discovery_images`):
+  - A new **Images** integration category with **OpenAI images** (`gpt-image-1`, low quality and WebP to keep data small) and **Google Gemini images** (`gemini-2.5-flash-image`; Imagen has been retired from the Gemini API). Each has a connection test that doesn't pay for a picture.
+  - Sunny Clay gets a picture per answer and Sunrise Trail one per question. The Studio stays text-only.
+  - People shown rotate across skin tones and girls and boys, and about one in six includes a disability, always picking what the library has least of.
+  - An AI model that can see each picture checks it is safe, has no words and matches the answer.
+  - Until a provider is connected, the built-in illustrations (emoji) are used.
+- **Six built-in starter activities** (two per world), so learners have something to try now.
+- **HQ → Discovery**:
+  - Per world: status and checks, plays, a structured editor (English/isiZulu, answers, areas and strengths, the right answer for puzzles) and a learner preview.
+  - Versions with "go back to this", publish and withdraw, "Generate one now" (optionally for one area), and the image library with tags and withdraw.
+  - Content reviewers can look; editors and admins can change.
+- **API**: `GET /learners/{uuid}/discovery`, `POST …/discovery/{activity}/attempts`, `POST …/discovery/attempts/{attempt}/responses`, `POST …/attempts/{attempt}/finish`. Shared types `DiscoveryList`, `DiscoveryPlay` and `DiscoveryFinish`.
+- **Fixed during the build**: making pictures twice for the same activity could happen if a copy already in memory was reused. It now always reads the activity fresh, and the test checks a second run makes none.
+- **Tests**: `DiscoveryTest` (7 tests). Checks: Pest passed 357 of 357, Larastan reported 0 errors, typecheck and all JS tests passed, and the Vite build completed.
+
 ## 4. Specification
 
 ### 4.1 Strength Map engine (7A)

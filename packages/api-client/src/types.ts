@@ -593,3 +593,12 @@ export interface StrengthMapView {
   history: { month: string; areas: Record<string, { glow: number; confidence: StrengthConfidence }> }[];
   can_reset: boolean;
 }
+
+/** Sprint 7B: discovery activities. */
+export type DiscoveryKind = 'picture_choice' | 'play' | 'scenario' | 'ability' | 'day_in';
+export interface DiscoverySummary { uuid: string; kind: DiscoveryKind; title: string; intro: string; minutes: number; focus: string | null; done?: boolean }
+export interface DiscoveryList { suggested: DiscoverySummary | null; activities: DiscoverySummary[] }
+export interface DiscoveryOptionView { id: number; label: string; icon: string | null; image: string | null }
+export interface DiscoveryItemView { id: number; kind: 'choice' | 'ability'; prompt: string; image: string | null; options: DiscoveryOptionView[] }
+export interface DiscoveryPlay extends DiscoverySummary { attempt: string; answered: number[]; items: DiscoveryItemView[] }
+export interface DiscoveryFinish { areas: { key: string; name: string; icon: string; colour: string; glow: number; says: string }[] }
