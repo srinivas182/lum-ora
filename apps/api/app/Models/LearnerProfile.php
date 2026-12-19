@@ -86,6 +86,12 @@ class LearnerProfile extends Model
         return $this->belongsTo(User::class);
     }
 
+    /** @return HasMany<LearnerPlan, $this> */
+    public function plans(): HasMany
+    {
+        return $this->hasMany(LearnerPlan::class);
+    }
+
     /** @return BelongsTo<Grade, $this> */
     public function grade(): BelongsTo
     {

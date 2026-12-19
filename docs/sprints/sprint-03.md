@@ -1,6 +1,6 @@
 # Sprint 3 · Onboarding and curriculum
 
-Phase 1 (Launch) · Weeks 7–8 · Teams A and B · **Status: approved 18 Dec 2026; revised 18 Dec 2026 for the AI coaching model and fully automatic content (S3-8 to S3-10); in build: 3A, 3B and 3C delivered 19 Dec 2026** (roadmap in the [Sprints 3–7 review](https://claude.ai/artifact/UsTNpo7zoyPYVwhfm1RiQq))
+Phase 1 (Launch) · Weeks 7–8 · Teams A and B · **Status: approved 18 Dec 2026; revised 18 Dec 2026 for the AI coaching model and fully automatic content (S3-8 to S3-10); in build: 3A, 3B, 3C and 3D part 1 delivered 19 Dec 2026** (roadmap in the [Sprints 3–7 review](https://claude.ai/artifact/UsTNpo7zoyPYVwhfm1RiQq))
 
 ---
 
@@ -97,6 +97,17 @@ Every learner-facing screen ships in both codebases (Inertia web, Expo app) in t
 - **School term** comes from `SchoolCalendar` (usual Term 1–4 months) until HQ holds the official 2027 calendar in 3D.
 - **API:** `GET /learners/{uuid}/onboarding`, `PUT …/onboarding/{step}`, `POST …/onboarding/finish`; `GET|POST /learners/{uuid}/placements`, `GET …/placements/{uuid}`, `POST …/answers`, `POST …/finish`, `GET …/placements/results`. Learners now carry `onboarded`. Shared types in `@lumora/api-client`.
 - **Tables:** `learner_profiles.onboarding`, `learner_goals`, `placement_sessions`, `placement_answers`.
+
+## 3d. What 3D delivered (19 Dec 2026)
+
+**Part 1: personal plan and lessons**
+- **Plan generator** (§5.3): per subject, this term's topics in CAPS order (or the next term that has topics), with catch-up inserted just before the topic that needs it. It uses prerequisite links when HQ has set them; otherwise catch-up goes before the term's first topic. Each catch-up has a reason ("Needed for Decimals"). Topics the placement found weak are flagged "Let’s work on this". Every subject the learner takes is listed, and one without topics says "Coming soon" (S3-6). Ages 1–3 have no school plan.
+- **Regenerated** after onboarding, a placement check done later, a subject change, and (nightly `plans:refresh`) a new term or grade. Finished items stay finished.
+- **School calendar in HQ** (HQ → Curriculum): four term dates per year, checked to be in order. In a holiday the plan looks ahead to the next term; without dates, the usual months apply.
+- **Learner view, web and app, same design** (the Learn door is now "My plan"): Sunny Clay shows three big "Today" cards; Sunrise Trail a trail per subject; The Studio a list with progress. "Next up" shows up to three steps, catch-up first.
+- **Lesson view, web and app**: the explanation (read aloud on request, diagram shown as an image only), worked examples step by step, and "Report a problem" on each piece (3B). A catch-up topic from an earlier grade opens; other earlier-grade topics do not.
+- **Parent view, web and app**: a Learning tab (web) / card (app) with what the placement found ("We found 2 topics to strengthen in Mathematics"), the plan per subject and "Why this?" on catch-up. The web tab for the subscription is renamed "Subscription".
+- **API**: `GET /learners/{uuid}/plan`; `PUT /hq/curriculum/calendar`. Tables `school_terms`, `learner_plans`, `plan_items`.
 
 ## 4. Team B specification
 

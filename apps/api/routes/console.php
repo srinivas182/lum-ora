@@ -4,6 +4,7 @@ use App\Domain\Access\Role;
 use App\Domain\Billing\BillingService;
 use App\Domain\Content\ContentCoverage;
 use App\Domain\Identity\TokenIssuer;
+use App\Domain\Plan\PlanGenerator;
 use App\Models\LearnerProfile;
 use App\Models\MessageLog;
 use App\Models\OtpChallenge;
@@ -74,3 +75,16 @@ Artisan::command('content:top-up {--limit=25} {--language=en}', function (Conten
     $this->info('Queued '.$coverage->topUp((int) $this->option('limit'), (string) $this->option('language')).' topics.');
 })->purpose('Queue content generation for topics below target');
 Schedule::command('content:top-up')->dailyAt('01:30')->withoutOverlapping();
+
+// Personal plans (Sprint 3D): move every plan on when a new school term starts.
+Artisan::command('plans:refresh', function (PlanGenerator $plans): void {
+    $n = 0;
+    LearnerProfile::query()->whereNotNull('onboarded_at')->whereHas('plans', fn ($q) => $q->where('status', 'active'))
+        ->chunkById(200, function ($learners) use ($plans, &$n): void {
+            foreach ($learners as $learner) {
+                $n += $plans->refreshIfTermChanged($learner) ? 1 : 0;
+            }
+        });
+    $this->info("Moved {$n} plans to the new term.");
+})->purpose('Regenerate plans when the school term or grade changes');
+Schedule::command('plans:refresh')->dailyAt('00:40')->withoutOverlapping();

@@ -8,6 +8,7 @@ use App\Domain\Content\MathsVerifier;
 use App\Domain\Curriculum\LearnerSubjects;
 use App\Domain\Curriculum\SchoolCalendar;
 use App\Domain\Learners\AgeWorld;
+use App\Domain\Plan\PlanGenerator;
 use App\Models\ContentItem;
 use App\Models\ContentVersion;
 use App\Models\Grade;
@@ -45,6 +46,7 @@ final class PlacementEngine
         private readonly LearnerSubjects $subjects,
         private readonly SchoolCalendar $calendar,
         private readonly MathsVerifier $maths,
+        private readonly PlanGenerator $plans,
     ) {}
 
     /**
@@ -187,6 +189,12 @@ final class PlacementEngine
             'secure_topic_id' => $secure['topic'] ?? null,
             'start_topic_id' => $gaps->firstWhere('level', 0)['topic_id'] ?? ($ladder[0][0] ?? null),
         ]);
+
+        // A check done after onboarding updates the plan straight away (during onboarding, finishing builds it).
+        $learner = LearnerProfile::query()->find($session->learner_profile_id);
+        if ($learner !== null && $learner->onboarded_at !== null) {
+            $this->plans->generate($learner, 'placement');
+        }
     }
 
     /**

@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Api\V1\Learning;
 
 use App\Domain\Curriculum\CurriculumAccess;
 use App\Domain\Curriculum\LearnerSubjects;
+use App\Domain\Plan\PlanGenerator;
 use App\Http\Controllers\Controller;
 use App\Models\Grade;
 use App\Models\LearnerProfile;
@@ -41,6 +42,9 @@ final class SubjectsController extends Controller
         $codes = array_values($data['subjects']);
 
         $this->subjects->choose($learner, $codes, $user, Gate::allows('manage', $learner));
+        if ($learner->onboarded_at !== null) {
+            app(PlanGenerator::class)->generate($learner, 'subjects');
+        }
 
         return response()->json(['data' => $this->present($request, $learner)]);
     }

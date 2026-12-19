@@ -12,7 +12,9 @@ interface TopicRow {
     id: number; term: number; sequence: number; title: string; weeks: number | null; caps_reference: string | null; summary: string | null;
     outcomes: string[]; prerequisites: Prereq[];
 }
+interface CalendarYear { year: number; terms: { term: number; starts_on: string; ends_on: string }[] }
 interface Props {
+    calendar: CalendarYear[]; currentTerm: { year: number; term: number };
     grades: Grade[]; grade: Grade; subjects: SubjectRow[]; subject: SubjectRow | null;
     versions: { list: Version[]; shown: number | null } | never[]; topics: TopicRow[]; aiReady: boolean;
 }
@@ -27,7 +29,7 @@ const statusTone = { active: 'green', draft: 'yellow', retired: 'grey', failed: 
  * (and the early years). Upload a DBE document and the AI reads it into a new
  * version, which goes live once the automatic checks pass.
  */
-export default function Curriculum({ grades, grade, subjects, subject, versions, topics, aiReady }: Props) {
+export default function Curriculum({ grades, grade, subjects, subject, versions, topics, aiReady, calendar, currentTerm }: Props) {
     const v = Array.isArray(versions) ? { list: [] as Version[], shown: null } : versions;
     const shown = v.list.find((x) => x.id === v.shown) ?? null;
     const go = (params: Record<string, string | number>) => router.get('/hq/curriculum', { grade: grade.code, subject: subject?.code ?? '', ...params }, { preserveScroll: true });
@@ -105,6 +107,7 @@ export default function Curriculum({ grades, grade, subjects, subject, versions,
                                 </section>
                             );
                         })}
+                        <SchoolCalendar calendar={calendar} current={currentTerm} />
                         {topics.length === 0 && <Card><p className="text-sm text-lumora-muted">No topics yet for {subject.name} in {grade.name}. Upload the DBE document or a CSV above.</p></Card>}
                     </div>
                 )}
@@ -233,5 +236,38 @@ function Prerequisites({ topic }: { topic: TopicRow }) {
                 </div>
             )}
         </div>
+    );
+}
+
+function SchoolCalendar({ calendar, current }: { calendar: CalendarYear[]; current: { year: number; term: number } }) {
+    const [year, setYear] = useState(calendar[1]?.year ?? calendar[0]!.year);
+    const existing = calendar.find((c) => c.year === year)?.terms ?? [];
+    const blank = [1, 2, 3, 4].map((t) => existing.find((e) => e.term === t) ?? { term: t, starts_on: '', ends_on: '' });
+    const form = useForm({ year, terms: blank.map(({ starts_on, ends_on }) => ({ starts_on, ends_on })) });
+    useEffect(() => { form.setData({ year, terms: blank.map(({ starts_on, ends_on }) => ({ starts_on, ends_on })) }); }, [year]); // eslint-disable-line react-hooks/exhaustive-deps
+
+    return (
+        <Card>
+            <div className="mb-3 flex flex-wrap items-center gap-3">
+                <h2 className="font-display text-lg font-extrabold">School calendar</h2>
+                <StatusPill tone="dark">Now: {current.year} Term {current.term}</StatusPill>
+                <Select aria-label="Year" value={year} onChange={(e) => setYear(Number(e.target.value))}>{calendar.map((c) => <option key={c.year} value={c.year}>{c.year}</option>)}</Select>
+            </div>
+            <p className="mb-3 text-sm text-lumora-muted">Plans use the term a date falls in; during holidays they look ahead to the next term. Without dates, terms follow the usual months.</p>
+            <form className="grid gap-3 sm:grid-cols-4" onSubmit={(e) => { e.preventDefault(); form.put('/hq/curriculum/calendar', { preserveScroll: true }); }}>
+                {form.data.terms.map((t, i) => (
+                    <fieldset key={i} className="space-y-2 rounded-xl border border-lumora-line p-3">
+                        <legend className="px-1 text-sm font-bold">Term {i + 1}</legend>
+                        <Field label="Starts" htmlFor={`t${i}s`} error={(form.errors as Record<string, string>)[`terms.${i}.starts_on`]}>
+                            <TextInput id={`t${i}s`} type="date" value={t.starts_on} onChange={(e) => form.setData('terms', form.data.terms.map((x, j) => (j === i ? { ...x, starts_on: e.target.value } : x)))} />
+                        </Field>
+                        <Field label="Ends" htmlFor={`t${i}e`}>
+                            <TextInput id={`t${i}e`} type="date" value={t.ends_on} onChange={(e) => form.setData('terms', form.data.terms.map((x, j) => (j === i ? { ...x, ends_on: e.target.value } : x)))} />
+                        </Field>
+                    </fieldset>
+                ))}
+                <div className="sm:col-span-4"><Button type="submit" loading={form.processing}>Save {year}</Button></div>
+            </form>
+        </Card>
     );
 }

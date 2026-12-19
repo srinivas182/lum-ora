@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\V1\Family\DataExportController;
 use App\Http\Controllers\Api\V1\Family\LearnerController;
 use App\Http\Controllers\Api\V1\Family\OwnLoginController;
 use App\Http\Controllers\Api\V1\Learning\AvatarController;
+use App\Http\Controllers\Api\V1\Learning\LearningPlanController;
 use App\Http\Controllers\Api\V1\Learning\LessonController;
 use App\Http\Controllers\Api\V1\Learning\OnboardingController;
 use App\Http\Controllers\Api\V1\Learning\PlacementController;
@@ -87,6 +88,7 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         Route::get('learners/{learner}/topics/{topic:uuid}/lesson', [LessonController::class, 'show'])->withoutScopedBindings()->name('learners.topics.lesson');
         Route::post('learners/{learner}/content/{item:uuid}/report', [LessonController::class, 'report'])->withoutScopedBindings()->middleware('throttle:30,1')->name('learners.content.report');
 
+        Route::get('learners/{learner}/plan', [LearningPlanController::class, 'show'])->name('learners.plan.show');
         Route::get('learners/{learner}/onboarding', [OnboardingController::class, 'show'])->name('learners.onboarding.show');
         Route::post('learners/{learner}/onboarding/finish', [OnboardingController::class, 'finish'])->name('learners.onboarding.finish');
         Route::put('learners/{learner}/onboarding/{step}', [OnboardingController::class, 'update'])->name('learners.onboarding.update');

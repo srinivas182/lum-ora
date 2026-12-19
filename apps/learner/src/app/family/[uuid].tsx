@@ -5,7 +5,7 @@ import { AvatarBadge } from '@/components/avatar';
 import { ContactField, contactValue, type ContactMethod } from '@/components/contact-field';
 import { Card, GrownUpScreen, Row, Toggle } from '@/components/grown-up-ui';
 import { Button, CodeBoxes, Field, Input, Notice } from '@/components/ui';
-import { messageOf, request, type Learner } from '@/lib/api';
+import { messageOf, request, type Learner, type LearnerPlan, type PlacementResult } from '@/lib/api';
 import { gatePassedRecently } from '@/session/gate-pass';
 import { useSession } from '@/session/session';
 import { fontFamily } from '@/theme/world';
@@ -78,6 +78,8 @@ export default function ChildSettings() {
     <GrownUpScreen title={learner.display_name} sub={`Age ${learner.age}${learner.grade ? ` · ${learner.grade.name}` : ''} · ${learner.world.band}`}>
       <View style={{ alignItems: 'flex-start' }}><AvatarBadge choice={learner.avatar} world={learner.world.key} size={72} /></View>
       {notice && <Notice tone={notice.tone}>{notice.text}</Notice>}
+
+      <LearningCard learner={learner} token={guardianToken} />
 
       <Card title="Consent & privacy" body="What Lumora may do for this child. Required items keep the account working.">
         {purposes.map((p) => (
@@ -162,3 +164,52 @@ function OwnLogin({ learner, base, call, onChanged }: { learner: Learner; base: 
     </Card>
   );
 }
+
+/** The child's learning plan and placement results for the parent (Sprint 3D), same as the website's Learning tab. */
+function LearningCard({ learner, token }: { learner: Learner; token: string | null }) {
+  const [plan, setPlan] = useState<LearnerPlan | null>(null);
+  const [results, setResults] = useState<PlacementResult[]>([]);
+  const [why, setWhy] = useState<string | null>(null);
+
+  useEffect(() => {
+    Promise.all([
+      request<{ data: LearnerPlan }>('GET', `/learners/${learner.uuid}/plan`, undefined, token),
+      request<{ data: PlacementResult[] }>('GET', `/learners/${learner.uuid}/placements/results`, undefined, token),
+    ]).then(([p, r]) => { setPlan(p.data); setResults(r.data); }).catch(() => undefined);
+  }, [learner.uuid, token]);
+
+  if (!learner.onboarded) return <Card title="Learning" body={`${learner.first_name} hasn’t finished getting started. Open their world to choose a grade, languages and goals.`} />;
+  if (!plan || !plan.available) return <Card title="Learning" body={plan ? 'Children under Grade R play and explore; there is no school plan.' : 'Loading…'} />;
+
+  return (
+    <Card title={`Learning plan · Term ${plan.term}`}>
+      {results.map((r) => (
+        <Text key={r.subject.code} style={styles.result}>
+          {r.strengthen.length === 0 ? `${r.subject.name}: ready for this term’s work.` : `We found ${r.strengthen.length} topic${r.strengthen.length === 1 ? '' : 's'} to strengthen in ${r.subject.name}: ${r.strengthen.map((s) => s.title).join(', ')}.`}
+        </Text>
+      ))}
+      {plan.subjects.map((s) => (
+        <View key={s.code} style={{ gap: 4, marginTop: 8 }}>
+          <Text style={styles.subject}>{s.name} · {s.done} of {s.total} done</Text>
+          {s.items.map((i) => (
+            <View key={i.topic}>
+              <Text style={styles.item}>{i.status === 'done' ? '✓' : '○'} {i.title}{i.kind === 'catch_up' ? ` · Catch-up (${i.grade})` : ''}</Text>
+              {i.kind === 'catch_up' && (
+                <Text accessibilityRole="button" onPress={() => setWhy(why === i.topic ? null : i.topic)} style={styles.why}>
+                  {why === i.topic ? `${i.reason}. The placement check showed this earlier topic needs another look first.` : 'Why this?'}
+                </Text>
+              )}
+            </View>
+          ))}
+        </View>
+      ))}
+    </Card>
+  );
+}
+
+const styles = {
+  result: { fontFamily: fontFamily.bodyBold, fontSize: 15, color: '#17202D', marginBottom: 6 },
+  subject: { fontFamily: fontFamily.headingBold, fontSize: 16, color: '#17202D' },
+  item: { fontFamily: fontFamily.body, fontSize: 15, color: '#17202D' },
+  why: { fontFamily: fontFamily.bodyBold, fontSize: 13, color: '#5B6472', textDecorationLine: 'underline' as const, marginLeft: 18 },
+};
