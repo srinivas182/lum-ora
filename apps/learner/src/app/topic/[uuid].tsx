@@ -93,7 +93,8 @@ export default function TopicScreen() {
               <Pressable accessibilityRole="button" onPress={() => setLum(true)} style={[styles.start, { borderWidth: 1, borderColor: c.border, borderRadius: world.radius.lg, minHeight: world.touchTarget }]}>
                 <Text style={[styles.startText, { color: c.text }]}>✦ Ask Lumi</Text>
               </Pressable>
-              <LumSheet visible={lum} onClose={() => setLum(false)} title={lesson.topic.title} context={{ type: 'topic', topic: uuid }} />
+              <LumSheet visible={lum} onClose={() => setLum(false)} title={lesson.topic.title} context={{ type: 'topic', topic: uuid }}
+                lesson={lesson.explanation ? { title: lesson.topic.title, text: lesson.explanation.body.paragraphs.join(' '), topic: uuid } : null} />
             </>
           )}
         </View>

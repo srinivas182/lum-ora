@@ -166,7 +166,9 @@ export default function CoachScreen() {
             {examples.length > 0 && <Pressable accessibilityRole="button" onPress={() => setExample(0)} style={[styles.pill, { borderColor: c.border }]}><Text style={[styles.pillText, { color: c.text }]}>Show me an example</Text></Pressable>}
             {!local.current && <Pressable accessibilityRole="button" onPress={() => setLum(true)} style={[styles.pill, { borderColor: c.border }]}><Text style={[styles.pillText, { color: c.text }]}>✦ Ask Lumi</Text></Pressable>}
           </View>
-          <LumSheet visible={lum} onClose={() => setLum(false)} title={lesson?.title} context={{ type: 'item', item: question.uuid, attempts: phase === 'feedback' ? 1 : 0, finished: phase === 'feedback' }} />
+          <LumSheet visible={lum} onClose={() => setLum(false)} title={lesson?.title}
+            lesson={lesson?.explanation ? { title: lesson.title, text: lesson.explanation.body.paragraphs.join(' '), topic: uuid } : null}
+            context={{ type: 'item', item: question.uuid, attempts: phase === 'feedback' ? 1 : 0, finished: phase === 'feedback' }} />
           <QuestionView key={question.uuid} question={question} disabled={busy || phase === 'feedback'} onAnswer={(r) => void answer(r)} />
 
           {phase === 'feedback' && reply && (

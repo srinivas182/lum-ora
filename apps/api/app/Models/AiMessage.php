@@ -23,6 +23,9 @@ use Illuminate\Support\Carbon;
  * @property int|null $rung
  * @property array<int, array<string, mixed>>|null $sources
  * @property array<string, mixed>|null $flags
+ * @property array<string, mixed>|null $extras
+ * @property string|null $feedback
+ * @property string|null $feedback_reason
  * @property string|null $provider
  * @property string|null $model
  * @property int $tokens_in
@@ -36,7 +39,7 @@ final class AiMessage extends Model
 
     public const UPDATED_AT = null;
 
-    protected $fillable = ['ai_conversation_id', 'learner_profile_id', 'role', 'text', 'input', 'image_path', 'rung', 'sources', 'flags', 'provider', 'model', 'tokens_in', 'tokens_out', 'cost_micro_usd'];
+    protected $fillable = ['ai_conversation_id', 'learner_profile_id', 'role', 'text', 'input', 'image_path', 'rung', 'sources', 'extras', 'flags', 'feedback', 'feedback_reason', 'provider', 'model', 'tokens_in', 'tokens_out', 'cost_micro_usd'];
 
     /** @return list<string> */
     public function uniqueIds(): array
@@ -53,6 +56,6 @@ final class AiMessage extends Model
     /** @return array<string, string> */
     protected function casts(): array
     {
-        return ['sources' => 'array', 'flags' => 'array', 'created_at' => 'datetime'];
+        return ['sources' => 'array', 'extras' => 'array', 'flags' => 'array', 'created_at' => 'datetime'];
     }
 }

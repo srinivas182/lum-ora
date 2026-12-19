@@ -18,6 +18,7 @@ interface Props {
         by_plan: { plan: string; usd: number }[];
     } | null;
     lum: { messages: number; learners: number; cost_usd: number } | null;
+    ratings: { up: number; down: number; latest: { reason: string | null; question: string | null; reply: string; model: string | null; at: string }[] } | null;
     flagged: { uuid: string; learner: { first_name: string; world: string; uuid: string } | null; last_message_at: string | null; messages: { role: string; text: string; flags: string[]; at: string }[] }[];
 }
 
@@ -25,7 +26,7 @@ const usd = (n: number) => `US$${n.toFixed(2)}`;
 const empty: Route = { primary_provider: null, primary_model: null, fallback_provider: null, fallback_model: null };
 
 /** HQ → AI (Sprint 5D): routes per kind of work, spend and budget, and the care queue for flagged Lum AI chats. */
-export default function Ai({ canManage, groups, routes, providers, models, budget, spend, lum, flagged }: Props) {
+export default function Ai({ canManage, groups, routes, providers, models, budget, spend, lum, flagged, ratings }: Props) {
     const form = useForm({ routes: Object.fromEntries(groups.map((g) => [g.key, { ...empty, ...(routes[g.key] ?? {}) }])) as Record<string, Route> });
     const set = (g: string, k: keyof Route, v: string) => form.setData('routes', { ...form.data.routes, [g]: { ...form.data.routes[g]!, [k]: v || null } });
     const [open, setOpen] = useState<string | null>(null);
@@ -107,6 +108,24 @@ export default function Ai({ canManage, groups, routes, providers, models, budge
                             <Button type="submit" loading={form.processing}>Save routes</Button>
                         </Card>
                     </form>
+                )}
+
+                {canManage && ratings && (
+                    <Card className="space-y-3">
+                        <h2 className="text-lg font-semibold">Reply quality</h2>
+                        <p className="text-sm text-lumora-muted">This month learners rated {ratings.up} replies 👍 and {ratings.down} 👎. The latest 👎 replies are below; repeated problems point to a prompt or model to change.</p>
+                        {ratings.latest.length > 0 && (
+                            <ul className="divide-y divide-lumora-line text-sm">
+                                {ratings.latest.map((r, i) => (
+                                    <li key={i} className="py-2">
+                                        <p><span className="rounded bg-lumora-canvas px-1.5 text-xs font-bold">{r.reason ?? 'no reason'}</span> <span className="text-lumora-muted">{r.model} · {new Date(r.at).toLocaleDateString('en-ZA')}</span></p>
+                                        {r.question && <p className="mt-1"><strong>Asked:</strong> {r.question}</p>}
+                                        <p className="mt-1 text-lumora-muted"><strong>Lumi:</strong> {r.reply}</p>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+                    </Card>
                 )}
 
                 {canManage && spend && (

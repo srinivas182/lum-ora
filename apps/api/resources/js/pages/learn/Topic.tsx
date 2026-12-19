@@ -93,7 +93,8 @@ export default function Topic({ learner, topicUuid }: LearnPageProps & { topicUu
                     )}
                 </>
             )}
-            {lum && <LumPanel learnerUuid={learner.uuid} world={learner.world.key} language={learner.home_language ?? 'en'} title={lesson?.topic.title} context={{ type: 'topic', topic: topicUuid }} onClose={() => setLum(false)} />}
+            {lum && <LumPanel learnerUuid={learner.uuid} world={learner.world.key} language={learner.home_language ?? 'en'} title={lesson?.topic.title} context={{ type: 'topic', topic: topicUuid }} onClose={() => setLum(false)}
+                lesson={lesson?.explanation ? { title: lesson.topic.title, text: lesson.explanation.body.paragraphs.join(' '), href: `/learn/topics/${topicUuid}` } : null} />}
         </LearnLayout>
     );
 }

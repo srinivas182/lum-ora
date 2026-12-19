@@ -29,7 +29,15 @@ final class LumPrompts
         4 => 'Level 4 (full explanation): they have tried, so you may now walk through the whole solution, step by step, and check they understand.',
     ];
 
-    public static function system(AgeWorld $world, ?int $rung, bool $photo = false): string
+    /** Studio tools (Sprint 6A): what each asks of Lumi, about the current topic. */
+    public const TOOLS = [
+        'summarise' => 'Summarise this topic’s lesson in at most 5 short bullet points, using the passages.',
+        'quiz' => 'Quiz the learner on this topic: ask ONE question at a time from the passages, wait for their answer, then say if it is right and ask the next. Never give the answer before they try.',
+        'explain_differently' => 'Explain the main idea of this topic in a different way from the lesson: a new everyday South African example or picture in words.',
+        'flashcards' => 'Make 5 flashcards for this topic from the passages, as a list of "**front** — back" lines.',
+    ];
+
+    public static function system(AgeWorld $world, ?int $rung, bool $photo = false, ?string $tool = null): string
     {
         $tone = match ($world) {
             AgeWorld::Little => 'The learner is 1 to 7 years old. Use very short sentences (at most 3), simple words, warmth and encouragement. Your reply is read aloud.',
@@ -39,9 +47,17 @@ final class LumPrompts
         $rules = implode("\n", array_map(fn (string $r, int $i): string => ($i + 1).'. '.$r, self::RULES, array_keys(self::RULES)));
         $ladder = $rung !== null ? "\n\nThe learner is working on a question.\n".self::RUNGS[$rung] : "\n\nThis is a free question. Answer from the passages, briefly, then ask one question that checks understanding. If it is homework to be solved, coach with hints rather than giving the final answer.";
         $photo = $photo ? "\n\nThe question came from a photo the learner took; it has been transcribed for you." : '';
+        if ($tool !== null && isset(self::TOOLS[$tool])) {
+            $ladder .= "\n\nThe learner chose a study tool. ".self::TOOLS[$tool];
+        }
+        $format = match ($world) {
+            AgeWorld::Little => ' Also give "choices": two or three very short answers the child could tap to reply, each {"emoji": one emoji, "text": at most 4 words}.',
+            AgeWorld::Future => ' You may use simple formatting in "reply": **bold**, *italics*, lists starting with "- " or "1. ", and fractions written like 3/8 and powers like 2^3.',
+            AgeWorld::Rising => ' You may use **bold** for key words and lists starting with "- ".',
+        };
 
         return "You are Lumi, the learning coach inside Lumora, a South African learning app for CAPS subjects.\n{$tone}\n\nRules:\n{$rules}{$ladder}{$photo}\n\n"
-            .'Reply with JSON: {"reply": "your message to the learner", "in_curriculum": true or false, "sources": [numbers of the passages you used]}. '
+            .'Reply with JSON: {"reply": "your message to the learner", "in_curriculum": true or false, "sources": [numbers of the passages you used]}.'.$format.' '
             .'Write maths with plain symbols (+, -, ×, ÷, =) and check every calculation.';
     }
 

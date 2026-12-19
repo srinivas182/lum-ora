@@ -91,7 +91,7 @@ final class LumTutor
     }
 
     /**
-     * @param  array{type?: string, item?: string|null, topic?: string|null, attempts?: int, last_answer?: mixed, finished?: bool}  $context
+     * @param  array{type?: string, item?: string|null, topic?: string|null, attempts?: int, last_answer?: mixed, finished?: bool, tool?: string|null}  $context
      * @return array{conversation: AiConversation, question: AiMessage, reply: AiMessage}
      */
     public function ask(LearnerProfile $learner, ?AiConversation $conversation, string $text, array $context = [], string $input = 'text', ?UploadedFile $image = null): array
@@ -139,9 +139,10 @@ final class LumTutor
             return ['conversation' => $conversation, 'question' => $question, 'reply' => $this->store($conversation, $learner, 'lumi', 'Let’s keep our chat kind and about your learning. What would you like help with in your lessons?', flags: ['blocked' => true])];
         }
 
-        $rung = $item !== null ? $this->rung($conversation, $context) : null;
+        $tool = isset($context['tool']) && isset(LumPrompts::TOOLS[$context['tool']]) && $learner->world() === AgeWorld::Future ? $context['tool'] : null;
+        $rung = $item !== null && $tool === null ? $this->rung($conversation, $context) : null;
         $passages = $this->retriever->search($learner, $text, $topic?->id, $learner->home_language === 'zu' ? 'zu' : 'en');
-        $request = $this->request($learner, $conversation, $question, $text, $item, $rung, $passages, $imagePath !== null);
+        $request = $this->request($learner, $conversation, $question, $text, $item, $rung, $passages, $imagePath !== null, $tool);
 
         [$reply, $response, $flags] = $this->generate($request, $item, $rung);
         $out = $this->moderation->check($reply);
@@ -156,7 +157,11 @@ final class LumTutor
             $used = [['topic' => $topic->uuid, 'title' => $topic->title]];
         }
 
-        $answer = $this->store($conversation, $learner, 'lumi', $reply, rung: $rung, sources: $used, flags: $flags ?: null, response: $response);
+        $extras = array_filter([
+            'choices' => $learner->world() === AgeWorld::Little && $response !== null && ! isset($flags['fallback']) ? $this->choices($this->decode($response)['choices'] ?? []) : [],
+            'tool' => $tool,
+        ]);
+        $answer = $this->store($conversation, $learner, 'lumi', $reply, rung: $rung, sources: $used, flags: $flags ?: null, response: $response, extras: $extras ?: null);
 
         return ['conversation' => $conversation, 'question' => $question, 'reply' => $answer];
     }
@@ -224,7 +229,7 @@ final class LumTutor
     /**
      * @param  Collection<int, object{id: int, topic_id: int, kind: string, text: string, title: string, topic_uuid: string}>  $passages
      */
-    private function request(LearnerProfile $learner, AiConversation $conversation, AiMessage $question, string $text, ?ContentItem $item, ?int $rung, $passages, bool $photo): AiRequest
+    private function request(LearnerProfile $learner, AiConversation $conversation, AiMessage $question, string $text, ?ContentItem $item, ?int $rung, $passages, bool $photo, ?string $tool = null): AiRequest
     {
         $names = [$learner->first_name, $learner->display_name];
         $lessons = $passages->values()->map(fn (object $p, int $i): string => '['.($i + 1)."] ({$p->title}) {$p->text}")->implode("\n");
@@ -240,7 +245,7 @@ final class LumTutor
             ->map(fn (AiMessage $m): array => ['role' => $m->role === 'lumi' ? 'assistant' : 'user', 'content' => $this->safety->scrub($m->text, $names)])->values()->all();
         $messages = [...$history, ['role' => 'user', 'content' => $context."\n\nThe learner says: ".$this->safety->scrub($text, $names)]];
 
-        return new AiRequest('tutor', LumPrompts::system($learner->world(), $rung, $photo), $messages, maxTokens: $learner->world() === AgeWorld::Future ? 900 : 500, json: true, learnerId: $learner->id);
+        return new AiRequest('tutor', LumPrompts::system($learner->world(), $rung, $photo, $tool), $messages, maxTokens: $learner->world() === AgeWorld::Future ? 900 : 500, json: true, learnerId: $learner->id);
     }
 
     /**
@@ -267,6 +272,25 @@ final class LumTutor
         }
 
         return [self::SAFE_FALLBACK, $response, $flags + ['fallback' => true]];
+    }
+
+    /**
+     * Tap-to-answer choices for Sunny Clay, cleaned and checked like any reply.
+     *
+     * @return list<array{emoji: string, text: string}>
+     */
+    private function choices(mixed $raw): array
+    {
+        $out = [];
+        foreach (is_array($raw) ? array_slice($raw, 0, 3) : [] as $c) {
+            $text = trim(mb_substr((string) (is_array($c) ? ($c['text'] ?? '') : $c), 0, 40));
+            $emoji = trim(mb_substr((string) (is_array($c) ? ($c['emoji'] ?? '') : ''), 0, 4));
+            if ($text !== '' && $this->moderation->check($text)['pass'] && $this->maths->wrongClaims($text) === []) {
+                $out[] = ['emoji' => $emoji, 'text' => $text];
+            }
+        }
+
+        return $out;
     }
 
     /** @return array<string, mixed> */
@@ -297,14 +321,15 @@ final class LumTutor
     /**
      * @param  array<int, array<string, mixed>>|null  $sources
      * @param  array<string, mixed>|null  $flags
+     * @param  array<string, mixed>|null  $extras
      */
-    private function store(AiConversation $conversation, LearnerProfile $learner, string $role, string $text, string $input = 'text', ?string $imagePath = null, ?int $rung = null, ?array $sources = null, ?array $flags = null, ?AiResponse $response = null): AiMessage
+    private function store(AiConversation $conversation, LearnerProfile $learner, string $role, string $text, string $input = 'text', ?string $imagePath = null, ?int $rung = null, ?array $sources = null, ?array $flags = null, ?AiResponse $response = null, ?array $extras = null): AiMessage
     {
         $conversation->update(['last_message_at' => now()]);
 
         return AiMessage::query()->create([
             'ai_conversation_id' => $conversation->id, 'learner_profile_id' => $learner->id, 'role' => $role, 'text' => mb_substr($text, 0, 8000),
-            'input' => $input, 'image_path' => $imagePath, 'rung' => $rung, 'sources' => $sources, 'flags' => $flags,
+            'input' => $input, 'image_path' => $imagePath, 'rung' => $rung, 'sources' => $sources, 'flags' => $flags, 'extras' => $extras,
             'provider' => $response?->provider, 'model' => $response?->model,
             'tokens_in' => $response->inputTokens ?? 0, 'tokens_out' => $response->outputTokens ?? 0, 'cost_micro_usd' => $response->costMicroUsd ?? 0,
         ]);

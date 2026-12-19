@@ -189,3 +189,30 @@ it('removes personal details before text leaves Lumora', function () {
     expect($s->scrub('I am Ayanda, call 082 555 1234 or ayanda@mail.co.za, ID 0801015009087, 12 Long Street', ['Ayanda']))
         ->toBe('I am the learner, call [phone] or [email], ID [id number], [address]');
 });
+
+it('gives young learners tap-to-answer choices and keeps thumbs feedback', function () {
+    lumReplies([['reply' => 'Which is bigger?', 'in_curriculum' => true, 'sources' => [], 'choices' => [['emoji' => '🍕', 'text' => 'Half'], ['emoji' => '🍰', 'text' => 'A quarter'], ['emoji' => '🙂', 'text' => 'kill yourself'], ['emoji' => 'x', 'text' => 'four']]]]);
+    $this->kid->update(['date_of_birth' => now()->subYears(6)]);
+    $r = $this->postJson($this->url, ['text' => 'fractions'], $this->h)->assertCreated()->json('data.reply');
+    // At most three, cleaned: the unsafe choice is dropped by moderation.
+    expect(collect($r['choices'])->pluck('text')->all())->toBe(['Half', 'A quarter'])
+        ->and($r['choices'][0])->toBe(['emoji' => '🍕', 'text' => 'Half']);
+
+    $this->postJson("/api/v1/learners/{$this->kid->uuid}/lum/messages/{$r['uuid']}/feedback", ['feedback' => 'down', 'reason' => 'confusing'], $this->h)->assertOk();
+    expect(AiMessage::where('uuid', $r['uuid'])->first())->feedback->toBe('down')->feedback_reason->toBe('confusing');
+    $question = AiMessage::where('role', 'learner')->first();
+    $this->postJson("/api/v1/learners/{$this->kid->uuid}/lum/messages/{$question->uuid}/feedback", ['feedback' => 'up'], $this->h)->assertNotFound();
+});
+
+it('runs Studio tools only for 14 and over, about the topic', function () {
+    lumReplies([['reply' => '- **Fractions** name equal parts', 'in_curriculum' => true, 'sources' => [1]]]);
+    $ctx = ['type' => 'topic', 'topic' => $this->topic->uuid, 'tool' => 'summarise'];
+    $this->kid->update(['date_of_birth' => now()->subYears(15)]);
+    $r = $this->postJson($this->url, ['text' => 'Summarise this lesson for me.', 'context' => $ctx], $this->h)->assertCreated()->json('data.reply');
+    expect($r['tool'])->toBe('summarise')->and($r['choices'])->toBe([]);
+    Http::assertSent(fn (HttpRequest $q) => str_contains($q->url(), 'anthropic') && str_contains($q->body(), 'bullet points'));
+
+    $this->kid->update(['date_of_birth' => now()->subYears(10)]);
+    expect($this->postJson($this->url, ['text' => 'x', 'context' => $ctx], $this->h)->json('data.reply.tool'))->toBeNull();
+    $this->postJson($this->url, ['text' => 'x', 'context' => ['tool' => 'hack']], $this->h)->assertUnprocessable();
+});
