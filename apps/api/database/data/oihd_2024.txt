@@ -1,0 +1,200 @@
+# National List of Occupations in High Demand: 2024 (DHET, Government Gazette No. 50510, 16 April 2024), OFO version 2021.
+# Source: https://www.gov.za/sites/default/files/gcis_document/202404/50510gen2414.pdf
+# Format: OFO code | occupation title. * = also marked with an asterisk in the gazette.
+132104|Engineering Manager
+132102|Manufacturing Operations Manager
+214101|Industrial Engineer
+214102|Industrial Engineering Technologist
+214104|Production Engineering Technologist
+214201|Civil Engineer
+214202|Civil Engineering Technologist
+214301|Environmental Engineer
+214302|Environmental Impact and Restoration Analyst
+214401|Mechanical Engineer
+214403|Aeronautical Engineer
+214406|Marine Engineering Technologist
+214501|Chemical Engineer
+214601|Mining Engineer
+214603|Metallurgical Engineer
+214605|Metallurgist
+214901|Biomedical Engineer
+214902|Explosive Ordnance Engineer
+214905|Agricultural Engineer
+215101|Electrical Engineer*
+215103|Energy Engineer
+215104|Energy Engineering Technologist
+215201|Electronics Engineer
+311301|Electrical Engineering Technician*
+311303|Energy Efficiency Technician
+311401|Electronic Engineering Technician
+311501|Mechanical Engineering Technician
+311701|Mining Technician
+311702|Metallurgical or Materials Technician
+311704|Geophysical Technician
+311801|Draughtsperson
+312103|Engineering Supervisor
+221101|General Medical Practitioner
+221102|Resident Medical Officer
+221203|Emergency Medicine Specialist
+221207|Pathologist
+221210|General Medicine Specialist Physician
+222101|Clinical Nurse Practitioner
+222103|Registered Nurse (Child and Family Health)
+222104|Registered Nurse (Community Health)
+222105|Registered Nurse (Critical Care and Emergency)
+222108|Registered Nurse (Medical)
+222110|Registered Nurse (Mental Health)
+222111|Registered Nurse (Operating theatre)
+222112|Registered Nurse (Surgical)
+222114|Nurse Educator
+222116|Nurse Manager
+222117|Midwife
+225101|Veterinarian
+226201|Hospital Pharmacist
+226203|Retail Pharmacist
+226301|Environmental Health Officer
+226302|Safety, Health, Environment and Quality (SHE&Q) Practitioner*
+226401|Physiotherapist
+134205|Health Service Specialised Clinic Manager
+213110|Medical Scientist
+263401|Clinical Psychologist
+321101|Medical Diagnostic Radiographer
+321104|Sonographer
+321107|Operating Theatre Technician
+321201|Medical Technician
+322101|Enrolled Nurse*
+532203|Community Health Worker
+532901|First Aid Attendant
+532202|Aged or Disabled Carer*
+133101|Chief Information Officer
+133102|ICT Project Manager
+133103|Data Management Manager
+133105|Information Technology Manager
+251101|ICT Systems Analyst
+251102|Data Scientist
+251201|Software Developer
+251202|Programmer Analyst
+251203|Developer Programmer
+251302|Web Developer
+252101|Database Designer and Administrator*
+252201|Systems Administrator
+252301|Computer Network and Systems Engineer
+252901|ICT Security Specialist
+252902|Technical ICT Support Services Manager
+235601|ICT Trainer
+262202|Information Services Manager
+134501|School Principal
+134502|College Principal
+134503|Faculty Head
+134506|Educational Registrar
+134507|Departmental Head
+231101|University Lecturer
+231102|University Tutor
+233107|FET Phase School Teacher (Grades 10-12)
+233108|Senior Phase School Teacher (Grades 7 - 9)
+234101|Foundation Phase School Teacher*
+234102|Intermediate Phase School Teacher (Grades 4-6)
+234201|Early Childhood Development Practitioner
+235101|Education or Training Advisor
+235102|Education or Training Reviewer
+235904|Examination Supervisor
+242402|Occupational Instructor
+242403|Assessment Practitioner
+242401|Training and Development Professional
+242302|Skills Development Practitioner*
+641201|Bricklayer*
+641501|Carpenter and Joiner
+641502|Carpenter*
+642601|Plumber*
+642602|Solar Installer
+642607|Pipe Fitter*
+643202|Vehicle Painter
+651202|Welder*
+651302|Boiler Maker*
+651501|Rigger*
+652201|Toolmaker
+652204|Patternmaker
+652301|Metal Machinist
+652302|Fitter and Turner*
+653101|Automotive Motor Mechanic
+653109|Automotive Engine Mechanic
+653201|Aircraft Maintenance Mechanic
+653303|Mechanical Fitter*
+653306|Diesel Mechanic*
+653307|Heavy Equipment Mechanic
+671101|Electrician*
+671102|Electrical Installation Inspector
+671202|Millwright
+671203|Mechatronics Technician
+671208|Transportation Electrician
+671301|Electrical Line Mechanic
+672104|Electronic Equipment Mechanician
+672105|Instrument Mechanician
+672107|Special Class Electrician
+672205|Telecommunications Technician
+681103|Butcher*
+681201|Confectionary Baker*
+681301|Dairyman
+683101|Tailor
+683401|Upholsterer
+684905|Vehicle Body Builder
+343401|Chef*
+611302|Landscape Contractor*
+131101|Agricultural Farm Manager
+213201|Agriculture Consultant
+213202|Agricultural Scientist
+213204|Wine Maker
+213205|Food and Beverage Scientist
+213105|Biotechnologist
+311903|Food and Beverage Technician
+734101|Agricultural Mobile Plant (Equipment) Operator*
+121101|Finance Manager*
+121103|Credit Manager
+121104|Internal Audit Manager
+241101|General Accountant*
+241102|Management Accountant
+241103|Tax Professional
+241104|External Auditor
+241107|Financial Accountant
+241108|Forensic Accountant
+241301|Financial Investment Advisor*
+212101|Actuary
+331201|Credit or Loans Officer
+331301|Bookkeeper*
+331501|Valuer
+331503|Insurance Loss Adjuster
+332101|Insurance Agent
+332102|Insurance Broker
+242211|Internal Auditor
+242215|Fraud Examiner
+242208|Organisational Risk Manager
+211301|Chemist
+211302|Manufacturing Research Chemist
+211401|Geologist
+211402|Geophysicist
+211406|Hydrologist
+212102|Mathematician
+212103|Statistician
+213102|General Biologist
+213104|Biochemist
+213109|Zoologist
+213302|Environmental Scientist
+213306|Water Quality Analyst
+311101|Chemistry Technician
+216301|Fashion Designer
+216302|Industrial Designer
+216101|Architect
+216401|Urban and Regional Planner
+216502|Surveyor
+216601|Digital Artist
+216603|Multimedia Designer
+216604|Web Designer
+264102|Book or Script Editor
+264103|Technical Writer
+264301|Interpreter
+264302|Translator
+264303|Linguist
+343201|Interior Designer
+352102|Camera Operator (Film, Television or Video)
+351302|Geographic Information Systems Technician
+263206|Heritage Consultant

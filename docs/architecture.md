@@ -163,6 +163,12 @@ All third-party providers are configured in **HQ → Integrations**, never in se
 
 - `App\Domain\Strengths\SparkCards` (weekly cards per child, answers to `StrengthMap::record` with source `spark_card`, "noticed", the Sunday question, and WhatsApp quick replies via `fromWhatsApp`, which only accepts the guardian's own number) and `SparkCardGenerator` (write → moderation → second review). Quick-reply payloads travel in the notification's `data.buttons` to `DeliverNotification` and `WhatsAppCloudSender`.
 
+## 4u. Career library (Sprint 8B)
+
+- `App\Domain\Careers\CareerLibrary` imports `database/data/oihd_2024.txt` (DHET high-demand list 2024, OFO 2021) plus `EXTRAS`, and fills `career_areas`, `career_subjects` and `career_paths` from `CareerRules` (longest OFO-prefix match) only where they are empty. `balance()` feeds HQ.
+- `CareerWriter` writes, moderates and fact-checks with a second model (`content_careers` and `content_review` purposes). It publishes on pass; otherwise it keeps the record as it was and records `checks.problems` and `attempts`. `source_type` is one of `seed`, `ai` or `hq`; `hq` records are skipped by `recheck()`.
+- `saved_careers` (learner, career) is created now for 8C.
+
 ## 5. API
 
 Versioned under `/api/v1`, JSON, rate-limited to 120 requests per minute per user or IP.

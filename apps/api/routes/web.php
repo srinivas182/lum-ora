@@ -5,6 +5,7 @@ use App\Http\Controllers\DesignSystemController;
 use App\Http\Controllers\NotificationStopController;
 use App\Http\Controllers\Web\Hq\HqAiController;
 use App\Http\Controllers\Web\Hq\HqAuthController;
+use App\Http\Controllers\Web\Hq\HqCareersController;
 use App\Http\Controllers\Web\Hq\HqConsoleController;
 use App\Http\Controllers\Web\Hq\HqContentController;
 use App\Http\Controllers\Web\Hq\HqCurriculumController;
@@ -128,6 +129,10 @@ Route::prefix('hq')->name('hq.')->group(function (): void {
         Route::post('/strengths/spark-cards', [HqStrengthsController::class, 'saveCard'])->name('strengths.cards.store');
         Route::put('/strengths/spark-cards/{card:uuid}', [HqStrengthsController::class, 'saveCard'])->name('strengths.cards.update');
         Route::post('/strengths/spark-cards/generate', [HqStrengthsController::class, 'generateCards'])->name('strengths.cards.generate');
+        Route::get('/careers', [HqCareersController::class, 'index'])->name('careers');
+        Route::put('/careers/{career:slug}', [HqCareersController::class, 'update'])->name('careers.update');
+        Route::post('/careers/{career:slug}/status', [HqCareersController::class, 'status'])->name('careers.status');
+        Route::post('/careers/{career:slug}/write', [HqCareersController::class, 'write'])->name('careers.write');
         Route::get('/discovery', [HqDiscoveryController::class, 'index'])->name('discovery');
         Route::post('/discovery', [HqDiscoveryController::class, 'store'])->name('discovery.store');
         Route::post('/discovery/generate', [HqDiscoveryController::class, 'generate'])->name('discovery.generate');

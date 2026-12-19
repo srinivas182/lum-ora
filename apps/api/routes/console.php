@@ -103,3 +103,5 @@ Schedule::call(fn () => app(Notifier::class)->releaseHeld())->name('notification
 Schedule::command('notifications:daily reminders')->dailyAt('16:00')->timezone('Africa/Johannesburg')->name('lesson-reminders')->withoutOverlapping();
 Schedule::command('notifications:daily birthdays')->dailyAt('06:30')->timezone('Africa/Johannesburg')->name('turning-14')->withoutOverlapping();
 Schedule::command('notifications:weekly-summary')->hourly()->sundays()->timezone('Africa/Johannesburg')->name('weekly-summary')->withoutOverlapping();
+Schedule::command('careers:top-up --limit=25')->dailyAt('04:10')->name('careers-top-up')->withoutOverlapping();
+Schedule::command('careers:recheck --limit=25')->weeklyOn(2, '04:20')->name('careers-recheck')->withoutOverlapping();

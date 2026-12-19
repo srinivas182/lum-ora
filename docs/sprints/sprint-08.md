@@ -61,6 +61,28 @@ Phase 1 (Launch) · Weeks 17–18 · Teams A and B · **Status: plan approved 19
 - The activity format (`DiscoveryBody`) accepts sort and order items with groups and item-level signals. HQ's editor keeps them on save. Editing groups in HQ comes with 8B's editor update.
 - **Tests**: `DiscoveryTest` now has 10 tests (sort and order marking without leaking answers; the onboarding step starts the map). Checks: Pest passed 366 of 366, Larastan reported 0 errors, typecheck and all JS tests passed, and the Vite build and Expo Android export both completed.
 
+## 3b. What 8B delivered (19 Dec 2026)
+
+- **215 careers in the library**, all from official or named sources:
+  - 197 from the **DHET National List of Occupations in High Demand 2024** (Government Gazette 50510), with their OFO 2021 codes and "high demand" flag. The list is kept in the repo (`database/data/oihd_2024.txt`) with its source line.
+  - 18 well-known careers that are not on that list (for example musician, actor, social worker, firefighter, lawyer), so creative and people careers are not under-represented. These have no OFO code until one is checked.
+- **Starting links for every career**, from rules keyed on the OFO code: strength areas with weights, school subjects (required or helpful), and typical study routes with NQF levels (university, university of technology, TVET, learnership, apprenticeship, short course).
+- **"People who help us"**: 14 careers are marked for ages 1–7 (nurse, doctor, teacher, electrician, plumber, chef, vet, farmer, baker, builder, community health worker, carpenter, firefighter, police officer).
+- **Automatic writing and checking**:
+  - The content model writes name, about, a day in the job, skills, a one-line version for ages 1–7, and study routes, in English and isiZulu.
+  - Moderation runs on all text. A second model then fact-checks the record against the OFO code, subjects and routes, and also checks for gender-neutral wording, no salary promises, and that the isiZulu means the same.
+  - A record is published only if every check passes. Routes and NQF levels outside the allowed values are dropped.
+  - `careers:top-up` runs nightly (04:10, 25 at a time, up to three tries each). `careers:recheck` runs weekly and rewrites anything last checked more than **Careers: re-check every (months)** ago (Settings, default 12).
+  - Careers edited in HQ are left alone by the automatic rewrite.
+- **HQ → Careers** (web only):
+  - balance panel (published careers per area, starting NQF band and route);
+  - search, status, area and "people who help us" filters;
+  - editor for every field in English and isiZulu, with weights, subjects, routes and sources (https links only);
+  - withdraw or publish, and "Write and check now". Every change goes to the audit log.
+- Learners see nothing yet: careers appear in Explore in 8C, and only published ones.
+- **Moved to 8C**: editing sort and order groups in the HQ discovery editor.
+- **Tests**: new `CareerLibraryTest` (5 tests: import with no duplicates and balanced areas; write and fact-check; failed check stays draft and stops after three tries; yearly re-check skips HQ edits; HQ editing and permissions). Checks: Pest passed 371 of 371, Larastan reported 0 errors, typecheck passed, and the Vite build completed. No app changes (HQ is web only).
+
 ## 4. Specification
 
 ### 4.1 Play tasks and the starter map (8A)

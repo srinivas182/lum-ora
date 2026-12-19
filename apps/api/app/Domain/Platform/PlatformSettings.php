@@ -39,6 +39,8 @@ final class PlatformSettings
         'strength_weight_mastery' => ['label' => 'Strength Map: weight of mastery (%)', 'help' => 'How much a topic reaching confident or mastered counts for its subject’s areas. Default 60.', 'default' => 60, 'min' => 0, 'max' => 200],
         'strength_weight_spark' => ['label' => 'Strength Map: weight of a parent’s Spark Card (%)', 'help' => 'How much a parent’s answer counts for ages 1–7. Default 40.', 'default' => 40, 'min' => 0, 'max' => 200],
         'strength_half_life_months' => ['label' => 'Strength Map: half-life (months)', 'help' => 'Evidence counts half as much after this long, so the map follows the child as they grow. Default 12.', 'default' => 12, 'min' => 3, 'max' => 60],
+        // Sprint 8B: how often every career record is fact-checked again.
+        'careers_recheck_months' => ['label' => 'Careers: re-check every (months)', 'help' => 'Each career is written and fact-checked again after this long. Default 12.', 'default' => 12, 'min' => 3, 'max' => 36],
     ];
 
     /**
