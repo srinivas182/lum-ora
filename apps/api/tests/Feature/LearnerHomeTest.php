@@ -76,7 +76,8 @@ it('shows where to continue and the weak skill, which opens a focused session', 
         ->and($home['continue']['uuid'])->toBe($s['uuid'])
         ->and($home['continue']['answered'])->toBeGreaterThanOrEqual(5)
         ->and($home['weak'][0]['title'])->toBe('Whole numbers')
-        ->and($home['weak'][0]['skill'])->toBeIn(['carrying', 'place value']);
+        ->and($home['weak'][0]['skill'])->toBeIn(['carrying', 'place value'])
+        ->and($home['learning_week']['days'])->toBe(['2027-02-01']); // five answers make a learning day
 
     $this->postJson("{$this->base}/coach/{$s['uuid']}/finish", [], $this->h);
     $skill = $home['weak'][0]['skill'];

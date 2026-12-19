@@ -1,6 +1,6 @@
 # Sprint 5 · Learning path and Lum AI core
 
-Phase 1 (Launch) · Weeks 11–12 · Teams A and B · **Status: approved 18 Dec 2026; revised 18 Dec 2026 to add photo questions (S5-5); in build: 5A delivered 19 Dec 2026**
+Phase 1 (Launch) · Weeks 11–12 · Teams A and B · **Status: approved 18 Dec 2026; revised 18 Dec 2026 to add photo questions (S5-5); in build: 5A and 5B delivered 19 Dec 2026**
 
 ---
 
@@ -63,6 +63,16 @@ Phase 1 (Launch) · Weeks 11–12 · Teams A and B · **Status: approved 18 Dec 
 - **Lumi's line** now speaks to what comes next ("Welcome back! Let's finish …" or "Next up: …"). The Sprint 1 placeholders (trail, rings, "Lum AI arrives…") are gone. The Ask Lumi bar comes back working in 5C.
 - **Parents**: "Topics a day" in the Learning tab (web) and card (app).
 - **Tests**: `LearnerHomeTest` (4 tests). Checks: Pest passed 304 of 304, Larastan reported 0 errors, typecheck and all JS tests passed, and the Vite build and Expo Android export both completed.
+
+## 3b. What 5B delivered (19 Dec 2026)
+
+- **Learning days**: `learning_days` keeps one row per learner per South African day. Every coaching or test answer adds to it (time per answer is capped at 5 minutes), and a finished session, check or test marks it complete. A day counts when something was finished or at least 3 questions were answered. Offline answers count on the day they were given. Nothing stores or works out consecutive days.
+- **Weekly goal** (`learner_profiles.weekly_goal`, 1–7, default 3): the parent can always set it. Learners in Sunrise Trail and The Studio can set their own; for Little Builders it is the parent's choice.
+- **Shared wording** (`@lumora/core` `weekSummary`, plus `weekDates`, `monthGrid`, `shiftMonth`, `todayInSouthAfrica`, all tested): "3 learning days this week. Goal reached! You mastered Fractions." It is kind at zero and never mentions missed days.
+- **Screens, web and app**: a week strip of seven calm dots on the home page, a month calendar with the goal picker on Me, and learning days plus the goal for parents.
+- **API**: `GET /learners/{uuid}/calendar?month=YYYY-MM` (with `can_set_goal`), `PUT /learners/{uuid}/weekly-goal`. The home response now includes `learning_week`.
+- **POPIA export**: now has a `learning` section: goals, subjects, targets, mastery and its history, badges, coaching sessions, checks and tests, answers and learning days.
+- **Checks**: Pest passed 307 of 307, Larastan reported 0 errors, core tests passed 63 of 63, typecheck passed, and the Vite build and Expo Android export both completed.
 
 ## 4. Team A specification
 

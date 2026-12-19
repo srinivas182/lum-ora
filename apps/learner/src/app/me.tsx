@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Avatar } from '@/components/avatar';
+import { MonthCalendar } from '@/components/learning-calendar';
 import { PinGate } from '@/components/pin-gate';
 import { Button, WorldBadge, WorldScreen } from '@/components/ui';
 import { WorldNav } from '@/components/world-nav';
@@ -49,6 +50,7 @@ export default function Me() {
       <Button variant="dark" label={learner?.avatar_set ? 'Change my avatar' : 'Make my avatar'} onPress={() => router.push('/avatar')} />
 
       <MyProgress />
+      <MonthCalendar />
 
       <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border, borderRadius: world.radius.lg, flexDirection: 'column', alignItems: 'stretch' }]}>
         <Text style={[styles.section, { color: c.text }]}>{t('me.lowData')}{enabled ? ' · on' : ''}</Text>

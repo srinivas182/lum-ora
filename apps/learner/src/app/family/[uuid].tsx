@@ -5,7 +5,8 @@ import { AvatarBadge } from '@/components/avatar';
 import { ContactField, contactValue, type ContactMethod } from '@/components/contact-field';
 import { Card, GrownUpScreen, Row, Toggle } from '@/components/grown-up-ui';
 import { Button, CodeBoxes, Field, Input, Notice } from '@/components/ui';
-import { messageOf, request, type Learner, type LearnerPlan, type PlacementResult, MASTERY_LABEL, type MasteryView } from '@/lib/api';
+import { messageOf, request, type Learner, type LearnerPlan, type PlacementResult, MASTERY_LABEL, type CalendarView, type MasteryView } from '@/lib/api';
+import { GoalPicker } from '@/components/learning-calendar';
 import { gatePassedRecently } from '@/session/gate-pass';
 import { useSession } from '@/session/session';
 import { fontFamily } from '@/theme/world';
@@ -191,6 +192,7 @@ function LearningCard({ learner, token }: { learner: Learner; token: string | nu
         <Text style={styles.result}>Full topic tests are part of Premium and Platinum. {learner.first_name} can take a short 5-question check on each topic now. {learner.first_name} never sees this message.</Text>
       )}
       <DailyTarget learner={learner} token={token} />
+      <ParentWeek learner={learner} token={token} />
       {mastery && (
         <Text style={styles.result}>
           Mastery: {(['mastered', 'confident', 'practising'] as const).map((l) => `${mastery.topics.filter((t) => t.level === l).length} ${MASTERY_LABEL[l].toLowerCase()}`).join(' · ')}
@@ -220,6 +222,22 @@ function LearningCard({ learner, token }: { learner: Learner; token: string | nu
         </View>
       ))}
     </Card>
+  );
+}
+
+/** Learning days this week and the weekly goal (Sprint 5B). */
+function ParentWeek({ learner, token }: { learner: Learner; token: string | null }) {
+  const [data, setData] = useState<CalendarView | null>(null);
+  useEffect(() => {
+    request<{ data: CalendarView }>('GET', `/learners/${learner.uuid}/calendar`, undefined, token).then((r) => setData(r.data)).catch(() => undefined);
+  }, [learner.uuid, token]);
+  if (!data) return null;
+  return (
+    <View style={{ gap: 6, marginBottom: 8 }}>
+      <Text style={styles.subject}>Learning days</Text>
+      <Text style={styles.item}>{learner.first_name} learned on {data.week.days.length} of a goal of {data.week.goal} days this week, and {data.days.length} days this month. No streaks; a missed day costs nothing.</Text>
+      <GoalPicker learnerUuid={learner.uuid} goal={data.week.goal} token={token} onSaved={(wk) => setData({ ...data, week: wk })} />
+    </View>
   );
 }
 

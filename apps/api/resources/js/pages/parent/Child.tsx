@@ -6,7 +6,8 @@ import OwnLoginFlow from '../../components/OwnLoginFlow';
 import { ChildBadge, ChildFields, childProblems, ConsentList, type ChildDraft, type ConsentItem } from '../../components/family';
 import ParentLayout from '../../components/ParentLayout';
 import { Alert, ArrowLeft, Button, Card, Field, TextInput, WorldChip } from '../../components/ui';
-import { api, MASTERY_LABEL, messageOf, type Grade, type Learner, type LearnerPlan, type MasteryView, type PlacementResult } from '../../lib/api';
+import { api, MASTERY_LABEL, messageOf, type Grade, type Learner, type LearnerPlan, type MasteryView, type PlacementResult, type CalendarView } from '../../lib/api';
+import { GoalPicker } from '../../components/LearningCalendar';
 
 interface ConsentState {
     policy_version: string;
@@ -307,6 +308,7 @@ function LearningTab({ learner }: { learner: Learner }) {
                 </Card>
             )}
             <DailyTarget learnerUuid={learner.uuid} name={learner.first_name} />
+            <ParentWeek learnerUuid={learner.uuid} name={learner.first_name} />
             {mastery && (
                 <Card>
                     <h2 className="font-display text-lg font-extrabold">Mastery</h2>
@@ -386,6 +388,23 @@ function DailyTarget({ learnerUuid, name }: { learnerUuid: string; name: string 
                 </select>
             </label>
             {saved && <p className="mt-1 text-sm text-lumora-muted">Saved.</p>}
+        </Card>
+    );
+}
+
+/** Learning days this week and the weekly goal (Sprint 5B). */
+function ParentWeek({ learnerUuid, name }: { learnerUuid: string; name: string }) {
+    const [data, setData] = useState<CalendarView | null>(null);
+    useEffect(() => {
+        api<{ data: CalendarView }>('GET', `/api/v1/learners/${learnerUuid}/calendar`).then((r) => setData(r.data)).catch(() => undefined);
+    }, [learnerUuid]);
+    if (!data) return null;
+    return (
+        <Card>
+            <h2 className="font-display text-lg font-extrabold">Learning days</h2>
+            <p className="mt-1 text-sm text-lumora-muted">{name} learned on {data.week.days.length} of a goal of {data.week.goal} days this week, and {data.days.length} days this month. There are no streaks; a missed day costs nothing.</p>
+            <p className="mt-3 text-sm font-bold">Weekly goal</p>
+            <div className="mt-1"><GoalPicker learnerUuid={learnerUuid} goal={data.week.goal} onSaved={(wk) => setData({ ...data, week: wk })} /></div>
         </Card>
     );
 }

@@ -14,6 +14,7 @@ use App\Http\Controllers\Api\V1\Family\LearnerController;
 use App\Http\Controllers\Api\V1\Family\OwnLoginController;
 use App\Http\Controllers\Api\V1\Learning\AssessmentController;
 use App\Http\Controllers\Api\V1\Learning\AvatarController;
+use App\Http\Controllers\Api\V1\Learning\CalendarController;
 use App\Http\Controllers\Api\V1\Learning\CoachController;
 use App\Http\Controllers\Api\V1\Learning\HomeController;
 use App\Http\Controllers\Api\V1\Learning\LearningPlanController;
@@ -101,6 +102,8 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         Route::get('learners/{learner}/plan', [LearningPlanController::class, 'show'])->name('learners.plan.show');
         Route::get('learners/{learner}/home', [HomeController::class, 'show'])->name('learners.home.show');
         Route::put('learners/{learner}/home', [HomeController::class, 'update'])->name('learners.home.update');
+        Route::get('learners/{learner}/calendar', [CalendarController::class, 'show'])->name('learners.calendar.show');
+        Route::put('learners/{learner}/weekly-goal', [CalendarController::class, 'update'])->name('learners.weekly-goal.update');
         Route::post('learners/{learner}/topics/{topic:uuid}/coach', [CoachController::class, 'start'])->withoutScopedBindings()->name('learners.coach.start');
         Route::get('learners/{learner}/topics/{topic:uuid}/assessment', [AssessmentController::class, 'options'])->withoutScopedBindings()->name('learners.assessments.options');
         Route::post('learners/{learner}/topics/{topic:uuid}/assessments', [AssessmentController::class, 'start'])->withoutScopedBindings()->name('learners.assessments.start');

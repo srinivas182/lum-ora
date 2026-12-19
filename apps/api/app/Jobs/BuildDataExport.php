@@ -82,6 +82,27 @@ final class BuildDataExport implements ShouldQueue
                             'refunded' => 'R'.number_format($p->refunded_cents / 100, 2),
                         ])->all(),
                     ])->all(),
+                // Sprints 3–5: what the learner chose, did and achieved.
+                'learning' => [
+                    'goals' => DB::table('learner_goals')->where('learner_profile_id', $learner->id)->orderBy('id')->get(['goal_key', 'text'])->map(fn ($r): array => (array) $r)->all(),
+                    'subjects' => DB::table('learner_subjects')->join('subjects', 'subjects.id', '=', 'learner_subjects.subject_id')->where('learner_subjects.learner_profile_id', $learner->id)->pluck('subjects.name')->all(),
+                    'daily_target' => $learner->daily_target,
+                    'weekly_goal' => $learner->weekly_goal,
+                    'topic_mastery' => DB::table('topic_mastery')->join('topics', 'topics.id', '=', 'topic_mastery.topic_id')->where('topic_mastery.learner_profile_id', $learner->id)
+                        ->orderBy('topics.title')->get(['topics.title', 'topic_mastery.level', 'topic_mastery.updated_at'])->map(fn ($r): array => ['topic' => $r->title, 'level' => $r->level, 'updated_at' => (string) $r->updated_at])->all(),
+                    'mastery_history' => DB::table('mastery_events')->join('topics', 'topics.id', '=', 'mastery_events.topic_id')->where('mastery_events.learner_profile_id', $learner->id)
+                        ->orderBy('mastery_events.id')->get(['topics.title', 'mastery_events.from', 'mastery_events.to', 'mastery_events.reason', 'mastery_events.created_at'])->map(fn ($r): array => (array) $r)->all(),
+                    'badges' => DB::table('learner_badges')->join('badges', 'badges.id', '=', 'learner_badges.badge_id')->where('learner_badges.learner_profile_id', $learner->id)->get(['badges.name', 'learner_badges.earned_at'])->map(fn ($r): array => (array) $r)->all(),
+                    'coaching_sessions' => DB::table('coach_sessions')->join('topics', 'topics.id', '=', 'coach_sessions.topic_id')->where('coach_sessions.learner_profile_id', $learner->id)
+                        ->orderBy('coach_sessions.id')->get(['topics.title', 'coach_sessions.status', 'coach_sessions.started_at', 'coach_sessions.finished_at', 'coach_sessions.summary'])
+                        ->map(fn ($r): array => ['topic' => $r->title, 'status' => $r->status, 'started_at' => (string) $r->started_at, 'finished_at' => $r->finished_at, 'summary' => json_decode((string) $r->summary, true)])->all(),
+                    'checks_and_tests' => DB::table('assessment_attempts')->join('topics', 'topics.id', '=', 'assessment_attempts.topic_id')->where('assessment_attempts.learner_profile_id', $learner->id)
+                        ->orderBy('assessment_attempts.id')->get(['topics.title', 'assessment_attempts.kind', 'assessment_attempts.score', 'assessment_attempts.finished_at'])->map(fn ($r): array => (array) $r)->all(),
+                    'answers' => DB::table('assessment_responses')->join('topics', 'topics.id', '=', 'assessment_responses.topic_id')->where('assessment_responses.learner_profile_id', $learner->id)
+                        ->orderBy('assessment_responses.id')->get(['topics.title', 'assessment_responses.response', 'assessment_responses.correct', 'assessment_responses.answered_at'])
+                        ->map(fn ($r): array => ['topic' => $r->title, 'response' => json_decode((string) $r->response, true), 'correct' => (bool) $r->correct, 'answered_at' => (string) $r->answered_at])->all(),
+                    'learning_days' => DB::table('learning_days')->where('learner_profile_id', $learner->id)->orderBy('date')->get(['date', 'items', 'seconds'])->map(fn ($r): array => (array) $r)->all(),
+                ],
                 'activity' => Activity::query()
                     ->where('subject_type', $learner->getMorphClass())
                     ->where('subject_id', $learner->id)
