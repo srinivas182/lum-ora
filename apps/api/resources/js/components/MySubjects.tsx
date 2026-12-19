@@ -1,6 +1,7 @@
 import { worlds } from '@lumora/tokens';
 import { useEffect, useState } from 'react';
 import { api, messageOf } from '../lib/api';
+import { tr } from '../lib/i18n';
 
 type Row = { code: string; name: string };
 interface SubjectsView { subjects: Row[]; options: Record<string, Row[]>; rules: { electives: number }; locked: boolean }
@@ -27,7 +28,7 @@ export function MySubjects({ learnerUuid, world }: { learnerUuid: string; world:
         const keep = data.subjects.filter((s) => !electives.some((e) => e.code === s.code)).map((s) => s.code);
         try {
             await api('POST', `/api/v1/learners/${learnerUuid}/approvals`, { kind: 'subjects', codes: [...keep, ...picking] });
-            setNote('Sent! Your grown-up will see your request in Lumora.');
+            setNote(tr('ui.sent-your-grownup-will-see-your'));
             setPicking(null);
         } catch (e) {
             setNote(messageOf(e));
@@ -35,11 +36,11 @@ export function MySubjects({ learnerUuid, world }: { learnerUuid: string; world:
     }
 
     return (
-        <section className="space-y-3 border p-5" style={{ background: w.colors.surface, borderColor: w.colors.border, borderRadius: w.radius.lg }} aria-label="My subjects">
-            <h2 className="font-display text-lg font-extrabold">My subjects</h2>
+        <section className="space-y-3 border p-5" style={{ background: w.colors.surface, borderColor: w.colors.border, borderRadius: w.radius.lg }} aria-label={tr('ui.my-subjects')}>
+            <h2 className="font-display text-lg font-extrabold">{tr('ui.my-subjects')}</h2>
             <p className="text-sm">{data.subjects.map((s) => s.name).join(' · ')}</p>
             {picking === null ? (
-                <button type="button" onClick={() => { setPicking(current); setNote(null); }} className="text-sm font-bold underline">Ask to change my electives</button>
+                <button type="button" onClick={() => { setPicking(current); setNote(null); }} className="text-sm font-bold underline">{tr('ui.ask-to-change-my-electives')}</button>
             ) : (
                 <div className="space-y-2">
                     <p className="text-sm" style={{ color: w.colors.textMuted }}>Choose {need}. Your grown-up approves the change.</p>
@@ -53,8 +54,8 @@ export function MySubjects({ learnerUuid, world }: { learnerUuid: string; world:
                         ))}
                     </div>
                     <div className="flex gap-2">
-                        <button type="button" disabled={picking.length !== need} onClick={() => void ask()} className="rounded-full px-4 py-2 font-display font-extrabold disabled:opacity-40" style={{ background: w.colors.primary, color: w.colors.onPrimary }}>Send to my grown-up</button>
-                        <button type="button" onClick={() => setPicking(null)} className="rounded-full border px-4 py-2 font-bold" style={{ borderColor: w.colors.border }}>Cancel</button>
+                        <button type="button" disabled={picking.length !== need} onClick={() => void ask()} className="rounded-full px-4 py-2 font-display font-extrabold disabled:opacity-40" style={{ background: w.colors.primary, color: w.colors.onPrimary }}>{tr('ui.send-to-my-grownup')}</button>
+                        <button type="button" onClick={() => setPicking(null)} className="rounded-full border px-4 py-2 font-bold" style={{ borderColor: w.colors.border }}>{tr('common.cancel')}</button>
                     </div>
                 </div>
             )}

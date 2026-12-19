@@ -5,6 +5,7 @@ import LearnLayout, { type LearnPageProps } from '../../components/LearnLayout';
 import { Alert, Lumi } from '../../components/ui';
 import { api, MASTERY_LABEL, messageOf, type LearnerPlan, type PlanItem } from '../../lib/api';
 import { speak } from '../../lib/speech';
+import { tr } from '../../lib/i18n';
 
 /**
  * "My plan" (Sprint 3D), the same design as the app:
@@ -26,24 +27,24 @@ export default function Plan({ learner }: LearnPageProps) {
             .catch((e) => setError(messageOf(e)));
     }, [learner.uuid]);
 
-    if (error) return <LearnLayout title="My plan" active="learn"><Alert tone="error">{error}</Alert></LearnLayout>;
-    if (!plan) return <LearnLayout title="My plan" active="learn"><p>Loading…</p></LearnLayout>;
+    if (error) return <LearnLayout title={tr('ui.my-plan')} active="learn"><Alert tone="error">{error}</Alert></LearnLayout>;
+    if (!plan) return <LearnLayout title={tr('ui.my-plan')} active="learn"><p>{tr('ui.loading')}</p></LearnLayout>;
 
     if (!plan.available) {
         return (
-            <LearnLayout title="My plan" active="learn">
-                <Header world={world} title={world === 'little' ? 'Play and explore' : 'My plan'} />
+            <LearnLayout title={tr('ui.my-plan')} active="learn">
+                <Header world={world} title={world === 'little' ? tr('ui.play-and-explore') : tr('ui.my-plan')} />
                 <div className="flex items-center gap-4 rounded-3xl border p-5" style={{ borderColor: w.colors.border, background: w.colors.surface }}>
                     <Lumi size={64} mood="thinking" />
-                    <p className="font-bold">{learner.grade?.code?.startsWith('EY') ? 'Stories, sounds, counting and shapes are on their way.' : 'Your plan appears here once you’ve chosen your grade and subjects.'}</p>
+                    <p className="font-bold">{learner.grade?.code?.startsWith('EY') ? tr('ui.stories-sounds-counting-and-shapes-are') : tr('ui.your-plan-appears-here-once-youve')}</p>
                 </div>
             </LearnLayout>
         );
     }
 
     return (
-        <LearnLayout title="My plan" active="learn">
-            <Header world={world} title={world === 'little' ? 'Today' : 'My plan'} sub={`Term ${plan.term} · ${plan.year}`} />
+        <LearnLayout title={tr('ui.my-plan')} active="learn">
+            <Header world={world} title={world === 'little' ? tr('ui.today') : tr('ui.my-plan')} sub={tr('ui.term-year', { term: plan.term ?? '', year: plan.year ?? '' })} />
 
             {world === 'little' ? (
                 <div className="grid gap-4 sm:grid-cols-3">
@@ -52,16 +53,16 @@ export default function Plan({ learner }: LearnPageProps) {
                             onFocus={() => speak(item.title, learner.home_language ?? 'en')}>
                             <span className="text-6xl" aria-hidden>{['🌟', '🎈', '🧩'][i % 3]}</span>
                             <span className="font-display text-2xl font-extrabold">{item.title}</span>
-                            {!item.ready && <span className="text-sm font-bold opacity-70">Coming soon</span>}
+                            {!item.ready && <span className="text-sm font-bold opacity-70">{tr('ui.coming-soon')}</span>}
                         </TopicLink>
                     ))}
-                    {plan.today.length === 0 && <p className="text-xl font-bold">All done for now! 🎉</p>}
+                    {plan.today.length === 0 && <p className="text-xl font-bold">{tr('ui.all-done-for-now')}</p>}
                 </div>
             ) : (
                 <>
                     {plan.today.length > 0 && (
-                        <section aria-label="Next up">
-                            <h2 className="mb-2 font-display text-lg font-extrabold">Next up</h2>
+                        <section aria-label={tr('ui.next-up')}>
+                            <h2 className="mb-2 font-display text-lg font-extrabold">{tr('ui.next-up')}</h2>
                             <div className="grid gap-3 sm:grid-cols-3">
                                 {plan.today.map((item) => (
                                     <TopicLink key={item.topic} item={item} className="block border p-4" style={{ background: w.colors.surface, borderColor: w.colors.border, borderRadius: w.radius.md }}>
@@ -73,7 +74,7 @@ export default function Plan({ learner }: LearnPageProps) {
                         </section>
                     )}
 
-                    <div className="flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Subjects">
+                    <div className="flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label={tr('ui.subjects')}>
                         {plan.subjects.map((s) => (
                             <button key={s.code} role="tab" type="button" aria-selected={subject === s.code} onClick={() => setSubject(s.code)}
                                 className="shrink-0 rounded-full border px-4 py-2 text-sm font-bold"
@@ -85,7 +86,7 @@ export default function Plan({ learner }: LearnPageProps) {
 
                     {plan.subjects.filter((s) => s.code === subject).map((s) => (
                         s.items.length === 0 ? (
-                            <p key={s.code} className="rounded-2xl border p-5 font-bold" style={{ borderColor: w.colors.border, background: w.colors.surface }}>{s.name} topics are coming soon.</p>
+                            <p key={s.code} className="rounded-2xl border p-5 font-bold" style={{ borderColor: w.colors.border, background: w.colors.surface }}>{tr('ui.subject-coming-soon', { subject: s.name })}</p>
                         ) : world === 'rising' ? (
                             <ol key={s.code} className="relative ml-4 space-y-4 border-l-4 border-dashed pl-8" style={{ borderColor: w.colors.border }} aria-label={`${s.name} trail`}>
                                 {s.items.map((item) => (
@@ -106,9 +107,9 @@ export default function Plan({ learner }: LearnPageProps) {
                                 {s.items.map((item) => (
                                     <li key={item.topic}>
                                         <TopicLink item={item} className="flex items-center gap-4 px-4 py-3">
-                                            <span className="w-6 text-center font-bold" aria-label={item.status === 'done' ? 'Done' : 'To do'}>{item.status === 'done' ? '✓' : '○'}</span>
+                                            <span className="w-6 text-center font-bold" aria-label={item.status === 'done' ? tr('discovery.done') : 'To do'}>{item.status === 'done' ? '✓' : '○'}</span>
                                             <span className="flex-1"><span className="block font-bold">{item.title}</span><Badge item={item} /></span>
-                                            {!item.ready && <span className="text-xs font-bold opacity-60">Coming soon</span>}
+                                            {!item.ready && <span className="text-xs font-bold opacity-60">{tr('ui.coming-soon')}</span>}
                                         </TopicLink>
                                     </li>
                                 ))}
@@ -131,11 +132,11 @@ function Header({ world, title, sub }: { world: keyof typeof worlds; title: stri
 }
 
 function Badge({ item }: { item: PlanItem }) {
-    if (item.review_due) return <span className="text-xs font-bold opacity-80">Time for a quick review</span>;
+    if (item.review_due) return <span className="text-xs font-bold opacity-80">{tr('ui.time-for-a-quick-review')}</span>;
     if (item.mastery && item.mastery !== 'not_started' && item.kind === 'grade') return <span className="text-xs font-bold opacity-80">{item.mastery === 'mastered' ? '★ ' : ''}{MASTERY_LABEL[item.mastery]}</span>;
-    if (item.kind === 'catch_up') return <span className="text-xs font-bold opacity-80">Catch-up · {item.grade} · {item.reason}</span>;
-    if (item.needs_work) return <span className="text-xs font-bold opacity-80">Let’s work on this</span>;
-    return <span className="text-xs font-bold opacity-60">{item.grade} · Term {item.term}</span>;
+    if (item.kind === 'catch_up') return <span className="text-xs font-bold opacity-80">{tr('ui.catch-up')} · {item.grade} · {item.reason}</span>;
+    if (item.needs_work) return <span className="text-xs font-bold opacity-80">{tr('ui.lets-work-on-this')}</span>;
+    return <span className="text-xs font-bold opacity-60">{item.grade} · {tr('ui.term-n', { term: item.term })}</span>;
 }
 
 function TopicLink({ item, children, className, style, onFocus }: { item: PlanItem; children: React.ReactNode; className?: string; style?: React.CSSProperties; onFocus?: () => void }) {

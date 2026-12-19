@@ -10,6 +10,7 @@ import { useLowData } from '@/theme/low-data';
 import { deviceReadAloud } from '@/speech/read-aloud';
 import { useSession } from '@/session/session';
 import { fontFamily, useWorld } from '@/theme/world';
+import { tr } from '@/i18n/tr';
 
 /**
  * "My plan" (Sprint 3D) behind the Learn door, the same design as the website:
@@ -45,11 +46,11 @@ export function PlanScreen() {
 
   return (
     <WorldScreen footer={<WorldNav />}>
-      <Text accessibilityRole="header" style={[styles.title, { color: c.text, fontSize: (little ? 34 : 28) * world.typeScale }]}>{little ? 'Today' : 'My plan'}</Text>
-      {plan?.available && <Text style={[styles.sub, { color: c.textMuted }]}>Term {plan.term} · {plan.year}</Text>}
+      <Text accessibilityRole="header" style={[styles.title, { color: c.text, fontSize: (little ? 34 : 28) * world.typeScale }]}>{little ? tr('ui.today') : tr('ui.my-plan')}</Text>
+      {plan?.available && <Text style={[styles.sub, { color: c.textMuted }]}>{tr('ui.term-year', { term: plan.term ?? '', year: plan.year ?? '' })}</Text>}
       {error && <Notice tone="error">{error}</Notice>}
-      {!plan ? <Text style={{ color: c.textMuted }}>Loading…</Text> : !plan.available ? (
-        <LumiSays text={learner?.grade?.code?.startsWith('EY') ? 'Stories, sounds, counting and shapes are on their way.' : 'Your plan appears here once you’ve chosen your grade and subjects.'} mood="thinking" />
+      {!plan ? <Text style={{ color: c.textMuted }}>{tr('ui.loading')}</Text> : !plan.available ? (
+        <LumiSays text={learner?.grade?.code?.startsWith('EY') ? tr('ui.stories-sounds-counting-and-shapes-are') : tr('ui.your-plan-appears-here-once-youve')} mood="thinking" />
       ) : little ? (
         <View style={{ gap: 14 }}>
           {plan.today.map((item, i) => (
@@ -57,16 +58,16 @@ export function PlanScreen() {
               style={[styles.bigCard, { backgroundColor: i % 2 === 0 ? c.accentSoft : c.surface, borderColor: c.border, borderRadius: world.radius.lg }]}>
               <Text style={{ fontSize: 52 }}>{['🌟', '🎈', '🧩'][i % 3]}</Text>
               <Text style={[styles.bigText, { color: c.text }]}>{item.title}</Text>
-              {!item.ready && <Text style={[styles.badge, { color: c.textMuted }]}>Coming soon</Text>}
+              {!item.ready && <Text style={[styles.badge, { color: c.textMuted }]}>{tr('ui.coming-soon')}</Text>}
             </Pressable>
           ))}
-          {plan.today.length === 0 && <Text style={[styles.bigText, { color: c.text }]}>All done for now! 🎉</Text>}
+          {plan.today.length === 0 && <Text style={[styles.bigText, { color: c.text }]}>{tr('ui.all-done-for-now')}</Text>}
         </View>
       ) : (
         <View style={{ gap: 14 }}>
           {plan.today.length > 0 && (
             <View style={{ gap: 8 }}>
-              <Text style={[styles.section, { color: c.text }]}>Next up</Text>
+              <Text style={[styles.section, { color: c.text }]}>{tr('ui.next-up')}</Text>
               {plan.today.map((item) => <ItemCard key={item.topic} item={item} onPress={() => open(item)} />)}
             </View>
           )}
@@ -79,7 +80,7 @@ export function PlanScreen() {
             ))}
           </ScrollView>
           {plan.subjects.filter((s) => s.code === subject).map((s) => (
-            s.items.length === 0 ? <Notice key={s.code} tone="info">{`${s.name} topics are coming soon.`}</Notice> : (
+            s.items.length === 0 ? <Notice key={s.code} tone="info">{tr('ui.subject-coming-soon', { subject: s.name })}</Notice> : (
               <View key={s.code} style={world.key === 'rising' ? [styles.trail, { borderColor: c.border }] : { gap: 8 }}>
                 {s.items.map((item) => (
                   <View key={item.topic} style={world.key === 'rising' ? styles.stop : undefined}>
@@ -99,14 +100,14 @@ export function PlanScreen() {
 function ItemCard({ item, onPress }: { item: PlanItem; onPress: () => void }) {
   const { world } = useWorld();
   const c = world.colors;
-  const level = item.review_due ? 'Time for a quick review' : item.kind === 'grade' && item.mastery && item.mastery !== 'not_started' ? `${item.mastery === 'mastered' ? '★ ' : ''}${MASTERY_LABEL[item.mastery]}` : null;
-  const badge = (item.kind === 'catch_up' ? `Catch-up · ${item.grade} · ${item.reason}` : item.needs_work ? 'Let’s work on this' : `${item.grade} · Term ${item.term}`) + (level ? ` · ${level}` : '');
+  const level = item.review_due ? tr('ui.time-for-a-quick-review') : item.kind === 'grade' && item.mastery && item.mastery !== 'not_started' ? `${item.mastery === 'mastered' ? '★ ' : ''}${MASTERY_LABEL[item.mastery]}` : null;
+  const badge = (item.kind === 'catch_up' ? `${tr('ui.catch-up')} · ${item.grade} · ${item.reason}` : item.needs_work ? tr('ui.lets-work-on-this') : `${item.grade} · ${tr('ui.term-n', { term: item.term })}`) + (level ? ` · ${level}` : '');
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={`${item.title}. ${badge}${item.status === 'done' ? '. Done' : ''}`} onPress={onPress}
       style={[styles.card, { backgroundColor: c.surface, borderColor: c.border, borderRadius: world.radius.md, minHeight: world.touchTarget }]}>
       <Text style={[styles.badge, { color: c.textMuted }]}>{badge}</Text>
       <Text style={[styles.cardTitle, { color: c.text }]}>{item.status === 'done' ? '✓ ' : ''}{item.title}</Text>
-      {!item.ready && <Text style={[styles.badge, { color: c.textMuted }]}>Coming soon</Text>}
+      {!item.ready && <Text style={[styles.badge, { color: c.textMuted }]}>{tr('ui.coming-soon')}</Text>}
     </Pressable>
   );
 }

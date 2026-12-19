@@ -14,9 +14,19 @@ export interface LearningWeek {
 
 const join = (items: string[]): string => (items.length <= 1 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`);
 
-/** "3 learning days this week. You mastered Fractions." Kind at zero; never mentions missed days. */
-export function weekSummary(week: LearningWeek, world: 'little' | 'rising' | 'future'): string {
+/**
+ * "3 learning days this week. You mastered Fractions." Kind at zero; never
+ * mentions missed days. English or isiZulu (Sprint 7E).
+ */
+export function weekSummary(week: LearningWeek, world: 'little' | 'rising' | 'future', lang: string = 'en'): string {
   const n = week.days.length;
+  if (lang === 'zu') {
+    const mastered = week.mastered.length > 0 ? ` Usuyazi kahle: ${week.mastered.slice(0, 3).join(', ')}.` : '';
+    if (world === 'little') return n === 0 ? 'Masidlale futhi sifunde kuleli sonto!' : `Ufunde ${n === 1 ? 'usuku olu-1' : `izinsuku ezingu-${n}`} kuleli sonto!${mastered}`;
+    if (n === 0) return `Isonto elisha: umgomo wakho ${week.goal === 1 ? 'usuku olu-1' : `izinsuku ezingu-${week.goal}`} zokufunda.`;
+    const days = `${n === 1 ? 'Usuku olu-1' : `Izinsuku ezingu-${n}`} zokufunda kuleli sonto`;
+    return week.met ? `${days}. Umgomo ufinyelelwe!${mastered}` : `${days} kwezingu-${week.goal}.${mastered}`;
+  }
   const mastered = week.mastered.length > 0 ? ` You mastered ${join(week.mastered.slice(0, 3))}.` : '';
   if (world === 'little') {
     return n === 0 ? 'Let’s play and learn this week!' : `You learned on ${n} ${n === 1 ? 'day' : 'days'} this week!${mastered}`;

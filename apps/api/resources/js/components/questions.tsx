@@ -1,6 +1,7 @@
 import { markLabel, numberLineMarks, type LearnerQuestion, type Response } from '@lumora/core';
 import { worlds, type WorldKey } from '@lumora/tokens';
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { tr } from '../lib/i18n';
 
 /**
  * Question formats on the website (Sprint 4B), the same props and design as
@@ -65,7 +66,7 @@ function Choice(p: P) {
     const pictures = (p.q.options ?? []).some((o) => o.image_svg);
     return (
         <div>
-            {multiple && <p className="mb-2 text-sm font-bold opacity-75">Choose all that are right.</p>}
+            {multiple && <p className="mb-2 text-sm font-bold opacity-75">{tr('ui.choose-all-that-are-right')}</p>}
             <div className={`grid gap-3 ${pictures || p.little ? 'grid-cols-2' : 'sm:grid-cols-2'}`} role={multiple ? 'group' : 'radiogroup'}>
                 {(p.q.options ?? []).map((o) => (
                     <Tile key={o.id} p={p} disabled={p.disabled} selected={chosen.includes(o.id)} label={o.alt ?? o.text}
@@ -86,11 +87,11 @@ function Numeric(p: P) {
     useEffect(() => setValue(''), [p.q.uuid]);
     return (
         <form className="flex flex-wrap gap-3" onSubmit={(e) => { e.preventDefault(); if (value.trim()) p.onAnswer({ value: value.trim() }); }}>
-            <label className="sr-only" htmlFor={`n-${p.q.uuid}`}>Your answer</label>
+            <label className="sr-only" htmlFor={`n-${p.q.uuid}`}>{tr('ui.your-answer')}</label>
             <input id={`n-${p.q.uuid}`} autoFocus inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} disabled={p.disabled}
                 className="flex-1 border-2 px-4 text-2xl font-bold" style={{ minHeight: p.target, borderRadius: p.radius, borderColor: p.colors.border, background: p.colors.surface }} />
             <button type="submit" disabled={p.disabled || !value.trim()} className="px-6 font-display text-lg font-extrabold disabled:opacity-50"
-                style={{ minHeight: p.target, borderRadius: p.radius, background: p.colors.primary, color: p.colors.onPrimary }}>Done</button>
+                style={{ minHeight: p.target, borderRadius: p.radius, background: p.colors.primary, color: p.colors.onPrimary }}>{tr('discovery.done')}</button>
         </form>
     );
 }
@@ -110,7 +111,7 @@ function Order(p: P) {
     });
     return (
         <div>
-            <ol className="space-y-2" aria-label="Put these in order">
+            <ol className="space-y-2" aria-label={tr('ui.put-these-in-order')}>
                 {order.map((id, i) => (
                     <li key={id} draggable={!p.disabled} onDragStart={() => setDragging(id)} onDragOver={(e) => e.preventDefault()}
                         onDrop={() => { if (dragging) move(order.indexOf(dragging), i); setDragging(null); }}
@@ -136,9 +137,9 @@ function Sort(p: P) {
     const loose = items.filter((i) => !placement[i.id]);
     return (
         <div>
-            <div className="flex min-h-14 flex-wrap gap-2" aria-label="Items to sort">
+            <div className="flex min-h-14 flex-wrap gap-2" aria-label={tr('ui.items-to-sort')}>
                 {loose.map((i) => <Tile key={i.id} p={p} disabled={p.disabled} selected={picked === i.id} onClick={() => setPicked(picked === i.id ? null : i.id)}>{i.text}</Tile>)}
-                {loose.length === 0 && <span className="self-center text-sm opacity-60">All sorted. Tap an item in a group to move it.</span>}
+                {loose.length === 0 && <span className="self-center text-sm opacity-60">{tr('ui.all-sorted-tap-an-item-in')}</span>}
             </div>
             <div className="mt-4 grid gap-3" style={{ gridTemplateColumns: `repeat(${Math.min(3, p.q.buckets?.length ?? 2)}, minmax(0, 1fr))` }}>
                 {(p.q.buckets ?? []).map((b) => (
@@ -202,7 +203,7 @@ function Build(p: P) {
         <div>
             <div className="flex min-h-16 flex-wrap items-center gap-2 border-2 border-dashed p-2" style={{ borderRadius: p.radius, borderColor: p.colors.text }} aria-label={`Your answer: ${parts.map(text).join(' ') || 'empty'}`}>
                 {parts.map((id, i) => <Tile key={`${id}-${i}`} p={p} disabled={p.disabled} label={`${text(id)}, tap to remove`} onClick={() => setParts((x) => x.filter((_, j) => j !== i))}>{text(id)}</Tile>)}
-                {parts.length === 0 && <span className="px-2 opacity-60">Tap the pieces below</span>}
+                {parts.length === 0 && <span className="px-2 opacity-60">{tr('ui.tap-the-pieces-below')}</span>}
             </div>
             <div className="mt-3 flex flex-wrap gap-2">
                 {(p.q.parts ?? []).filter((x) => !parts.includes(x.id)).map((x) => <Tile key={x.id} p={p} disabled={p.disabled} onClick={() => setParts((y) => [...y, x.id])}>{x.text}</Tile>)}
@@ -223,7 +224,7 @@ function NumberLine(p: P) {
     const labelEvery = Math.ceil(marks.length / 11);
     return (
         <div>
-            <div role="slider" tabIndex={0} aria-label="Number line" aria-valuemin={min} aria-valuemax={max} aria-valuenow={index !== null ? marks[index] : undefined} aria-valuetext={index !== null ? markLabel(marks[index]!) : 'not placed'}
+            <div role="slider" tabIndex={0} aria-label={tr('ui.number-line')} aria-valuemin={min} aria-valuemax={max} aria-valuenow={index !== null ? marks[index] : undefined} aria-valuetext={index !== null ? markLabel(marks[index]!) : 'not placed'}
                 onKeyDown={(e) => {
                     if (e.key === 'ArrowRight' || e.key === 'ArrowUp') { e.preventDefault(); setIndex((i) => Math.min(marks.length - 1, (i ?? -1) + 1)); }
                     if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') { e.preventDefault(); setIndex((i) => Math.max(0, (i ?? 1) - 1)); }

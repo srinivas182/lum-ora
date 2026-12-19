@@ -4,9 +4,10 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { request, type CalendarView } from '@/lib/api';
 import { useSession } from '@/session/session';
 import { fontFamily, useWorld } from '@/theme/world';
+import { currentLocale, tr } from '@/i18n/tr';
 
-const DAY = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
-const DAY_NAME = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+const DAY = () => tr('ui.day-letters').split(',');
+const DAY_NAME = () => [tr('ui.monday'), tr('ui.tuesday'), tr('ui.wednesday'), tr('ui.thursday'), tr('ui.friday'), tr('ui.saturday'), tr('ui.sunday')];
 
 /** This week as seven calm dots and one kind sentence (Sprint 5B), as on the website. */
 export function WeekStrip({ week }: { week: LearningWeek }) {
@@ -14,17 +15,17 @@ export function WeekStrip({ week }: { week: LearningWeek }) {
   const c = world.colors;
   const today = todayInSouthAfrica();
   return (
-    <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border, borderRadius: world.radius.lg }]} accessibilityLabel="My learning week">
-      <Text style={[styles.h2, { color: c.text }]}>{weekSummary(week, world.key)}</Text>
+    <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border, borderRadius: world.radius.lg }]} accessibilityLabel={tr('ui.my-learning-week')}>
+      <Text style={[styles.h2, { color: c.text }]}>{weekSummary(week, world.key, currentLocale())}</Text>
       <View style={styles.strip}>
         {weekDates(today).map((d, i) => {
           const learned = week.days.includes(d);
           return (
-            <View key={d} style={styles.day} accessible accessibilityLabel={`${DAY_NAME[i]}${learned ? ', learned' : ''}`}>
+            <View key={d} style={styles.day} accessible accessibilityLabel={`${DAY_NAME()[i]}${learned ? ', learned' : ''}`}>
               <View style={[styles.dot, { borderColor: d === today ? c.primary : c.border, backgroundColor: learned ? c.accent : 'transparent' }]}>
                 <Text style={[styles.dotText, { color: learned ? '#FFFFFF' : c.textMuted }]}>{learned ? '✓' : ''}</Text>
               </View>
-              <Text style={[styles.small, { color: c.textMuted }]}>{DAY[i]}</Text>
+              <Text style={[styles.small, { color: c.textMuted }]}>{DAY()[i]}</Text>
             </View>
           );
         })}
@@ -38,7 +39,7 @@ export function GoalPicker({ learnerUuid, goal, token, onSaved }: { learnerUuid:
   const [value, setValue] = useState(goal);
   useEffect(() => setValue(goal), [goal]);
   return (
-    <View style={styles.goals} accessibilityRole="radiogroup" accessibilityLabel="Learning days a week">
+    <View style={styles.goals} accessibilityRole="radiogroup" accessibilityLabel={tr('ui.learning-days-a-week')}>
       {[1, 2, 3, 4, 5, 6, 7].map((n) => (
         <Pressable key={n} accessibilityRole="radio" accessibilityState={{ checked: value === n }}
           onPress={() => { setValue(n); void request<{ data: LearningWeek }>('PUT', `/learners/${learnerUuid}/weekly-goal`, { weekly_goal: n }, token).then((r) => onSaved?.(r.data)).catch(() => undefined); }}
@@ -65,18 +66,18 @@ export function MonthCalendar() {
   }, [learner, month, token]);
   if (!data || !learner) return null;
   const learned = new Map(data.days.map((d) => [d.date, d]));
-  const label = new Date(`${month}-01T12:00:00Z`).toLocaleDateString('en-ZA', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+  const label = `${tr('ui.months').split(',')[Number(month.slice(5, 7)) - 1] ?? ''} ${month.slice(0, 4)}`;
   return (
-    <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border, borderRadius: world.radius.lg }]} accessibilityLabel="My learning days">
+    <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border, borderRadius: world.radius.lg }]} accessibilityLabel={tr('ui.my-learning-days')}>
       <View style={styles.head}>
-        <Text style={[styles.h2, { color: c.text }]}>My learning days</Text>
+        <Text style={[styles.h2, { color: c.text }]}>{tr('ui.my-learning-days')}</Text>
         <View style={styles.nav}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Previous month" onPress={() => setMonth(shiftMonth(month, -1))} style={styles.navBtn}><Text style={[styles.h2, { color: c.text }]}>‹</Text></Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel={tr('ui.previous-month')} onPress={() => setMonth(shiftMonth(month, -1))} style={styles.navBtn}><Text style={[styles.h2, { color: c.text }]}>‹</Text></Pressable>
           <Text style={[styles.small, { color: c.text, fontSize: 14 }]}>{label}</Text>
-          <Pressable accessibilityRole="button" accessibilityLabel="Next month" disabled={month >= today.slice(0, 7)} onPress={() => setMonth(shiftMonth(month, 1))} style={[styles.navBtn, month >= today.slice(0, 7) && { opacity: 0.3 }]}><Text style={[styles.h2, { color: c.text }]}>›</Text></Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel={tr('ui.next-month')} disabled={month >= today.slice(0, 7)} onPress={() => setMonth(shiftMonth(month, 1))} style={[styles.navBtn, month >= today.slice(0, 7) && { opacity: 0.3 }]}><Text style={[styles.h2, { color: c.text }]}>›</Text></Pressable>
         </View>
       </View>
-      <View style={styles.row}>{DAY.map((d, i) => <Text key={i} style={[styles.cellHead, { color: c.textMuted }]}>{d}</Text>)}</View>
+      <View style={styles.row}>{DAY().map((d, i) => <Text key={i} style={[styles.cellHead, { color: c.textMuted }]}>{d}</Text>)}</View>
       {monthGrid(month).map((row, r) => (
         <View key={r} style={styles.row}>
           {row.map((d, i) => {
@@ -84,7 +85,7 @@ export function MonthCalendar() {
             return (
               <View key={i} style={styles.cell}>
                 {d && (
-                  <View accessible accessibilityLabel={`${d}${day ? `, learned for about ${day.minutes} minutes` : ''}`}
+                  <View accessible accessibilityLabel={`${d}${day ? `, ${tr('ui.learned-minutes', { n: day.minutes })}` : ''}`}
                     style={[styles.date, { backgroundColor: day ? c.accent : 'transparent', borderColor: d === today ? c.primary : 'transparent' }]}>
                     <Text style={[styles.dateText, { color: day ? '#FFFFFF' : d > today ? c.border : c.text }]}>{Number(d.slice(8))}</Text>
                   </View>
@@ -94,10 +95,10 @@ export function MonthCalendar() {
           })}
         </View>
       ))}
-      <Text style={[styles.body, { color: c.textMuted }]}>{data.days.length} learning {data.days.length === 1 ? 'day' : 'days'} this month. Missed days don’t matter; every day you learn counts.</Text>
+      <Text style={[styles.body, { color: c.textMuted }]}>{tr('ui.month-line', { n: data.days.length })}</Text>
       {data.can_set_goal && (
         <View style={{ gap: 6 }}>
-          <Text style={[styles.small, { color: c.text, fontSize: 14 }]}>My weekly goal: learning days a week</Text>
+          <Text style={[styles.small, { color: c.text, fontSize: 14 }]}>{tr('ui.my-weekly-goal-learning-days-a')}</Text>
           <GoalPicker learnerUuid={learner.uuid} goal={data.week.goal} token={token} onSaved={(wk) => setData({ ...data, week: wk })} />
         </View>
       )}

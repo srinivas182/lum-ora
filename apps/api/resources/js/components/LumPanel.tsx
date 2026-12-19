@@ -6,6 +6,7 @@ import { api, ApiError, messageOf, type LumContext, type LumMessage, type LumRep
 import { speak, stopReading } from '../lib/speech';
 import { RichText } from './RichText';
 import { Lumi } from './ui';
+import { tr } from '../lib/i18n';
 
 type WorldKey = keyof typeof worlds;
 
@@ -30,14 +31,14 @@ const recogniserClass = (): (new () => Recogniser) | null => {
     return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
 };
 
-const TOOLS: { key: LumTool; label: string; ask: string }[] = [
-    { key: 'summarise', label: 'Summarise this lesson', ask: 'Summarise this lesson for me.' },
-    { key: 'quiz', label: 'Quiz me', ask: 'Quiz me on this topic.' },
-    { key: 'explain_differently', label: 'Explain differently', ask: 'Explain this in a different way.' },
-    { key: 'flashcards', label: 'Make flashcards', ask: 'Make flashcards for this topic.' },
+const TOOLS = (): { key: LumTool; label: string; ask: string }[] => [
+    { key: 'summarise', label: tr('ui.summarise-this-lesson'), ask: tr('ui.summarise-this-lesson-for-me') },
+    { key: 'quiz', label: 'Quiz me', ask: tr('ui.quiz-me-on-this-topic') },
+    { key: 'explain_differently', label: tr('ui.explain-differently'), ask: tr('ui.explain-this-in-a-different-way') },
+    { key: 'flashcards', label: tr('ui.make-flashcards'), ask: tr('ui.make-flashcards-for-this-topic') },
 ];
-const REASONS: { key: string; label: string }[] = [
-    { key: 'wrong', label: 'Something is wrong' }, { key: 'confusing', label: 'Confusing' }, { key: 'too_long', label: 'Too long' }, { key: 'not_helpful', label: 'Not helpful' }, { key: 'unkind', label: 'Not kind' },
+const REASONS = (): { key: string; label: string }[] => [
+    { key: 'wrong', label: tr('ui.something-is-wrong') }, { key: 'confusing', label: tr('ui.confusing') }, { key: 'too_long', label: tr('ui.too-long') }, { key: 'not_helpful', label: tr('ui.not-helpful') }, { key: 'unkind', label: tr('ui.not-kind') },
 ];
 
 /**
@@ -203,9 +204,9 @@ export function LumPanel({ learnerUuid, world, language, context, onClose, title
     const canVoice = !!status?.voice && recogniserClass() !== null;
     const closed = status && !status.available;
     const chips = little ? [] : [
-        ...(context.type === 'item' && context.finished ? ['Why is my answer wrong?'] : []),
-        ...(context.type === 'item' ? ['Give me a hint'] : []),
-        ...(hasTopic ? ['Explain it another way', 'Show me an example'] : ['What should I learn next?']),
+        ...(context.type === 'item' && context.finished ? [tr('ui.why-is-my-answer-wrong')] : []),
+        ...(context.type === 'item' ? [tr('ui.give-me-a-hint')] : []),
+        ...(hasTopic ? [tr('ui.explain-it-another-way'), tr('ui.show-me-an-example')] : [tr('ui.what-should-i-learn-next')]),
     ];
     const lastLumi = [...messages].reverse().find((m) => m.role === 'lumi');
     const shown = (m: LumMessage) => (reveal?.uuid === m.uuid ? m.text.split(/(\s+)/).slice(0, reveal.words).join('') : m.text);
@@ -213,39 +214,39 @@ export function LumPanel({ learnerUuid, world, language, context, onClose, title
     const chat = (
         <div className="flex min-h-0 flex-1 flex-col">
             <div className="flex-1 space-y-3 overflow-y-auto p-4" aria-live="polite">
-                <p className="text-center text-xs" style={{ color: w.colors.textMuted }}>{studio ? 'Your chats with Lumi are private.' : 'Your grown-up can see these chats.'}</p>
+                <p className="text-center text-xs" style={{ color: w.colors.textMuted }}>{studio ? tr('ui.your-chats-with-lumi-are-private') : tr('ui.your-grownup-can-see-these-chats')}</p>
                 {messages.length === 0 && !closed && (
                     <div className={`rounded-2xl p-4 ${little ? 'text-xl font-bold' : ''}`} style={{ background: w.colors.accentSoft }}>
-                        {context.type === 'item' ? 'Stuck on this question? Tell me what you tried, and I’ll give you a hint.' : little ? 'Hi! Tap the mic and ask me anything.' : 'Ask about anything in your lessons. You can type, talk or send a photo of the question.'}
+                        {context.type === 'item' ? tr('ui.stuck-on-this-question-tell-me') : little ? tr('ui.hi-tap-the-mic-and-ask') : tr('ui.ask-about-anything-in-your-lessons')}
                     </div>
                 )}
                 {messages.map((m) => (
                     <div key={m.uuid} className={m.role === 'learner' ? 'flex justify-end' : 'flex flex-col items-start gap-2'}>
                         <div className="max-w-[88%] rounded-2xl px-4 py-3" style={m.role === 'learner' ? { background: w.colors.primary, color: w.colors.onPrimary } : { background: w.colors.surface, border: `1px solid ${w.colors.border}` }}>
                             {m.input === 'photo' && m.role === 'learner' && <span className="mb-1 block text-xs font-bold opacity-80">📷 Photo</span>}
-                            {m.withdrawn ? <span className="text-sm italic opacity-70">Thanks for telling us. Lumi will say it another way.</span>
+                            {m.withdrawn ? <span className="text-sm italic opacity-70">{tr('ui.thanks-for-telling-us-lumi-will')}</span>
                                 : m.role === 'lumi' && !little
                                 ? <RichText text={shown(m)} maths={studio} className={studio ? 'text-[15px]' : ''} />
                                 : <span className={`whitespace-pre-line ${little && m.role === 'lumi' ? 'text-xl' : ''}`}>{shown(m)}</span>}
                             {m.role === 'lumi' && reveal?.uuid !== m.uuid && !m.withdrawn && (
                                 <span className="mt-2 flex flex-wrap items-center gap-2">
-                                    {m.sources.map((s) => <Link key={s.topic} href={`/learn/topics/${s.topic}`} className="rounded-full px-2.5 py-1 text-xs font-bold" style={{ background: w.colors.accentSoft }}>From your lesson: {s.title}</Link>)}
-                                    <button type="button" aria-label="Read aloud" onClick={() => speak(speakable(m.text), m.language ?? 'en')} className="h-8 w-8 rounded-full text-sm hover:bg-black/5">🔊</button>
+                                    {m.sources.map((s) => <Link key={s.topic} href={`/learn/topics/${s.topic}`} className="rounded-full px-2.5 py-1 text-xs font-bold" style={{ background: w.colors.accentSoft }}>{tr('ui.from-your-lesson', { title: s.title })}</Link>)}
+                                    <button type="button" aria-label={tr('ui.read-aloud')} onClick={() => speak(speakable(m.text), m.language ?? 'en')} className="h-8 w-8 rounded-full text-sm hover:bg-black/5">🔊</button>
                                     {!little && <>
-                                        <button type="button" aria-label="Helpful" aria-pressed={m.feedback === 'up'} onClick={() => void rate(m, 'up')} className={`h-8 w-8 rounded-full text-sm hover:bg-black/5 ${m.feedback === 'up' ? 'bg-black/10' : ''}`}>👍</button>
-                                        <button type="button" aria-label="Not helpful" aria-pressed={m.feedback === 'down'} onClick={() => void rate(m, 'down')} className={`h-8 w-8 rounded-full text-sm hover:bg-black/5 ${m.feedback === 'down' ? 'bg-black/10' : ''}`}>👎</button>
-                                        <button type="button" onClick={() => void reportWording(m)} className="text-xs font-bold underline opacity-70">Report wording</button>
+                                        <button type="button" aria-label={tr('ui.helpful')} aria-pressed={m.feedback === 'up'} onClick={() => void rate(m, 'up')} className={`h-8 w-8 rounded-full text-sm hover:bg-black/5 ${m.feedback === 'up' ? 'bg-black/10' : ''}`}>👍</button>
+                                        <button type="button" aria-label={tr('ui.not-helpful')} aria-pressed={m.feedback === 'down'} onClick={() => void rate(m, 'down')} className={`h-8 w-8 rounded-full text-sm hover:bg-black/5 ${m.feedback === 'down' ? 'bg-black/10' : ''}`}>👎</button>
+                                        <button type="button" onClick={() => void reportWording(m)} className="text-xs font-bold underline opacity-70">{tr('ui.report-wording')}</button>
                                     </>}
                                 </span>
                             )}
                             {reasonFor === m.uuid && (
-                                <span className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="What was wrong?">
-                                    {REASONS.map((r) => <button key={r.key} type="button" onClick={() => void rate(m, 'down', r.key)} className="rounded-full border px-2.5 py-1 text-xs font-bold" style={{ borderColor: w.colors.border }}>{r.label}</button>)}
+                                <span className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label={tr('ui.what-was-wrong')}>
+                                    {REASONS().map((r) => <button key={r.key} type="button" onClick={() => void rate(m, 'down', r.key)} className="rounded-full border px-2.5 py-1 text-xs font-bold" style={{ borderColor: w.colors.border }}>{r.label}</button>)}
                                 </span>
                             )}
                         </div>
                         {little && m.uuid === lastLumi?.uuid && reveal === null && (m.choices?.length ?? 0) > 0 && (
-                            <div className="flex flex-wrap gap-3" role="group" aria-label="Tap an answer">
+                            <div className="flex flex-wrap gap-3" role="group" aria-label={tr('ui.tap-an-answer')}>
                                 {m.choices!.map((c) => (
                                     <button key={c.text} type="button" disabled={busy} onClick={() => { speak(c.text, language); void send({ text: c.text, input: 'text' }); }}
                                         className="flex min-h-16 items-center gap-2 rounded-3xl border-2 px-5 py-3 font-display text-xl font-extrabold" style={{ borderColor: w.colors.primary, background: w.colors.surface }}>
@@ -256,14 +257,14 @@ export function LumPanel({ learnerUuid, world, language, context, onClose, title
                         )}
                     </div>
                 ))}
-                {busy && <p className="flex items-center gap-2 text-sm" style={{ color: w.colors.textMuted }}><span className="motion-safe:animate-pulse">Lumi is thinking…</span></p>}
+                {busy && <p className="flex items-center gap-2 text-sm" style={{ color: w.colors.textMuted }}><span className="motion-safe:animate-pulse">{tr('ui.lumi-is-thinking')}</span></p>}
                 {closed && (
                     <div className="space-y-3 rounded-2xl p-4" style={{ background: w.colors.accentSoft }}>
                         <div className="flex items-center gap-3"><Lumi size={40} /><p className="font-bold">{status.message}</p></div>
                         {status.reason === 'plan' && studio && (asked
-                            ? <p className="text-sm font-bold">Asked! Your grown-up will see it in Lumora.</p>
-                            : <button type="button" onClick={() => void api('POST', `/api/v1/learners/${learnerUuid}/approvals`, { kind: 'plan', plan: 'premium', note: 'I’d like to use Lum AI for my studies.' }).then(() => setAsked(true)).catch((e) => setError(messageOf(e)))}
-                                className="rounded-full px-4 py-2 font-display font-extrabold" style={{ background: w.colors.primary, color: w.colors.onPrimary }}>Ask my grown-up for Premium</button>)}
+                            ? <p className="text-sm font-bold">{tr('ui.asked-your-grownup-will-see-it')}</p>
+                            : <button type="button" onClick={() => void api('POST', `/api/v1/learners/${learnerUuid}/approvals`, { kind: 'plan', plan: 'premium', note: tr('ui.premium-note') }).then(() => setAsked(true)).catch((e) => setError(messageOf(e)))}
+                                className="rounded-full px-4 py-2 font-display font-extrabold" style={{ background: w.colors.primary, color: w.colors.onPrimary }}>{tr('ui.ask-my-grownup-for-premium')}</button>)}
                     </div>
                 )}
                 {error && <p role="alert" className="text-sm font-bold text-red-700">{error}</p>}
@@ -273,76 +274,76 @@ export function LumPanel({ learnerUuid, world, language, context, onClose, title
             {!closed && (
                 <div className="space-y-2 border-t p-3" style={{ borderColor: w.colors.border }}>
                     {chips.length > 0 && !busy && (
-                        <div className="flex flex-wrap gap-2" role="group" aria-label="Suggested questions">
+                        <div className="flex flex-wrap gap-2" role="group" aria-label={tr('ui.suggested-questions')}>
                             {chips.map((c) => <button key={c} type="button" onClick={() => void send({ text: c, input: 'text' })} className="rounded-full border px-3 py-1.5 text-sm font-bold" style={{ borderColor: w.colors.border }}>{c}</button>)}
                         </div>
                     )}
                     {studio && hasTopic && !busy && (
-                        <div className="flex flex-wrap gap-2" role="group" aria-label="Study tools">
-                            {TOOLS.map((t) => <button key={t.key} type="button" onClick={() => void send({ text: t.ask, input: 'text', tool: t.key })} className="rounded-lg px-3 py-1.5 text-sm font-bold" style={{ background: w.colors.accentSoft }}>{t.label}</button>)}
+                        <div className="flex flex-wrap gap-2" role="group" aria-label={tr('ui.study-tools')}>
+                            {TOOLS().map((t) => <button key={t.key} type="button" onClick={() => void send({ text: t.ask, input: 'text', tool: t.key })} className="rounded-lg px-3 py-1.5 text-sm font-bold" style={{ background: w.colors.accentSoft }}>{t.label}</button>)}
                         </div>
                     )}
                     {little && !typing ? (
                         <div className="flex items-center justify-center gap-4">
                             {canVoice && (
-                                <button type="button" onClick={listen} aria-label={listening ? 'Stop listening' : 'Talk to Lumi'} aria-pressed={listening}
+                                <button type="button" onClick={listen} aria-label={listening ? tr('ui.stop-listening') : tr('ui.talk-to-lumi')} aria-pressed={listening}
                                     className={`h-20 w-20 rounded-full text-4xl shadow ${listening ? 'motion-safe:animate-pulse' : ''}`} style={{ background: listening ? w.colors.primary : w.colors.accentSoft }}>🎤</button>
                             )}
-                            <button type="button" onClick={() => file.current?.click()} aria-label="Show Lumi a photo" className="h-16 w-16 rounded-full text-3xl" style={{ background: w.colors.accentSoft }}>📷</button>
-                            {busy ? <button type="button" onClick={stop} className="h-16 rounded-full px-5 font-display text-lg font-extrabold" style={{ background: w.colors.surface, border: `2px solid ${w.colors.border}` }}>Stop</button>
-                                : <button type="button" onClick={() => setTyping(true)} className="text-sm font-bold underline" style={{ color: w.colors.textMuted }}>A grown-up can type</button>}
+                            <button type="button" onClick={() => file.current?.click()} aria-label={tr('ui.show-lumi-a-photo')} className="h-16 w-16 rounded-full text-3xl" style={{ background: w.colors.accentSoft }}>📷</button>
+                            {busy ? <button type="button" onClick={stop} className="h-16 rounded-full px-5 font-display text-lg font-extrabold" style={{ background: w.colors.surface, border: `2px solid ${w.colors.border}` }}>{tr('ui.stop')}</button>
+                                : <button type="button" onClick={() => setTyping(true)} className="text-sm font-bold underline" style={{ color: w.colors.textMuted }}>{tr('ui.a-grownup-can-type')}</button>}
                         </div>
                     ) : (
                         <form className="space-y-2" onSubmit={(e) => { e.preventDefault(); if (text.trim()) void send({ text: text.trim(), input }); }}>
-                            {input === 'voice' && text && <p className="text-xs font-bold" style={{ color: w.colors.textMuted }}>Check the words, then send.</p>}
+                            {input === 'voice' && text && <p className="text-xs font-bold" style={{ color: w.colors.textMuted }}>{tr('ui.check-the-words-then-send')}</p>}
                             <div className="flex items-end gap-2">
-                                <textarea value={text} onChange={(e) => setText(e.target.value)} rows={studio ? 2 : 1} maxLength={1500} placeholder={listening ? 'Listening…' : 'Type your question'} aria-label="Your question"
+                                <textarea value={text} onChange={(e) => setText(e.target.value)} rows={studio ? 2 : 1} maxLength={1500} placeholder={listening ? tr('ui.listening') : tr('ui.type-your-question')} aria-label={tr('ui.your-question')}
                                     onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); if (text.trim()) void send({ text: text.trim(), input }); } }}
                                     className="min-h-12 flex-1 resize-none rounded-2xl border px-4 py-3" style={{ borderColor: w.colors.border }} />
-                                {canVoice && <button type="button" onClick={listen} aria-label={listening ? 'Stop listening' : 'Ask by voice'} aria-pressed={listening} className={`h-12 w-12 rounded-full text-xl ${listening ? 'motion-safe:animate-pulse' : ''}`} style={{ background: listening ? w.colors.primary : w.colors.accentSoft }}>🎤</button>}
-                                <button type="button" onClick={() => file.current?.click()} aria-label="Send a photo of the question" className="h-12 w-12 rounded-full text-xl" style={{ background: w.colors.accentSoft }}>📷</button>
+                                {canVoice && <button type="button" onClick={listen} aria-label={listening ? tr('ui.stop-listening') : tr('ui.ask-by-voice')} aria-pressed={listening} className={`h-12 w-12 rounded-full text-xl ${listening ? 'motion-safe:animate-pulse' : ''}`} style={{ background: listening ? w.colors.primary : w.colors.accentSoft }}>🎤</button>}
+                                <button type="button" onClick={() => file.current?.click()} aria-label={tr('ui.send-a-photo-of-the-question')} className="h-12 w-12 rounded-full text-xl" style={{ background: w.colors.accentSoft }}>📷</button>
                                 {busy || reveal
-                                    ? <button type="button" onClick={stop} className="h-12 rounded-full border-2 px-5 font-display font-extrabold" style={{ borderColor: w.colors.border }}>Stop</button>
-                                    : <button type="submit" disabled={!text.trim()} className="h-12 rounded-full px-5 font-display font-extrabold disabled:opacity-40" style={{ background: w.colors.primary, color: w.colors.onPrimary }}>Send</button>}
+                                    ? <button type="button" onClick={stop} className="h-12 rounded-full border-2 px-5 font-display font-extrabold" style={{ borderColor: w.colors.border }}>{tr('ui.stop')}</button>
+                                    : <button type="submit" disabled={!text.trim()} className="h-12 rounded-full px-5 font-display font-extrabold disabled:opacity-40" style={{ background: w.colors.primary, color: w.colors.onPrimary }}>{tr('ui.send')}</button>}
                             </div>
                         </form>
                     )}
                     <input ref={file} type="file" accept="image/*" capture="environment" className="hidden" onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void send({ text: text.trim() || undefined, image: await compress(f), input: 'photo' }); }} />
                     {conversation && !saved && messages.length > 1 && !little && (
                         <button type="button" className="text-xs font-bold underline" style={{ color: w.colors.textMuted }} onClick={() => void api('POST', `${base}/conversations/${conversation}/save`).then(() => setSaved(true))}>
-                            Save this chat (photos are deleted within an hour unless saved)
+                            {tr('ui.save-this-chat-photos-are-deleted')}
                         </button>
                     )}
-                    {saved && <p className="text-xs" style={{ color: w.colors.textMuted }}>Saved for 12 months.</p>}
+                    {saved && <p className="text-xs" style={{ color: w.colors.textMuted }}>{tr('ui.saved-for-12-months')}</p>}
                 </div>
             )}
         </div>
     );
 
     return (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/30 sm:items-center" role="dialog" aria-modal="true" aria-label="Ask Lumi" onClick={onClose}>
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/30 sm:items-center" role="dialog" aria-modal="true" aria-label={tr('ui.ask-lumi')} onClick={onClose}>
             <div className={`flex max-h-[92vh] w-full flex-col bg-white shadow-xl sm:rounded-[28px] ${lesson && !little ? 'max-w-4xl' : 'max-w-xl'} ${studio ? 'sm:h-[86vh]' : ''}`} style={{ borderTopLeftRadius: 28, borderTopRightRadius: 28 }} onClick={(e) => e.stopPropagation()}>
                 <header className="flex items-center gap-3 border-b p-4" style={{ borderColor: w.colors.border }}>
                     <Lumi size={little ? 56 : 44} />
                     <div className="flex-1">
-                        <h2 className="font-display text-lg font-extrabold">{little ? 'Talk to Lumi' : 'Ask Lumi'}</h2>
-                        <p className="text-xs" style={{ color: w.colors.textMuted }}>{title ?? 'Your learning coach'}{status?.remaining_today != null && !little ? ` · ${status.remaining_today} questions left today` : ''}</p>
+                        <h2 className="font-display text-lg font-extrabold">{little ? tr('ui.talk-to-lumi') : tr('ui.ask-lumi')}</h2>
+                        <p className="text-xs" style={{ color: w.colors.textMuted }}>{title ?? tr('ui.your-learning-coach')}{status?.remaining_today != null && !little ? ` · ${status.remaining_today} questions left today` : ''}</p>
                     </div>
-                    <div className="flex rounded-full border p-0.5 text-xs font-bold" role="radiogroup" aria-label="Language" style={{ borderColor: w.colors.border }}>
+                    <div className="flex rounded-full border p-0.5 text-xs font-bold" role="radiogroup" aria-label={tr('ui.language')} style={{ borderColor: w.colors.border }}>
                         {(['en', 'zu'] as const).map((l) => (
                             <button key={l} type="button" role="radio" aria-checked={lang === l} onClick={() => switchLanguage(l)} className="rounded-full px-2.5 py-1.5"
                                 style={lang === l ? { background: w.colors.primary, color: w.colors.onPrimary } : undefined}>{l === 'en' ? 'English' : 'isiZulu'}</button>
                         ))}
                     </div>
-                    <button type="button" onClick={onClose} aria-label="Close" className="h-11 w-11 rounded-full text-xl hover:bg-lumora-canvas">×</button>
+                    <button type="button" onClick={onClose} aria-label={tr('strengths.close')} className="h-11 w-11 rounded-full text-xl hover:bg-lumora-canvas">×</button>
                 </header>
                 {lesson && !little ? (
                     <div className="flex min-h-0 flex-1 flex-col md:flex-row">
-                        <aside className="border-b p-4 md:w-72 md:shrink-0 md:overflow-y-auto md:border-b-0 md:border-r" style={{ borderColor: w.colors.border, background: w.colors.surface }} aria-label="Your lesson">
-                            <p className="text-xs font-bold uppercase tracking-wide" style={{ color: w.colors.textMuted }}>Your lesson</p>
+                        <aside className="border-b p-4 md:w-72 md:shrink-0 md:overflow-y-auto md:border-b-0 md:border-r" style={{ borderColor: w.colors.border, background: w.colors.surface }} aria-label={tr('ui.your-lesson')}>
+                            <p className="text-xs font-bold uppercase tracking-wide" style={{ color: w.colors.textMuted }}>{tr('ui.your-lesson')}</p>
                             <h3 className="mt-1 font-display text-lg font-extrabold">{lesson.title}</h3>
                             <p className="mt-2 line-clamp-4 text-sm md:line-clamp-none">{lesson.text}</p>
-                            <Link href={lesson.href} className="mt-2 inline-block text-sm font-bold underline">Open the lesson</Link>
+                            <Link href={lesson.href} className="mt-2 inline-block text-sm font-bold underline">{tr('ui.open-the-lesson')}</Link>
                         </aside>
                         {chat}
                     </div>

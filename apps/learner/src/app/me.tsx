@@ -14,6 +14,7 @@ import { markGatePassed } from '@/session/gate-pass';
 import { useSession } from '@/session/session';
 import { useLowData } from '@/theme/low-data';
 import { fontFamily, useWorld } from '@/theme/world';
+import { tr } from '@/i18n/tr';
 
 /** Me: profile, world, low-data mode; switch learner or sign out (behind the parent gate for child sessions). */
 export default function Me() {
@@ -48,7 +49,7 @@ export default function Me() {
         </View>
       </View>
 
-      <Button variant="dark" label={learner?.avatar_set ? 'Change my avatar' : 'Make my avatar'} onPress={() => router.push('/avatar')} />
+      <Button variant="dark" label={learner?.avatar_set ? tr('ui.change-my-avatar') : tr('ui.make-my-avatar')} onPress={() => router.push('/avatar')} />
 
       <MyProgress />
       <MonthCalendar />
@@ -101,7 +102,7 @@ function MyProgress() {
     <>
       {review.length > 0 && (
         <View style={card}>
-          <Text style={[styles.section, { color: c.text }]}>Time for a quick review</Text>
+          <Text style={[styles.section, { color: c.text }]}>{tr('ui.time-for-a-quick-review')}</Text>
           {review.map((t) => (
             <Pressable key={t.uuid} accessibilityRole="button" onPress={() => router.push(`/coach/${t.uuid}`)} style={{ paddingVertical: 8 }}>
               <Text style={[styles.meta, { color: c.text, fontSize: 16 }]}>↻ {t.title}</Text>
@@ -109,13 +110,13 @@ function MyProgress() {
           ))}
         </View>
       )}
-      <View style={card} accessibilityLabel="My badges">
-        <Text style={[styles.section, { color: c.text }]}>My badges</Text>
+      <View style={card} accessibilityLabel={tr('ui.my-badges')}>
+        <Text style={[styles.section, { color: c.text }]}>{tr('ui.my-badges')}</Text>
         <View style={styles.badges}>
           {data.badges.map((b) => (
             <View key={b.key} accessible accessibilityLabel={`${b.name}${b.earned_at ? ', earned' : ', not yet earned'}. ${b.description}`}
               style={[styles.badge, { backgroundColor: b.earned_at ? c.accentSoft : '#F5F7FA', opacity: b.earned_at ? 1 : 0.45, borderRadius: world.radius.md }]}>
-              {b.new && <Text style={[styles.newTag, { backgroundColor: c.primary, color: c.onPrimary }]}>New!</Text>}
+              {b.new && <Text style={[styles.newTag, { backgroundColor: c.primary, color: c.onPrimary }]}>{tr('ui.new')}</Text>}
               <Text style={{ fontSize: 34 }}>{b.icon}</Text>
               <Text style={[styles.badgeName, { color: c.text }]}>{b.name}</Text>
               <Text style={[styles.meta, { color: c.textMuted, fontSize: 12, textAlign: 'center' }]}>{b.description}</Text>
@@ -124,8 +125,8 @@ function MyProgress() {
         </View>
       </View>
       {started.length > 0 && (
-        <View style={card} accessibilityLabel="My topics">
-          <Text style={[styles.section, { color: c.text }]}>My topics</Text>
+        <View style={card} accessibilityLabel={tr('ui.my-topics')}>
+          <Text style={[styles.section, { color: c.text }]}>{tr('ui.my-topics')}</Text>
           {started.map((t) => (
             <View key={t.uuid} style={styles.topicRow}>
               <Text style={[styles.meta, { color: c.text, flex: 1, fontSize: 15 }]}>{t.title}</Text>
@@ -134,7 +135,7 @@ function MyProgress() {
           ))}
         </View>
       )}
-      {data.week.limit !== null && <Text style={[styles.meta, { color: c.textMuted }]}>Coaching this week: {data.week.used} of {data.week.limit}. More on Monday.</Text>}
+      {data.week.limit !== null && <Text style={[styles.meta, { color: c.textMuted }]}>{tr('ui.coaching-week', { used: data.week.used, limit: data.week.limit })}</Text>}
     </>
   );
 }

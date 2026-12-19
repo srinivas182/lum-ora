@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { loadSpeechRate, readContent, saveSpeechRate, sentences, SPEEDS, stopReading } from '@/speech/read-aloud';
 import { useSession } from '@/session/session';
 import { fontFamily, useWorld } from '@/theme/world';
+import { tr } from '@/i18n/tr';
 
 /**
  * Read-along (Sprint 4D), same behaviour as the website's ReadAlong: reads a
@@ -51,7 +52,7 @@ export function ReadAlong({ item, paragraphs, language }: { item: string; paragr
   return (
     <View style={{ gap: 10 }}>
       <View style={styles.row}>
-        <Pressable accessibilityRole="button" accessibilityLabel={reading ? 'Stop reading' : 'Read to me'} onPress={() => void play()} style={[styles.pill, { borderColor: c.border, minHeight: Math.min(world.touchTarget, 48) }]}>
+        <Pressable accessibilityRole="button" accessibilityLabel={reading ? tr('ui.stop-reading') : tr('ui.read-to-me')} onPress={() => void play()} style={[styles.pill, { borderColor: c.border, minHeight: Math.min(world.touchTarget, 48) }]}>
           <Text style={[styles.pillText, { color: c.text }]}>{reading ? '■ Stop' : '🔊 Read to me'}</Text>
         </Pressable>
         {!little && SPEEDS.map((s) => (

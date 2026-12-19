@@ -32,3 +32,13 @@ describe('dates', () => {
     expect(todayInSouthAfrica(new Date('2027-03-09T23:30:00Z'))).toBe('2027-03-10');
   });
 });
+
+describe('weekSummary in isiZulu (Sprint 7E)', () => {
+  it('says the same things kindly in isiZulu', () => {
+    const week = { days: ['2027-03-08', '2027-03-09', '2027-03-10'], goal: 3, met: true, mastered: ['Fractions'] } as never;
+    expect(weekSummary(week, 'rising', 'zu')).toBe('Izinsuku ezingu-3 zokufunda kuleli sonto. Umgomo ufinyelelwe! Usuyazi kahle: Fractions.');
+    expect(weekSummary({ days: [], goal: 1, met: false, mastered: [] } as never, 'little', 'zu')).toBe('Masidlale futhi sifunde kuleli sonto!');
+    expect(weekSummary(week, 'rising')).toBe('3 learning days this week. Goal reached! You mastered Fractions.');
+  });
+});
+

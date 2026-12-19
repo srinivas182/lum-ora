@@ -7,6 +7,7 @@ import { QuestionView } from '../../components/questions';
 import { Alert, Lumi } from '../../components/ui';
 import { api, messageOf, type AssessmentOptions, type AssessmentQuestion, type AssessmentResult, type AssessmentView } from '../../lib/api';
 import { speak } from '../../lib/speech';
+import { tr } from '../../lib/i18n';
 
 /**
  * A topic check or test on the website (Sprint 4C), the same as the app.
@@ -71,12 +72,12 @@ export default function Test({ learner, topicUuid }: LearnPageProps & { topicUui
         setQuestion(null);
     }
 
-    const name = options?.kind === 'test' ? 'Topic test' : 'Topic check';
+    const name = options?.kind === 'test' ? tr('ui.topic-test') : tr('ui.topic-check');
     const card = { background: w.colors.surface, borderColor: w.colors.border, borderRadius: w.radius.lg };
 
     return (
         <LearnLayout title={name} active="learn" bare>
-            <Link href={`/learn/topics/${topicUuid}`} className="inline-block font-bold underline">← Back to the topic</Link>
+            <Link href={`/learn/topics/${topicUuid}`} className="inline-block font-bold underline">← {tr('ui.back-to-the-topic')}</Link>
             {error && <Alert tone="error">{error}</Alert>}
 
             {!attempt && options && (
@@ -86,7 +87,7 @@ export default function Test({ learner, topicUuid }: LearnPageProps & { topicUui
                     <p>Take your time. You’ll see how you did and the answers at the end. Hints and Lum AI are off during the {options.kind}.</p>
                     {options.last && <p className="font-bold opacity-75">Last time: {Math.round(options.last.score)}%</p>}
                     <button type="button" disabled={busy} onClick={() => void start()} className="rounded-2xl px-6 py-3 font-display text-lg font-extrabold disabled:opacity-50" style={{ background: w.colors.primary, color: w.colors.onPrimary }}>
-                        {options.in_progress ? 'Carry on' : 'Start'}
+                        {options.in_progress ? tr('ui.carry-on') : 'Start'}
                     </button>
                 </div>
             )}
@@ -99,7 +100,7 @@ export default function Test({ learner, topicUuid }: LearnPageProps & { topicUui
                     </div>
                     <p className={`font-display font-extrabold ${little ? 'text-3xl' : 'text-2xl'}`}>{question.stem}</p>
                     <QuestionView key={question.uuid} question={question} world={world} disabled={busy} onAnswer={(r) => void answer(r)} />
-                    <button type="button" onClick={() => void answer({ value: '' })} className="text-sm font-bold underline opacity-70">Skip this one</button>
+                    <button type="button" onClick={() => void answer({ value: '' })} className="text-sm font-bold underline opacity-70">{tr('ui.skip-this-one')}</button>
                 </div>
             )}
 
@@ -118,11 +119,11 @@ function Result({ result, world, topicUuid }: { result: AssessmentResult; world:
                     <Lumi size={72} mood={result.passed ? 'celebrating' : 'happy'} />
                     <div>
                         <h1 className="font-display text-3xl font-extrabold">{result.right} of {result.total} right</h1>
-                        <p className="font-bold opacity-75">{result.passed ? 'Brilliant work!' : 'Good effort. Let’s practise the tricky parts.'}</p>
+                        <p className="font-bold opacity-75">{result.passed ? tr('ui.brilliant-work') : tr('ui.good-effort-lets-practise-the-tricky')}</p>
                     </div>
                 </div>
                 {result.skills.length > 0 && (
-                    <ul className="mt-3 space-y-2" aria-label="By skill">
+                    <ul className="mt-3 space-y-2" aria-label={tr('ui.by-skill')}>
                         {result.skills.map((s) => (
                             <li key={s.skill}>
                                 <div className="flex justify-between text-sm font-bold"><span>{s.skill}</span><span>{s.percent}%</span></div>
@@ -137,17 +138,17 @@ function Result({ result, world, topicUuid }: { result: AssessmentResult; world:
                     </div>
                 )}
             </div>
-            <h2 className="font-display text-xl font-extrabold">The answers</h2>
+            <h2 className="font-display text-xl font-extrabold">{tr('ui.the-answers')}</h2>
             <ol className="space-y-3">
                 {result.review.map((r, i) => (
                     <li key={i} className="border p-4" style={card}>
-                        <p className="font-bold"><span aria-label={r.correct ? 'Right' : r.answered ? 'Not right' : 'Skipped'}>{r.correct ? '✓' : r.partial > 0 ? '◐' : '○'}</span> {i + 1}. {r.stem}</p>
+                        <p className="font-bold"><span aria-label={r.correct ? 'Right' : r.answered ? tr('ui.not-right') : 'Skipped'}>{r.correct ? '✓' : r.partial > 0 ? '◐' : '○'}</span> {i + 1}. {r.stem}</p>
                         {!r.correct && r.tip && <p className="mt-1 font-bold" style={{ color: w.colors.accentText }}>{r.tip}</p>}
                         <ol className="mt-1 list-decimal pl-6 text-sm">{r.solution.map((s, j) => <li key={j}>{s}</li>)}</ol>
                     </li>
                 ))}
             </ol>
-            <Link href={`/learn/topics/${topicUuid}`} className="inline-block font-bold underline">Back to the topic</Link>
+            <Link href={`/learn/topics/${topicUuid}`} className="inline-block font-bold underline">{tr('ui.back-to-the-topic')}</Link>
         </div>
     );
 }

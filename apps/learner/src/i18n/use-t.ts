@@ -8,3 +8,5 @@ export function useT() {
   const locale = account?.locale ?? 'en';
   return useCallback((key: StringKey, vars?: Record<string, string | number>) => translate(locale, key, vars), [locale]);
 }
+
+export { setLocale, tr } from './tr';

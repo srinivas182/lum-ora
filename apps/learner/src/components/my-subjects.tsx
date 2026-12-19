@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { messageOf, request } from '@/lib/api';
 import { useSession } from '@/session/session';
 import { fontFamily, useWorld } from '@/theme/world';
+import { tr } from '@/i18n/tr';
 
 type Row = { code: string; name: string };
 interface SubjectsView { subjects: Row[]; options: Record<string, Row[]>; rules: { electives: number }; locked: boolean }
@@ -29,7 +30,7 @@ export function MySubjects() {
     const keep = data.subjects.filter((s) => !electives.some((e) => e.code === s.code)).map((s) => s.code);
     try {
       await request('POST', `/learners/${learner.uuid}/approvals`, { kind: 'subjects', codes: [...keep, ...picking] }, token);
-      setNote('Sent! Your grown-up will see your request in Lumora.');
+      setNote(tr('ui.sent-your-grownup-will-see-your'));
       setPicking(null);
     } catch (e) {
       setNote(messageOf(e));
@@ -37,12 +38,12 @@ export function MySubjects() {
   }
 
   return (
-    <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border, borderRadius: world.radius.lg }]} accessibilityLabel="My subjects">
-      <Text style={[styles.h2, { color: c.text }]}>My subjects</Text>
+    <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border, borderRadius: world.radius.lg }]} accessibilityLabel={tr('ui.my-subjects')}>
+      <Text style={[styles.h2, { color: c.text }]}>{tr('ui.my-subjects')}</Text>
       <Text style={[styles.body, { color: c.text }]}>{data.subjects.map((s) => s.name).join(' · ')}</Text>
       {picking === null ? (
         <Pressable accessibilityRole="button" onPress={() => { setPicking(data.subjects.filter((s) => electives.some((e) => e.code === s.code)).map((s) => s.code)); setNote(undefined); }}>
-          <Text style={[styles.link, { color: c.text }]}>Ask to change my electives</Text>
+          <Text style={[styles.link, { color: c.text }]}>{tr('ui.ask-to-change-my-electives')}</Text>
         </Pressable>
       ) : (
         <View style={{ gap: 6 }}>
@@ -59,9 +60,9 @@ export function MySubjects() {
           })}
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <Pressable accessibilityRole="button" disabled={picking.length !== need} onPress={() => void ask()} style={[styles.btn, { backgroundColor: c.primary, opacity: picking.length === need ? 1 : 0.4 }]}>
-              <Text style={[styles.btnText, { color: c.onPrimary }]}>Send to my grown-up</Text>
+              <Text style={[styles.btnText, { color: c.onPrimary }]}>{tr('ui.send-to-my-grownup')}</Text>
             </Pressable>
-            <Pressable accessibilityRole="button" onPress={() => setPicking(null)} style={[styles.btn, { borderWidth: 1, borderColor: c.border }]}><Text style={[styles.btnText, { color: c.text }]}>Cancel</Text></Pressable>
+            <Pressable accessibilityRole="button" onPress={() => setPicking(null)} style={[styles.btn, { borderWidth: 1, borderColor: c.border }]}><Text style={[styles.btnText, { color: c.text }]}>{tr('common.cancel')}</Text></Pressable>
           </View>
         </View>
       )}

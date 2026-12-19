@@ -1,6 +1,7 @@
 import { worlds, type WorldKey } from '@lumora/tokens';
 import { useEffect, useState } from 'react';
 import { readContent, sentences, setSpeechRate, speechRate, SPEEDS, stopReading } from '../lib/speech';
+import { tr } from '../lib/i18n';
 
 /**
  * Read-aloud with the sentence being read highlighted (Sprint 4D), for an
@@ -29,7 +30,7 @@ export function ReadAlong({ learnerUuid, item, parts, language, world }: { learn
                     {active ? '■ Stop' : '🔊 Read to me'}
                 </button>
                 {world !== 'little' && (
-                    <div role="group" aria-label="Reading speed" className="flex gap-1">
+                    <div role="group" aria-label={tr('ui.reading-speed')} className="flex gap-1">
                         {SPEEDS.map((s) => (
                             <button key={s} type="button" aria-pressed={rate === s} onClick={() => { setRate(s); setSpeechRate(s); }} className="rounded-full border px-2.5 py-1 text-xs font-bold"
                                 style={{ borderColor: w.colors.border, background: rate === s ? w.colors.accentSoft : undefined }}>{s === 1 ? '1×' : `${s}×`}</button>

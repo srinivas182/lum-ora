@@ -9,6 +9,7 @@ import { ReadAlong } from '../../components/ReadAlong';
 import { Alert, Lumi } from '../../components/ui';
 import { api, messageOf, type CoachAnswerReply, type CoachQuestion, type CoachSessionView, type CoachSummary, type TopicLesson } from '../../lib/api';
 import { readContent, speak, stopSpeaking } from '../../lib/speech';
+import { tr } from '../../lib/i18n';
 
 type Phase = 'explain' | 'question' | 'feedback' | 'summary';
 
@@ -73,7 +74,7 @@ export default function Coach({ learner, topicUuid }: LearnPageProps & { topicUu
             setReply(data);
             setLastResponse(response);
             setPhase('feedback');
-            if (little) speak(data.correct ? 'Well done!' : (data.feedback?.message ?? 'Let’s look at it together.'), lang);
+            if (little) speak(data.correct ? tr('ui.well-done') : (data.feedback?.message ?? tr('ui.lets-look-at-it-together')), lang);
         } catch (e) {
             setError(messageOf(e));
         } finally {
@@ -118,13 +119,13 @@ export default function Coach({ learner, topicUuid }: LearnPageProps & { topicUu
     return (
         <LearnLayout title={session?.topic.title ?? 'Coach'} active="learn" bare={little}>
             <div className="flex items-center justify-between gap-3">
-                <Link href={`/learn/topics/${topicUuid}`} className="font-bold underline">← {session?.topic.title ?? 'Topic'}</Link>
+                <Link href={`/learn/topics/${topicUuid}`} className="font-bold underline">← {session?.topic.title ?? tr('ui.topic')}</Link>
                 {progress && phase !== 'summary' && phase !== 'explain' && <Trail answered={progress.answered} length={progress.length} world={world} />}
             </div>
-            {error && (error.includes('More on Monday') ? (
+            {error && (error.includes(tr('ui.more-on-monday')) ? (
                 <div className="flex items-center gap-4 border p-6" style={card}><Lumi size={72} mood="celebrating" /><p className="text-xl font-bold">{error}</p></div>
             ) : <Alert tone="error">{error}</Alert>)}
-            {!session && !error && <p>Loading…</p>}
+            {!session && !error && <p>{tr('ui.loading')}</p>}
 
             {phase === 'explain' && lesson?.explanation && (
                 <article className="space-y-3 border p-6" style={card}>
@@ -132,7 +133,7 @@ export default function Coach({ learner, topicUuid }: LearnPageProps & { topicUu
                     <ReadAlong learnerUuid={learner.uuid} item={lesson.explanation.uuid} language={lesson.language} world={world}
                         parts={lesson.explanation.body.paragraphs.map((text, i) => ({ part: `paragraph:${i}`, text }))} />
                     <button type="button" onClick={() => void startQuiz()} className="rounded-2xl px-6 py-3 font-display text-lg font-extrabold" style={{ background: w.colors.primary, color: w.colors.onPrimary }}>
-                        {little ? 'Let’s play!' : 'Let’s practise'}
+                        {little ? tr('ui.lets-play') : tr('ui.lets-practise')}
                     </button>
                 </article>
             )}
@@ -147,10 +148,10 @@ export default function Coach({ learner, topicUuid }: LearnPageProps & { topicUu
                     <div className="flex flex-wrap items-start justify-between gap-2">
                         <p className={`font-display font-extrabold ${little ? 'text-3xl' : world === 'future' ? 'text-xl' : 'text-2xl'}`}>{question.stem}</p>
                         <div className="flex gap-2">
-                            <button type="button" onClick={() => void readContent({ learnerUuid: learner.uuid, item: question.uuid, part: 'read_aloud', text: question.read_aloud, language: lang })} className="rounded-full border px-3 py-1.5 text-sm font-bold" aria-label="Read the question to me">🔊</button>
-                            {(lesson?.worked_examples.length ?? 0) > 0 && <button type="button" onClick={() => setExample(0)} className="rounded-full border px-3 py-1.5 text-sm font-bold">Show me an example</button>}
+                            <button type="button" onClick={() => void readContent({ learnerUuid: learner.uuid, item: question.uuid, part: 'read_aloud', text: question.read_aloud, language: lang })} className="rounded-full border px-3 py-1.5 text-sm font-bold" aria-label={tr('ui.read-the-question-to-me')}>🔊</button>
+                            {(lesson?.worked_examples.length ?? 0) > 0 && <button type="button" onClick={() => setExample(0)} className="rounded-full border px-3 py-1.5 text-sm font-bold">{tr('ui.show-me-an-example')}</button>}
                             <button type="button" onClick={() => setLum(true)} className="rounded-full border px-3 py-1.5 text-sm font-bold">✦ Ask Lumi</button>
-                            {phase === 'question' && <button type="button" onClick={() => { setExplain({ item: question.uuid, response: null }); setLum(true); }} className="rounded-full border px-3 py-1.5 text-sm font-bold">Explain this</button>}
+                            {phase === 'question' && <button type="button" onClick={() => { setExplain({ item: question.uuid, response: null }); setLum(true); }} className="rounded-full border px-3 py-1.5 text-sm font-bold">{tr('ui.explain-this')}</button>}
                         </div>
                     </div>
                     <QuestionView key={question.uuid} question={question} world={world} disabled={busy || phase === 'feedback'} onAnswer={(r) => void answer(r)} />
@@ -158,10 +159,10 @@ export default function Coach({ learner, topicUuid }: LearnPageProps & { topicUu
                     {phase === 'feedback' && reply && (
                         <div className="space-y-3 border-t pt-4" style={{ borderColor: w.colors.border }}>
                             {reply.correct ? (
-                                <p className="font-display text-2xl font-extrabold">{little ? '🌟 Well done!' : 'That’s right!'}</p>
+                                <p className="font-display text-2xl font-extrabold">{little ? '🌟 Well done!' : tr('ui.thats-right')}</p>
                             ) : (
                                 <div className="space-y-2 rounded-2xl p-4" style={{ background: w.colors.accentSoft }}>
-                                    <p className="font-display text-xl font-extrabold">{reply.partial > 0 ? 'Nearly there.' : little ? 'Let’s look at it together.' : 'Not quite.'}</p>
+                                    <p className="font-display text-xl font-extrabold">{reply.partial > 0 ? tr('ui.nearly-there') : little ? tr('ui.lets-look-at-it-together') : tr('ui.not-quite')}</p>
                                     {reply.feedback?.message && <p className="font-bold">{reply.feedback.message}</p>}
                                     {(reply.feedback?.solution.length ?? 0) > 0 && <ol className="list-decimal space-y-1 pl-6">{reply.feedback!.solution.map((s, i) => <li key={i}>{s}</li>)}</ol>}
                                     <button type="button" onClick={() => { setExplain({ item: question.uuid, response: lastResponse }); setLum(true); }} className="rounded-full border px-3 py-1.5 text-sm font-bold" style={{ borderColor: w.colors.border, background: w.colors.surface }}>
@@ -171,32 +172,32 @@ export default function Coach({ learner, topicUuid }: LearnPageProps & { topicUu
                             )}
                             {reply.offer_help && (
                                 <div className="flex flex-wrap items-center gap-2">
-                                    <span className="font-bold">Want some help?</span>
-                                    {lesson?.explanation && <button type="button" onClick={() => setPhase('explain')} className="rounded-full border px-3 py-1.5 font-bold">Explain it again</button>}
-                                    {(lesson?.worked_examples.length ?? 0) > 0 && <button type="button" onClick={() => setExample(0)} className="rounded-full border px-3 py-1.5 font-bold">Show me an example</button>}
+                                    <span className="font-bold">{tr('ui.want-some-help')}</span>
+                                    {lesson?.explanation && <button type="button" onClick={() => setPhase('explain')} className="rounded-full border px-3 py-1.5 font-bold">{tr('ui.explain-it-again')}</button>}
+                                    {(lesson?.worked_examples.length ?? 0) > 0 && <button type="button" onClick={() => setExample(0)} className="rounded-full border px-3 py-1.5 font-bold">{tr('ui.show-me-an-example')}</button>}
                                 </div>
                             )}
                             <button type="button" autoFocus onClick={next} className="rounded-2xl px-6 py-3 font-display text-lg font-extrabold" style={{ background: w.colors.primary, color: w.colors.onPrimary }}>
-                                {reply.done ? 'See how I did' : 'Next'}
+                                {reply.done ? tr('ui.see-how-i-did') : 'Next'}
                             </button>
                         </div>
                     )}
-                    {phase === 'question' && <button type="button" onClick={() => void stop()} className="block text-sm font-bold underline opacity-70">That’s enough for now</button>}
+                    {phase === 'question' && <button type="button" onClick={() => void stop()} className="block text-sm font-bold underline opacity-70">{tr('ui.thats-enough-for-now')}</button>}
                 </div>
             )}
 
             {phase === 'summary' && summary && <Summary summary={summary} world={world} topicUuid={topicUuid} card={card} onAgain={() => window.location.reload()} />}
 
             {example !== null && lesson && lesson.worked_examples[example] && (
-                <div role="dialog" aria-modal="true" aria-label="Worked example" className="fixed inset-0 z-40 flex items-end justify-center bg-black/40 p-4 sm:items-center" onClick={() => setExample(null)}>
+                <div role="dialog" aria-modal="true" aria-label={tr('ui.worked-example')} className="fixed inset-0 z-40 flex items-end justify-center bg-black/40 p-4 sm:items-center" onClick={() => setExample(null)}>
                     <div className="max-h-[85vh] w-full max-w-xl overflow-auto border p-6" style={card} onClick={(e) => e.stopPropagation()}>
                         <p className="text-sm font-bold uppercase opacity-60">Example {example + 1} of {lesson.worked_examples.length}</p>
                         <p className="mt-1 text-lg font-bold">{lesson.worked_examples[example]!.body.problem}</p>
                         <ol className="mt-3 list-decimal space-y-2 pl-6">{lesson.worked_examples[example]!.body.steps.map((s, i) => <li key={i}>{s.text}</li>)}</ol>
                         <p className="mt-3 font-bold">Answer: {lesson.worked_examples[example]!.body.answer}</p>
                         <div className="mt-4 flex gap-2">
-                            {example + 1 < lesson.worked_examples.length && <button type="button" onClick={() => setExample(example + 1)} className="rounded-full border px-4 py-2 font-bold">Another example</button>}
-                            <button type="button" autoFocus onClick={() => setExample(null)} className="rounded-full px-4 py-2 font-bold" style={{ background: w.colors.primary, color: w.colors.onPrimary }}>Back to my question</button>
+                            {example + 1 < lesson.worked_examples.length && <button type="button" onClick={() => setExample(example + 1)} className="rounded-full border px-4 py-2 font-bold">{tr('ui.another-example')}</button>}
+                            <button type="button" autoFocus onClick={() => setExample(null)} className="rounded-full px-4 py-2 font-bold" style={{ background: w.colors.primary, color: w.colors.onPrimary }}>{tr('ui.back-to-my-question')}</button>
                         </div>
                     </div>
                 </div>
@@ -221,17 +222,17 @@ function Trail({ answered, length, world }: { answered: number; length: number; 
 function Summary({ summary, world, topicUuid, card, onAgain }: { summary: CoachSummary; world: keyof typeof worlds; topicUuid: string; card: React.CSSProperties; onAgain: () => void }) {
     const w = worlds[world];
     const little = world === 'little';
-    useEffect(() => { if (little) speak(summary.strong.length > 0 ? `You were great at ${summary.strong.join(' and ')}!` : 'Great practising!'); }, [little, summary]);
+    useEffect(() => { if (little) speak(summary.strong.length > 0 ? `You were great at ${summary.strong.join(' and ')}!` : tr('ui.great-practising')); }, [little, summary]);
     return (
         <div className="space-y-4 border p-6" style={card}>
-            <div className="flex items-center gap-4"><Lumi size={72} mood="celebrating" /><h1 className="font-display text-3xl font-extrabold">{little ? 'Great practising!' : 'Nice work!'}</h1></div>
-            {summary.strong.length > 0 && <div><p className="font-bold">You’re strong at</p><ul className="mt-1 list-disc pl-6">{summary.strong.map((s) => <li key={s}>{s}</li>)}</ul></div>}
-            {summary.work_on.length > 0 && <div><p className="font-bold">Let’s work on</p><ul className="mt-1 list-disc pl-6">{summary.work_on.map((s) => <li key={s}>{s}</li>)}</ul></div>}
-            {summary.tips.length > 0 && <div className="rounded-2xl p-4" style={{ background: w.colors.accentSoft }}><p className="font-bold">Remember</p>{summary.tips.map((t) => <p key={t}>{t}</p>)}</div>}
+            <div className="flex items-center gap-4"><Lumi size={72} mood="celebrating" /><h1 className="font-display text-3xl font-extrabold">{little ? tr('ui.great-practising') : tr('ui.nice-work')}</h1></div>
+            {summary.strong.length > 0 && <div><p className="font-bold">{tr('ui.youre-strong-at')}</p><ul className="mt-1 list-disc pl-6">{summary.strong.map((s) => <li key={s}>{s}</li>)}</ul></div>}
+            {summary.work_on.length > 0 && <div><p className="font-bold">{tr('ui.lets-work-on')}</p><ul className="mt-1 list-disc pl-6">{summary.work_on.map((s) => <li key={s}>{s}</li>)}</ul></div>}
+            {summary.tips.length > 0 && <div className="rounded-2xl p-4" style={{ background: w.colors.accentSoft }}><p className="font-bold">{tr('ui.remember')}</p>{summary.tips.map((t) => <p key={t}>{t}</p>)}</div>}
             <div className="flex flex-wrap gap-2">
-                <button type="button" onClick={onAgain} className="rounded-2xl px-6 py-3 font-display font-extrabold" style={{ background: w.colors.primary, color: w.colors.onPrimary }}>Practise again</button>
-                <Link href="/learn/learn" className="rounded-2xl border px-6 py-3 font-display font-extrabold" style={{ borderColor: w.colors.border }}>Back to my plan</Link>
-                <Link href={`/learn/topics/${topicUuid}`} className="self-center font-bold underline">Read the lesson</Link>
+                <button type="button" onClick={onAgain} className="rounded-2xl px-6 py-3 font-display font-extrabold" style={{ background: w.colors.primary, color: w.colors.onPrimary }}>{tr('ui.practise-again')}</button>
+                <Link href="/learn/learn" className="rounded-2xl border px-6 py-3 font-display font-extrabold" style={{ borderColor: w.colors.border }}>{tr('ui.back-to-my-plan')}</Link>
+                <Link href={`/learn/topics/${topicUuid}`} className="self-center font-bold underline">{tr('ui.read-the-lesson')}</Link>
             </div>
         </div>
     );
