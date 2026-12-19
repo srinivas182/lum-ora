@@ -1,6 +1,6 @@
 # Sprint 6 · Lum AI experience and parents
 
-Phase 1 (Launch) · Weeks 13–14 · Teams A and B · **Status: approved 18 Dec 2026; revised 18 Dec 2026 for fully automatic content (S6-5)**
+Phase 1 (Launch) · Weeks 13–14 · Teams A and B · **Status: approved 18 Dec 2026; revised 18 Dec 2026 for fully automatic content (S6-5); in build: 6A delivered 19 Dec 2026**
 
 ---
 
@@ -52,6 +52,19 @@ Phase 1 (Launch) · Weeks 13–14 · Teams A and B · **Status: approved 18 Dec 
 | **6D** | B + A | Parent dashboard and controls; weekly WhatsApp summary; WhatsApp receipts |
 
 ---
+
+## 3a. What 6A delivered (19 Dec 2026)
+
+- **Three chat experiences, the same on web and app:**
+  - **Sunny Clay** ("Talk to Lumi"): Lumi's replies are always read aloud. Each reply offers 2–3 picture answers to tap. Each one is checked by moderation and the maths check; unsafe ones are dropped. There is a big mic button and a photo button; typing is hidden behind "A grown-up can type". No typing is needed.
+  - **Sunrise Trail**: suggested questions as chips ("Give me a hint", "Why is my answer wrong?" after a wrong answer, "Explain it another way", "Show me an example"). The lesson card sits beside the chat on wide screens and folds on phones. Read-aloud on demand, plus typing, voice and photo.
+  - **The Studio**: study tools on any topic or question: Summarise this lesson, Quiz me (one question at a time, never the answer first), Explain differently, Make flashcards. Tools are server-checked to run only for 14 and over. Replies are formatted.
+- **Shared formatting** (`@lumora/core` `richText`, `speakable`): paragraphs, lists, **bold**, *italics*, code, and fractions and powers drawn as maths in The Studio. It never produces HTML from a reply, so no markup can get in. Read-aloud says "3 over 8".
+- **"Streaming" and Stop** (change from §4.1): every reply is checked in full (maths, answer leak, moderation) before any of it is shown, so it is revealed word by word on screen rather than streamed from the model. The child never sees an unchecked half-reply. Stop ends the reveal or drops a reply still on its way, and stops read-aloud.
+- **Thumbs up/down** on every Lumi reply (outside Sunny Clay), with a reason for 👎 (wrong, confusing, too long, not helpful, not kind). HQ → AI shows this month's counts and the latest 👎 replies with the question and model, for quality review.
+- **Age banner**: under 14, "Your grown-up can see these chats."; from 14, "Your chats with Lumi are private." The full age rules come in 6C.
+- **API**: `POST /learners/{uuid}/lum/messages/{message}/feedback`; `context.tool` on messages; replies now carry `choices`, `tool` and `feedback`.
+- **Tests**: `LumAiTest` now has 11 tests (choices and feedback; Studio tools and the age check), and `HqAiTest` covers ratings. Checks: Pest passed 322 of 322, core tests passed 67 of 67, Larastan reported 0 errors, typecheck passed, and the Vite build and Expo Android export both completed.
 
 ## 4. Team A specification
 

@@ -42,6 +42,7 @@ final class HqAiController extends Controller
             'spend' => $admin ? $this->spend() : null,
             'lum' => $admin ? $this->lumToday() : null,
             'flagged' => $this->flagged(),
+            'ratings' => $admin ? $this->ratings() : null,
         ]);
     }
 
@@ -108,6 +109,28 @@ final class HqAiController extends Controller
             'messages' => (clone $q)->count(),
             'learners' => (clone $q)->distinct()->count('learner_profile_id'),
             'cost_usd' => round((int) DB::table('ai_usage')->where('purpose', 'like', 'tutor%')->where('created_at', '>=', $start)->sum('cost_micro_usd') / 1_000_000, 2),
+        ];
+    }
+
+    /**
+     * Thumbs on Lumi's replies (Sprint 6A): this month's counts and the latest
+     * replies marked not helpful, with the learner's question, for quality review.
+     *
+     * @return array<string, mixed>
+     */
+    private function ratings(): array
+    {
+        $month = AiMessage::query()->where('role', 'lumi')->whereNotNull('feedback')->where('created_at', '>=', now()->startOfMonth());
+        $down = AiMessage::query()->where('role', 'lumi')->where('feedback', 'down')->latest('id')->limit(30)->get();
+
+        return [
+            'up' => (clone $month)->where('feedback', 'up')->count(),
+            'down' => (clone $month)->where('feedback', 'down')->count(),
+            'latest' => $down->map(fn (AiMessage $m): array => [
+                'reason' => $m->feedback_reason,
+                'question' => AiMessage::query()->where('ai_conversation_id', $m->ai_conversation_id)->where('role', 'learner')->where('id', '<', $m->id)->latest('id')->value('text'),
+                'reply' => $m->text, 'model' => $m->model, 'at' => $m->created_at->toIso8601String(),
+            ])->all(),
         ];
     }
 

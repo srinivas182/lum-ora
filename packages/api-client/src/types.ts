@@ -501,8 +501,15 @@ export interface LumMessage {
   sources: { topic: string; title: string }[];
   helplines: boolean;
   has_image: boolean;
+  /** Sunny Clay: short answers the child can tap (Sprint 6A). */
+  choices?: { emoji: string; text: string }[];
+  /** Studio tool this reply answered. */
+  tool?: LumTool | null;
+  feedback?: 'up' | 'down' | null;
   created_at: string;
 }
+
+export type LumTool = 'summarise' | 'quiz' | 'explain_differently' | 'flashcards';
 
 export interface LumContext {
   type: 'free' | 'item' | 'topic';
@@ -510,6 +517,7 @@ export interface LumContext {
   topic?: string;
   attempts?: number;
   finished?: boolean;
+  tool?: LumTool;
 }
 
 export interface LumReply {

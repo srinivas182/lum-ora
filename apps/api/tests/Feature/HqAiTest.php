@@ -72,7 +72,7 @@ it('shows HQ the routes, spend and care queue; support sees only the queue', fun
     [$admin, $secret] = staffWith2fa();
     signInHq($admin, $secret);
     $this->get('/hq/ai')->assertOk()->assertInertia(fn ($p) => $p->component('hq/Ai')->where('canManage', true)
-        ->where('spend.by_plan.0.plan', 'No plan')->where('spend.by_purpose.0.usd', 1.5)->has('flagged', 1));
+        ->where('spend.by_plan.0.plan', 'No plan')->where('spend.by_purpose.0.usd', 1.5)->has('flagged', 1)->where('ratings.down', 0));
 
     $this->put('/hq/ai/routes', ['routes' => ['content' => ['primary_provider' => 'openai', 'primary_model' => 'gpt-6.1-sol']]])->assertSessionHasNoErrors();
     expect(app(AiRoutes::class)->all()['content']['primary_model'])->toBe('gpt-6.1-sol');

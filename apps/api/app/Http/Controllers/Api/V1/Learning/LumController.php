@@ -54,6 +54,7 @@ final class LumController extends Controller
             'context.topic' => ['nullable', 'uuid'],
             'context.attempts' => ['nullable', 'integer', 'min:0', 'max:50'],
             'context.finished' => ['nullable', 'boolean'],
+            'context.tool' => ['nullable', 'in:summarise,quiz,explain_differently,flashcards'],
         ]);
         $conversation = isset($data['conversation']) ? AiConversation::query()->where('uuid', $data['conversation'])->where('learner_profile_id', $learner->id)->first() : null;
         try {
@@ -85,6 +86,17 @@ final class LumController extends Controller
         }
 
         return response()->json(['data' => ['text' => $text]]);
+    }
+
+    /** Thumbs up or down on a Lumi reply, with an optional reason (Sprint 6A; feeds HQ quality review). */
+    public function feedback(Request $request, LearnerProfile $learner, AiMessage $message): JsonResponse
+    {
+        Gate::authorize('personalise', $learner);
+        abort_unless($message->learner_profile_id === $learner->id && $message->role === 'lumi', 404);
+        $data = $request->validate(['feedback' => ['required', 'in:up,down'], 'reason' => ['nullable', 'in:wrong,confusing,too_long,not_helpful,unkind']]);
+        $message->update(['feedback' => $data['feedback'], 'feedback_reason' => $data['feedback'] === 'down' ? ($data['reason'] ?? null) : null]);
+
+        return response()->json(['data' => ['feedback' => $message->feedback]]);
     }
 
     /** Keep a conversation (and its photos) for 12 months. */
@@ -141,6 +153,7 @@ final class LumController extends Controller
         return [
             'uuid' => $m->uuid, 'role' => $m->role, 'text' => $m->text, 'input' => $m->input, 'rung' => $m->rung,
             'sources' => $m->sources ?? [], 'helplines' => (bool) ($m->flags['helplines'] ?? false),
+            'choices' => $m->extras['choices'] ?? [], 'tool' => $m->extras['tool'] ?? null, 'feedback' => $m->feedback,
             'has_image' => $m->image_path !== null && Storage::disk('local')->exists($m->image_path),
             'created_at' => $m->created_at->toIso8601String(),
         ];
