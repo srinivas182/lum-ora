@@ -210,3 +210,20 @@ export function markLabel(value: number): string {
   if (quarters[frac]) return whole === 0 ? quarters[frac]! : `${whole}${quarters[frac]}`;
   return String(Math.round(value * 100) / 100);
 }
+
+/**
+ * The coach's difficulty ladder (Sprint 4A, S4-5), shared with the app's
+ * offline coach; the server applies the same rule (App\Domain\Coach\CoachEngine).
+ * Two right in a row → one step harder (max 5); two wrong in a row → one
+ * step easier and offer help; otherwise stay.
+ */
+export interface Ladder { difficulty: number; right: number; wrong: number }
+
+export function climb(ladder: Ladder, correct: boolean): Ladder & { offerHelp: boolean } {
+  if (correct) {
+    const right = ladder.right + 1;
+    return right >= 2 ? { difficulty: Math.min(5, ladder.difficulty + 1), right: 0, wrong: 0, offerHelp: false } : { ...ladder, right, wrong: 0, offerHelp: false };
+  }
+  const wrong = ladder.wrong + 1;
+  return wrong >= 2 ? { difficulty: Math.max(1, ladder.difficulty - 1), right: 0, wrong: 0, offerHelp: true } : { ...ladder, wrong, right: 0, offerHelp: false };
+}

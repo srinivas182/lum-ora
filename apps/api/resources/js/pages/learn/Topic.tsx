@@ -79,9 +79,10 @@ export default function Topic({ learner, topicUuid }: LearnPageProps & { topicUu
                                 </article>
                             )}
                             {lesson.worked_examples.map((ex, i) => <WorkedExample key={ex.uuid} index={i + 1} example={ex} card={card} language={lesson.language} onReport={(r) => void report(ex.uuid, r)} />)}
-                            <div className="flex items-center gap-4 border p-5" style={card}>
+                            <div className="flex flex-wrap items-center gap-4 border p-5" style={card}>
                                 <Lumi size={56} mood="happy" />
-                                <p className="font-bold">Practice with your coach is coming next.</p>
+                                <p className="flex-1 font-bold">{little ? 'Ready to play?' : 'Ready to practise with your coach?'}</p>
+                                <Link href={`/learn/topics/${topicUuid}/coach`} className="rounded-2xl px-6 py-3 font-display text-lg font-extrabold" style={{ background: w.colors.primary, color: w.colors.onPrimary }}>{little ? 'Let’s go!' : 'Start practising'}</Link>
                             </div>
                         </>
                     )}

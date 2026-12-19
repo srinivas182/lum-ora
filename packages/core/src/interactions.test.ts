@@ -29,3 +29,19 @@ it('parses numbers the way the server does', () => {
   expect(parseNumber('12 cm')).toBe(12);
   expect(parseNumber('abc')).toBeNull();
 });
+
+import { climb } from './interactions';
+
+it('climbs the coach ladder like the server', () => {
+  let l = { difficulty: 2, right: 0, wrong: 0 };
+  l = climb(l, true);
+  expect(l.difficulty).toBe(2);
+  l = climb(l, true);
+  expect(l.difficulty).toBe(3);
+  l = climb(l, false);
+  expect(l.difficulty).toBe(3);
+  const down = climb(l, false);
+  expect(down).toMatchObject({ difficulty: 2, offerHelp: true });
+  expect(climb({ difficulty: 5, right: 1, wrong: 0 }, true).difficulty).toBe(5);
+  expect(climb({ difficulty: 1, right: 0, wrong: 1 }, false).difficulty).toBe(1);
+});

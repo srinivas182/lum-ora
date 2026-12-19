@@ -333,3 +333,53 @@ export interface LearnerPlan {
   /** Up to three next steps across subjects, catch-up first. */
   today: PlanItem[];
 }
+
+/** A question in a coaching session (Sprint 4A). */
+export type CoachQuestion = LearnerQuestion & { read_aloud: string; progress: { answered: number; length: number } };
+
+export interface CoachSummary {
+  answered: number;
+  /** Skills in plain words. */
+  strong: string[];
+  work_on: string[];
+  /** Up to two kind tips from the mistakes made. */
+  tips: string[];
+}
+
+/** POST /learners/{uuid}/topics/{topic}/coach and GET …/coach/{session} */
+export interface CoachSessionView {
+  uuid: string;
+  topic: { uuid: string; title: string };
+  explanation_seen: boolean;
+  done: boolean;
+  question: CoachQuestion | null;
+  summary: CoachSummary | null;
+}
+
+/** POST …/coach/{session}/answers */
+export interface CoachAnswerReply {
+  correct: boolean;
+  partial: number;
+  /** Only after a wrong answer: the tagged mistake (if any) and the worked solution. */
+  feedback: { message: string | null; solution: string[] } | null;
+  /** After two wrong in a row: offer the explanation or a worked example. */
+  offer_help: boolean;
+  done: boolean;
+  question: CoachQuestion | null;
+  summary: CoachSummary | null;
+  progress: { answered: number; length: number };
+}
+
+/** GET /learners/{uuid}/coach/offline-pack (app only). Questions carry answers for offline feedback; the server re-marks on sync. */
+export interface OfflineCoachPack {
+  generated_at: string;
+  length: number;
+  topics: {
+    uuid: string;
+    title: string;
+    level: number;
+    explanation: { uuid: string; body: ExplanationBody } | null;
+    worked_examples: { uuid: string; body: WorkedExampleBody }[];
+    questions: { uuid: string; version: number; difficulty: number; body: import('@lumora/core').QuestionBody }[];
+  }[];
+}
