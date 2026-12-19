@@ -40,6 +40,9 @@ final class PlatformSettings
         'strength_weight_spark' => ['label' => 'Strength Map: weight of a parent’s Spark Card (%)', 'help' => 'How much a parent’s answer counts for ages 1–7. Default 40.', 'default' => 40, 'min' => 0, 'max' => 200],
         'strength_half_life_months' => ['label' => 'Strength Map: half-life (months)', 'help' => 'Evidence counts half as much after this long, so the map follows the child as they grow. Default 12.', 'default' => 12, 'min' => 3, 'max' => 60],
         // Sprint 8B: how often every career record is fact-checked again.
+        // Sprint 8D: AI Career Video Studio.
+        'career_video_monthly_cap' => ['label' => 'Career videos: most made per month', 'help' => 'New AI presenter videos per calendar month. 0 stops new videos; career pages then use read-aloud. Default 20.', 'default' => 20, 'min' => 0, 'max' => 500],
+        'career_video_cost_cents' => ['label' => 'Career videos: cost per video (US cents)', 'help' => 'Counted in the AI budget for each video made. Default 200 ($2).', 'default' => 200, 'min' => 0, 'max' => 5000],
         'careers_recheck_months' => ['label' => 'Careers: re-check every (months)', 'help' => 'Each career is written and fact-checked again after this long. Default 12.', 'default' => 12, 'min' => 3, 'max' => 36],
     ];
 

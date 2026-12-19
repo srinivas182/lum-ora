@@ -50,7 +50,7 @@ export default function Career({ learner, slug }: LearnPageProps & { slug: strin
                                     <WhyThis why={c.match.why} world={world} />
                                 </section>
                             )}
-                            <p className="border p-4 text-sm font-semibold" style={{ ...box, color: w.colors.textMuted }}>🎬 {t('careers.video.soon')}</p>
+                            <VideoBlock />
                             <Section title={t('careers.about')}><p>{c.about}</p></Section>
                             <Section title={t('careers.day')}><p>{c.day}</p></Section>
                             {c.skills.length > 0 && <Section title={t('careers.skills')}><ul className="flex flex-wrap gap-2">{c.skills.map((s) => <li key={s} className="rounded-full px-3 py-1 text-sm font-bold" style={{ background: w.colors.accentSoft }}>{s}</li>)}</ul></Section>}
@@ -82,6 +82,33 @@ export default function Career({ learner, slug }: LearnPageProps & { slug: strin
             )}
         </LearnLayout>
     );
+
+    /** Sprint 8D: the AI presenter video, labelled "Made with AI", with the script underneath in the learner's language; read-aloud until it is ready. */
+    function VideoBlock() {
+        if (!c) return null;
+        const v = c.video;
+        if (!v) return <p className="border p-4 text-sm font-semibold" style={{ ...box, color: w.colors.textMuted }}>🎬 {t('careers.video.soon')}</p>;
+        return (
+            <section className="space-y-3 border p-4" style={box} aria-label={t('careers.video.title')}>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h2 className="font-display text-xl font-extrabold">🎬 {t('careers.video.title')}</h2>
+                    <span className="rounded-full px-3 py-1 text-xs font-extrabold" style={{ background: w.colors.accentSoft }}>✨ {t('careers.video.label')}</span>
+                </div>
+                {v.status === 'ready' && v.url ? (
+                    <video controls preload="metadata" playsInline poster={v.poster ?? undefined} src={v.url} className="w-full bg-black" style={{ borderRadius: w.radius.md }} aria-label={`${c.name} · ${t('careers.video.label')}`} />
+                ) : (
+                    <div className="flex flex-wrap items-center gap-3">
+                        <p className="flex-1 text-sm font-semibold" style={{ color: w.colors.textMuted }}>{t('careers.video.script')}</p>
+                        <button type="button" onClick={() => speak(v.script, locale)} className="rounded-full border px-4 py-2 font-bold" style={{ borderColor: w.colors.border, minHeight: w.touchTarget }}>🔊 {t('careers.video.listen')}</button>
+                    </div>
+                )}
+                <details>
+                    <summary className="cursor-pointer text-sm font-bold">{t('careers.video.transcript')}</summary>
+                    <p className="mt-2 whitespace-pre-line text-sm">{v.script}</p>
+                </details>
+            </section>
+        );
+    }
 
     function Section({ title, children }: { title: string; children: React.ReactNode }) {
         return <section className="space-y-2 border p-4" style={box}><h2 className="font-display text-xl font-extrabold">{title}</h2>{children}</section>;

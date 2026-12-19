@@ -6,14 +6,18 @@ namespace App\Http\Controllers\Web\Hq;
 
 use App\Domain\Careers\CareerLibrary;
 use App\Domain\Careers\CareerWriter;
+use App\Domain\Careers\Video\CareerVideoStudio;
+use App\Domain\Careers\Video\HeyGenPresenter;
 use App\Http\Controllers\Controller;
 use App\Models\Career;
 use App\Models\CareerPath;
+use App\Models\CareerVideo;
 use App\Models\Subject;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -27,7 +31,7 @@ use Inertia\Response;
  */
 final class HqCareersController extends Controller
 {
-    public function index(Request $request, CareerLibrary $library, CareerWriter $writer): Response
+    public function index(Request $request, CareerLibrary $library, CareerWriter $writer, CareerVideoStudio $studio, HeyGenPresenter $presenter): Response
     {
         Gate::authorize('hq.content');
         $status = (string) $request->query('status', '');
@@ -57,6 +61,11 @@ final class HqCareersController extends Controller
                 'areas' => $c->areaWeights(),
                 'subjects' => DB::table('career_subjects')->where('career_id', $c->id)->pluck('need', 'subject_id')->all(),
                 'paths' => CareerPath::query()->where('career_id', $c->id)->orderBy('position')->get(['route', 'nqf', 'description', 'duration'])->toArray(),
+                // Sprint 8D: the Career Video Studio for this career.
+                'videos' => CareerVideo::query()->where('career_id', $c->id)->get()->keyBy('world')->map(fn (CareerVideo $v): array => [
+                    'world' => $v->world, 'status' => $v->status, 'script' => $v->script, 'checks' => $v->checks, 'error' => $v->error, 'attempts' => $v->attempts, 'avatar' => $v->avatar_id,
+                    'url' => $v->video_path !== null ? Storage::disk('public')->url($v->video_path) : null, 'poster' => $v->poster_path !== null ? Storage::disk('public')->url($v->poster_path) : null,
+                ])->all(),
             ];
         }
 
@@ -73,6 +82,8 @@ final class HqCareersController extends Controller
             'subjects' => Subject::query()->where('is_active', true)->where('code', 'not like', 'ELDA_%')->orderBy('name')->get(['id', 'name'])->map(fn (Subject $s): array => ['id' => $s->id, 'name' => $s->name])->values(),
             'balance' => $library->balance(),
             'ai' => $writer->available(),
+            'videoStudio' => ['presenter' => $presenter->available(), 'remaining' => $studio->remainingThisMonth(),
+                'ready' => CareerVideo::query()->where('status', 'ready')->count(), 'scripted' => CareerVideo::query()->whereIn('status', ['scripted', 'rendering'])->count()],
         ]);
     }
 
@@ -143,5 +154,29 @@ final class HqCareersController extends Controller
         activity('careers')->causedBy($request->user())->withProperties(['career' => $career->slug, 'passed' => $ok])->event('career_written')->log('Career written now');
 
         return back()->with($ok ? 'success' : 'error', $ok ? 'Written, checked and published.' : 'Written, but it did not pass the checks yet. See the problems below.');
+    }
+
+    /** Sprint 8D: write (or rewrite) and check the video script for one age format now. */
+    public function videoScript(Request $request, Career $career, string $world, CareerVideoStudio $studio, CareerWriter $writer): RedirectResponse
+    {
+        Gate::authorize('hq.content.edit');
+        abort_unless(isset(CareerVideo::WORLDS[$world]), 404);
+        abort_unless($career->status === 'published', 422, 'Publish the career first.');
+        abort_unless($writer->available(), 422, 'No AI provider is connected.');
+        $v = $studio->writeScript($career, $world);
+        activity('careers')->causedBy($request->user())->withProperties(['career' => $career->slug, 'world' => $world, 'status' => $v->status])->event('video_script')->log('Career video script written');
+
+        return back()->with($v->status === 'scripted' ? 'success' : 'error', $v->status === 'scripted' ? 'Script written and checked.' : 'The script did not pass the checks yet.');
+    }
+
+    /** Sprint 8D: start the video for a checked script now (still within the monthly cap and AI budget). */
+    public function videoRender(Request $request, Career $career, string $world, CareerVideoStudio $studio): RedirectResponse
+    {
+        Gate::authorize('hq.content.edit');
+        $v = CareerVideo::query()->where('career_id', $career->id)->where('world', $world)->firstOrFail();
+        $ok = $studio->render($v);
+        activity('careers')->causedBy($request->user())->withProperties(['career' => $career->slug, 'world' => $world, 'started' => $ok])->event('video_render')->log('Career video started');
+
+        return back()->with($ok ? 'success' : 'error', $ok ? 'Video started. It appears here when HeyGen finishes (usually within minutes).' : 'Not started: check the presenter integration, the monthly cap and the AI budget.');
     }
 }

@@ -175,6 +175,11 @@ All third-party providers are configured in **HQ → Integrations**, never in se
 - `CareersController` (API): `view` to look; saving needs `personalise` and the learner's own session (a teen, or a child token or website child mode), never the guardian scope.
 - UI: `components/Careers.tsx` (web) and `components/careers.tsx` (app); pages `learn/Careers`, `learn/Career` and screens `careers/index`, `careers/[slug]`.
 
+## 4w. Career Video Studio (Sprint 8D)
+
+- `App\Domain\Careers\Video\CareerVideoStudio` (`writeScript`, `render`, `poll`, `run`, `forPage`) and `HeyGenPresenter` (HeyGen v3: `POST /v3/videos`, `GET /v3/videos/{id}`, `x-api-key`). The provider is `heygen` in the new `IntegrationCategory::Presenter`.
+- `career_videos` (one per career and world: `rising`, `future`). Files go to the `public` disk under `career-videos/`. Each render inserts an `ai_usage` row (purpose `career_video`) costing `career_video_cost_cents`.
+
 ## 5. API
 
 Versioned under `/api/v1`, JSON, rate-limited to 120 requests per minute per user or IP.

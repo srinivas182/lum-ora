@@ -10,6 +10,7 @@ use App\Domain\Billing\Gateways\PayFastGateway;
 use App\Domain\Billing\Gateways\PaystackGateway;
 use App\Domain\Billing\Stores\AppStoreClient;
 use App\Domain\Billing\Stores\GooglePlayClient;
+use App\Domain\Careers\Video\HeyGenPresenter;
 use App\Domain\Coach\CoachSessionFinished;
 use App\Domain\Discovery\ImageGenerator;
 use App\Domain\Integrations\IntegrationManager;
@@ -141,6 +142,7 @@ class AppServiceProvider extends ServiceProvider
         $integrations->registerTester('s3', S3Tester::class);
         $integrations->registerTester('openai_images', ImageGenerator::class);
         $integrations->registerTester('gemini_images', ImageGenerator::class);
+        $integrations->registerTester('heygen', HeyGenPresenter::class);
         $integrations->registerTester('s3_compatible', S3Tester::class);
     }
 }
