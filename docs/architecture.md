@@ -151,6 +151,10 @@ All third-party providers are configured in **HQ → Integrations**, never in se
 
 - `App\Domain\Family`: `LearningTime` (daily limit and bedtime in SAST, enforced by the `learning.time` middleware with HTTP 423), `Approvals` (subjects or plan requests from a learner, decided by the guardian), `HomeTips` (one moderated tip per weak topic, cached in `home_tips`) and `ParentDashboard` (family and per-child views). `ParentController` serves both portals; only a parent in their own session (not child mode) may read or change them. `notifications:weekly-summary` sends the Sunday summary with a signed stop link (`notifications.stop`).
 
+## 4r. Strength Map (Sprint 7A)
+
+- `App\Domain\Strengths\StrengthMap` records evidence (`record`, `fromMastery`, called by `MasteryService` whenever a level changes) and builds the map per learner (`forLearner`: a time-faded weighted mean, confidence from independent evidence, no numbers under 14). `StrengthDefaults` holds the default subject → area map, applied by the migration and by `StrengthMapSeeder`; it never overwrites HQ edits. HQ → Strengths (`HqStrengthsController`) edits areas and the subject map; weights and the half-life are platform settings.
+
 ## 5. API
 
 Versioned under `/api/v1`, JSON, rate-limited to 120 requests per minute per user or IP.

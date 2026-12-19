@@ -34,6 +34,11 @@ final class PlatformSettings
         'mastery_spaced_days' => ['label' => 'Mastery: spaced check after (days)', 'help' => 'A “confident” topic becomes “mastered” after a check at least this many days later scores the practice mark or more.', 'default' => 7, 'min' => 1, 'max' => 60],
         'mastery_review_weeks' => ['label' => 'Mastery: quick review after (weeks)', 'help' => 'A mastered topic not practised for this long asks for a quick review. It only steps back if the review is below the check mark.', 'default' => 8, 'min' => 2, 'max' => 52],
         'content_review_threshold' => ['label' => 'AI review pass mark (out of 5)', 'help' => 'Every check in the second-model review must score at least this to publish.', 'default' => 4, 'min' => 3, 'max' => 5],
+        // Sprint 7A: Strength Map evidence weights (%) and how fast old evidence fades.
+        'strength_weight_activity' => ['label' => 'Strength Map: weight of a discovery activity (%)', 'help' => 'How much one discovery answer counts. Default 100.', 'default' => 100, 'min' => 0, 'max' => 200],
+        'strength_weight_mastery' => ['label' => 'Strength Map: weight of mastery (%)', 'help' => 'How much a topic reaching confident or mastered counts for its subject’s areas. Default 60.', 'default' => 60, 'min' => 0, 'max' => 200],
+        'strength_weight_spark' => ['label' => 'Strength Map: weight of a parent’s Spark Card (%)', 'help' => 'How much a parent’s answer counts for ages 1–7. Default 40.', 'default' => 40, 'min' => 0, 'max' => 200],
+        'strength_half_life_months' => ['label' => 'Strength Map: half-life (months)', 'help' => 'Evidence counts half as much after this long, so the map follows the child as they grow. Default 12.', 'default' => 12, 'min' => 3, 'max' => 60],
     ];
 
     /**

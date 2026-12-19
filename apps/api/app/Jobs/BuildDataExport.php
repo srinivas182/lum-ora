@@ -6,6 +6,7 @@ namespace App\Jobs;
 
 use App\Domain\Consent\ConsentLedger;
 use App\Domain\Learners\DataExportPdf;
+use App\Domain\Strengths\StrengthMap;
 use App\Models\Consent;
 use App\Models\DataExportRequest;
 use App\Models\LearnerProfile;
@@ -82,6 +83,14 @@ final class BuildDataExport implements ShouldQueue
                             'refunded' => 'R'.number_format($p->refunded_cents / 100, 2),
                         ])->all(),
                     ])->all(),
+                // Sprint 7A: the Strength Map and every piece of evidence behind it.
+                'strength_map' => [
+                    'evidence' => DB::table('strength_evidence')->join('strength_areas', 'strength_areas.id', '=', 'strength_evidence.strength_area_id')
+                        ->where('strength_evidence.learner_profile_id', $learner->id)->orderBy('strength_evidence.observed_at')
+                        ->get(['strength_areas.key as area', 'strength_evidence.kind', 'strength_evidence.value', 'strength_evidence.source', 'strength_evidence.note', 'strength_evidence.observed_at'])
+                        ->map(fn ($r): array => (array) $r)->all(),
+                    'snapshots' => app(StrengthMap::class)->history($learner),
+                ],
                 // Sprints 3–5: what the learner chose, did and achieved.
                 'learning' => [
                     'goals' => DB::table('learner_goals')->where('learner_profile_id', $learner->id)->orderBy('id')->get(['goal_key', 'text'])->map(fn ($r): array => (array) $r)->all(),
