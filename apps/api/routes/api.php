@@ -17,6 +17,7 @@ use App\Http\Controllers\Api\V1\Learning\AssessmentController;
 use App\Http\Controllers\Api\V1\Learning\AvatarController;
 use App\Http\Controllers\Api\V1\Learning\CalendarController;
 use App\Http\Controllers\Api\V1\Learning\CoachController;
+use App\Http\Controllers\Api\V1\Learning\DiscoveryController;
 use App\Http\Controllers\Api\V1\Learning\HomeController;
 use App\Http\Controllers\Api\V1\Learning\LearningPlanController;
 use App\Http\Controllers\Api\V1\Learning\LessonController;
@@ -122,6 +123,10 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         Route::get('learners/{learner}/calendar', [CalendarController::class, 'show'])->name('learners.calendar.show');
         Route::get('learners/{learner}/strength-map', [StrengthMapController::class, 'show'])->name('learners.strengths.show');
         Route::delete('learners/{learner}/strength-map', [StrengthMapController::class, 'destroy'])->name('learners.strengths.reset');
+        Route::get('learners/{learner}/discovery', [DiscoveryController::class, 'index'])->name('learners.discovery.index');
+        Route::post('learners/{learner}/discovery/{activity:uuid}/attempts', [DiscoveryController::class, 'start'])->withoutScopedBindings()->middleware('learning.time')->name('learners.discovery.start');
+        Route::post('learners/{learner}/discovery/attempts/{attempt:uuid}/responses', [DiscoveryController::class, 'answer'])->withoutScopedBindings()->middleware(['throttle:120,1', 'learning.time'])->name('learners.discovery.answer');
+        Route::post('learners/{learner}/discovery/attempts/{attempt:uuid}/finish', [DiscoveryController::class, 'finish'])->withoutScopedBindings()->name('learners.discovery.finish');
         Route::get('learners/{learner}/lum', [LumController::class, 'status'])->name('learners.lum.status');
         Route::post('learners/{learner}/lum/messages', [LumController::class, 'ask'])->middleware(['throttle:lum', 'learning.time'])->name('learners.lum.ask');
         Route::post('learners/{learner}/lum/transcribe', [LumController::class, 'transcribe'])->middleware(['throttle:lum', 'learning.time'])->name('learners.lum.transcribe');

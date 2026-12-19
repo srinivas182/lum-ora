@@ -16,6 +16,7 @@ enum IntegrationCategory: string
     case Live = 'live';
     case Storage = 'storage';
     case Push = 'push';
+    case Images = 'images';
 
     public function label(): string
     {

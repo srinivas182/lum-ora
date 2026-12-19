@@ -11,6 +11,7 @@ use App\Domain\Billing\Gateways\PaystackGateway;
 use App\Domain\Billing\Stores\AppStoreClient;
 use App\Domain\Billing\Stores\GooglePlayClient;
 use App\Domain\Coach\CoachSessionFinished;
+use App\Domain\Discovery\ImageGenerator;
 use App\Domain\Integrations\IntegrationManager;
 use App\Domain\Integrations\ProviderCatalog;
 use App\Domain\Integrations\Testers\AzureSpeechTester;
@@ -138,6 +139,8 @@ class AppServiceProvider extends ServiceProvider
         $integrations->registerTester('azure_speech', AzureSpeechTester::class);
         $integrations->registerTester('google_speech', GoogleSpeechTester::class);
         $integrations->registerTester('s3', S3Tester::class);
+        $integrations->registerTester('openai_images', ImageGenerator::class);
+        $integrations->registerTester('gemini_images', ImageGenerator::class);
         $integrations->registerTester('s3_compatible', S3Tester::class);
     }
 }

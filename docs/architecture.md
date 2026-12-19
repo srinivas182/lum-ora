@@ -155,6 +155,10 @@ All third-party providers are configured in **HQ → Integrations**, never in se
 
 - `App\Domain\Strengths\StrengthMap` records evidence (`record`, `fromMastery`, called by `MasteryService` whenever a level changes) and builds the map per learner (`forLearner`: a time-faded weighted mean, confidence from independent evidence, no numbers under 14). `StrengthDefaults` holds the default subject → area map, applied by the migration and by `StrengthMapSeeder`; it never overwrites HQ edits. HQ → Strengths (`HqStrengthsController`) edits areas and the subject map; weights and the half-life are platform settings.
 
+## 4s. Discovery activities (Sprint 7B)
+
+- `App\Domain\Discovery`: `DiscoveryBody` (one validated format for an activity, saved with a version each time), `DiscoveryPlayer` (list, weekly suggestion, play; answers go to `StrengthMap::record`), `DiscoveryGenerator` (write → shape → moderation → second-model review → publish; `topUp` keeps each world stocked), `DiscoveryImages` and `ImageGenerator` (picture providers from the `images` integration category; balance by tags; vision check). Pictures are stored on the `public` disk under `discovery/`. HQ → Discovery is `HqDiscoveryController`.
+
 ## 5. API
 
 Versioned under `/api/v1`, JSON, rate-limited to 120 requests per minute per user or IP.
