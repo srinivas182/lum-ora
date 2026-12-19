@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { msUntilMidnight, navFor, partOfDay, pickVoice, speaksAutomatically, wordIndexAt, words } from './logic';
+import { appRoute, msUntilMidnight, navFor, partOfDay, pickVoice, speaksAutomatically, wordIndexAt, words } from './logic';
 
 describe('navigation per world', () => {
   it('uses pictures, a bar, then a dock', () => {
@@ -48,5 +48,16 @@ describe('helpers', () => {
 
   it('counts down to midnight', () => {
     expect(msUntilMidnight(new Date(2026, 0, 1, 23, 59, 0))).toBe(60_000);
+  });
+});
+
+describe('appRoute', () => {
+  it('maps notification links to app screens', () => {
+    expect(appRoute('/parent/children/0b8f6a8e-1c2d-4e5f-8a9b-0c1d2e3f4a5b')).toBe('/family/0b8f6a8e-1c2d-4e5f-8a9b-0c1d2e3f4a5b');
+    expect(appRoute('/learn/me')).toBe('/me');
+    expect(appRoute('/learn/topics/abc')).toBe('/topic/abc');
+    expect(appRoute('/learn/home')).toBe('/');
+    expect(appRoute('https://evil.example')).toBeNull();
+    expect(appRoute(undefined)).toBeNull();
   });
 });

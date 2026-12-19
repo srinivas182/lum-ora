@@ -7,6 +7,7 @@ import { Card, GrownUpScreen, Row, Toggle } from '@/components/grown-up-ui';
 import { Button, CodeBoxes, Field, Input, Notice } from '@/components/ui';
 import { messageOf, request, type Learner, type LearnerPlan, type PlacementResult, ApiError, MASTERY_LABEL, type CalendarView, type LumMessage, type MasteryView } from '@/lib/api';
 import { GoalPicker } from '@/components/learning-calendar';
+import { NotificationSettings } from '@/components/notification-settings';
 import { gatePassedRecently } from '@/session/gate-pass';
 import { useSession } from '@/session/session';
 import { fontFamily } from '@/theme/world';
@@ -194,6 +195,7 @@ function LearningCard({ learner, token }: { learner: Learner; token: string | nu
       <DailyTarget learner={learner} token={token} />
       <ParentWeek learner={learner} token={token} />
       <LumChats learner={learner} token={token} />
+      <NotificationSettings token={token} learnerUuid={learner.uuid} title={`Reminders for ${learner.first_name}`} />
       {mastery && (
         <Text style={styles.result}>
           Mastery: {(['mastered', 'confident', 'practising'] as const).map((l) => `${mastery.topics.filter((t) => t.level === l).length} ${MASTERY_LABEL[l].toLowerCase()}`).join(' · ')}
@@ -229,12 +231,18 @@ function LearningCard({ learner, token }: { learner: Learner; token: string | nu
 /** A younger child's Lumi chats (Sprint 5C): visible to parents until 14, then private. */
 function LumChats({ learner, token }: { learner: Learner; token: string | null }) {
   const [chats, setChats] = useState<{ uuid: string; topic: string | null; first: string | null; flagged: boolean }[] | null>(null);
-  const [privateNow, setPrivate] = useState(false);
+  const [privateNow, setPrivate] = useState<{ messages_this_week: number; safety_alerts: number } | null>(null);
   const [open, setOpen] = useState<{ uuid: string; messages: LumMessage[] } | null>(null);
   useEffect(() => {
-    request<{ data: NonNullable<typeof chats> }>('GET', `/learners/${learner.uuid}/lum/conversations`, undefined, token).then((r) => setChats(r.data)).catch((e) => { if (e instanceof ApiError && e.status === 403) setPrivate(true); });
+    request<{ data: NonNullable<typeof chats>; meta: { private: boolean; messages_this_week?: number; safety_alerts?: number } }>('GET', `/learners/${learner.uuid}/lum/conversations`, undefined, token)
+      .then((r) => (r.meta.private ? setPrivate({ messages_this_week: r.meta.messages_this_week ?? 0, safety_alerts: r.meta.safety_alerts ?? 0 }) : setChats(r.data)))
+      .catch((e) => { if (e instanceof ApiError && e.status === 403) setPrivate({ messages_this_week: 0, safety_alerts: 0 }); });
   }, [learner.uuid, token]);
-  if (privateNow) return <Text style={[styles.item, { marginBottom: 8 }]}>From 14, {learner.first_name}’s Lumi chats are private. You are still told if something suggests they may need support.</Text>;
+  if (privateNow) return (
+    <Text style={[styles.item, { marginBottom: 8 }]}>
+      Lum AI: {privateNow.messages_this_week} questions this week{privateNow.safety_alerts > 0 ? `, ${privateNow.safety_alerts} safety alerts in 30 days` : ''}. From 14, {learner.first_name}’s Lumi chats are private; you are still told if something suggests they may need support.
+    </Text>
+  );
   if (!chats) return null;
   return (
     <View style={{ gap: 4, marginBottom: 8 }}>

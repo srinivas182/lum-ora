@@ -63,3 +63,15 @@ export function msUntilMidnight(now: Date = new Date()): number {
   const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
   return next.getTime() - now.getTime();
 }
+
+/** Website paths in notifications → app screens. */
+export function appRoute(url: string | undefined): string | null {
+  if (!url) return null;
+  const child = /^\/parent\/children\/([0-9a-f-]+)/.exec(url);
+  if (child) return `/family/${child[1]}`;
+  if (url.startsWith('/learn/me')) return '/me';
+  if (url.startsWith('/learn/topics/')) return `/topic/${url.split('/')[3]}`;
+  if (url.startsWith('/learn')) return '/';
+  if (url.startsWith('/parent')) return '/who';
+  return null;
+}

@@ -163,21 +163,29 @@ final class LumController extends Controller
     public function index(Request $request, LearnerProfile $learner): JsonResponse
     {
         Gate::authorize('view', $learner);
-        $this->parentMaySee($request, $learner);
+        if (! $this->mayRead($request, $learner)) {
+            // From 14 (S6-1): the parent sees how much Lumi is used and any safety alerts, never the chats.
+            $week = now('Africa/Johannesburg')->startOfWeek()->utc();
+
+            return response()->json(['data' => [], 'meta' => ['private' => true,
+                'messages_this_week' => AiMessage::query()->where('learner_profile_id', $learner->id)->where('role', 'learner')->where('created_at', '>=', $week)->count(),
+                'safety_alerts' => AiConversation::query()->where('learner_profile_id', $learner->id)->where('flagged', true)->where('created_at', '>=', now()->subDays(30))->count(),
+            ]]);
+        }
         $list = AiConversation::query()->with('topic:id,title')->where('learner_profile_id', $learner->id)->latest('last_message_at')->limit(50)->get();
 
         return response()->json(['data' => $list->map(fn (AiConversation $c): array => [
             'uuid' => $c->uuid, 'topic' => $c->topic?->title, 'context_type' => $c->context_type, 'saved' => $c->saved, 'flagged' => $c->flagged,
             'last_message_at' => $c->last_message_at?->toIso8601String(),
             'first' => AiMessage::query()->where('ai_conversation_id', $c->id)->where('role', 'learner')->orderBy('id')->value('text'),
-        ])]);
+        ]), 'meta' => ['private' => false]]);
     }
 
     public function show(Request $request, LearnerProfile $learner, AiConversation $conversation): JsonResponse
     {
         Gate::authorize('view', $learner);
         abort_unless($conversation->learner_profile_id === $learner->id, 404);
-        $this->parentMaySee($request, $learner);
+        abort_unless($this->mayRead($request, $learner), 403, 'From 14, Lum AI chats are private to the learner.');
 
         return response()->json(['data' => [
             'uuid' => $conversation->uuid, 'saved' => $conversation->saved,
@@ -185,14 +193,14 @@ final class LumController extends Controller
         ]]);
     }
 
-    private function parentMaySee(Request $request, LearnerProfile $learner): void
+    /** The learner always; a parent only while the child is under 14 (S6-1). */
+    private function mayRead(Request $request, LearnerProfile $learner): bool
     {
         $user = $request->user();
         $isLearner = $user !== null && $learner->user_id === $user->id;
         $childSession = $user !== null && $user->canUseAbility('learner:'.$learner->uuid) && ! $user->canUseAbility('guardian');
-        if (! $isLearner && ! $childSession && $learner->world() === AgeWorld::Future) {
-            abort(403, 'From 14, Lum AI chats are private to the learner.');
-        }
+
+        return $isLearner || $childSession || $learner->world() !== AgeWorld::Future;
     }
 
     /** @return array<string, mixed> */

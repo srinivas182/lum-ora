@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\V1\AppConfigController;
 use App\Http\Controllers\Api\V1\Auth\OtpController;
 use App\Http\Controllers\Api\V1\Auth\SessionController;
 use App\Http\Controllers\Api\V1\Billing\BillingController;
@@ -26,6 +27,7 @@ use App\Http\Controllers\Api\V1\Learning\PlacementController;
 use App\Http\Controllers\Api\V1\Learning\SpeechController;
 use App\Http\Controllers\Api\V1\Learning\SubjectsController;
 use App\Http\Controllers\Api\V1\MetaController;
+use App\Http\Controllers\Api\V1\NotificationsController;
 use App\Http\Controllers\Api\V1\PlanController;
 use App\Http\Controllers\Api\V1\PublicController;
 use App\Http\Controllers\Api\V1\WhatsAppWebhookController;
@@ -34,6 +36,7 @@ use Illuminate\Support\Facades\Route;
 Route::prefix('v1')->name('api.v1.')->group(function (): void {
     Route::middleware('throttle:api')->group(function (): void {
         Route::get('meta', MetaController::class)->name('meta');
+        Route::get('app-config', AppConfigController::class)->name('app-config');
         Route::get('curriculum/phases', [CurriculumController::class, 'phases'])->name('curriculum.phases');
         Route::get('curriculum/grades/{grade:code}/subjects', [CurriculumController::class, 'subjects'])->name('curriculum.subjects');
         Route::get('parent-invitations/{token}', [PublicController::class, 'invitation'])->name('parent-invitations.show');
@@ -64,6 +67,12 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         Route::post('me/pin/verify', [AccountController::class, 'verifyPin'])->name('me.pin.verify');
         Route::post('me/pin/forgot', [AccountController::class, 'forgotPin'])->middleware('throttle:auth')->name('me.pin.forgot');
         Route::get('me/devices', [AccountController::class, 'devices'])->name('me.devices');
+        Route::get('me/notification-preferences', [NotificationsController::class, 'preferences'])->name('me.notifications.preferences');
+        Route::put('me/notification-preferences', [NotificationsController::class, 'updatePreferences'])->name('me.notifications.preferences.update');
+        Route::post('me/push-tokens', [NotificationsController::class, 'registerDevice'])->name('me.push-tokens.store');
+        Route::delete('me/push-tokens', [NotificationsController::class, 'forgetDevice'])->name('me.push-tokens.destroy');
+        Route::get('me/notifications', [NotificationsController::class, 'index'])->name('me.notifications');
+        Route::post('me/notifications/read', [NotificationsController::class, 'markRead'])->name('me.notifications.read');
         Route::delete('me/devices/{device}', [AccountController::class, 'revokeDevice'])->whereNumber('device')->name('me.devices.destroy');
 
         // Children (Sprint 1B).

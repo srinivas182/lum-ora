@@ -23,6 +23,8 @@ use Spatie\Permission\Traits\HasRoles;
  * @property string|null $phone
  * @property string|null $password
  * @property string $locale
+ * @property string $quiet_start
+ * @property string $quiet_end
  * @property string $status
  * @property string|null $two_factor_secret
  * @property list<string>|null $two_factor_recovery_codes
@@ -33,7 +35,7 @@ use Spatie\Permission\Traits\HasRoles;
  * @property Carbon|null $phone_verified_at
  * @property Carbon|null $created_at
  */
-#[Fillable(['name', 'email', 'phone', 'password', 'locale', 'status'])]
+#[Fillable(['name', 'email', 'phone', 'password', 'locale', 'status', 'quiet_start', 'quiet_end'])]
 #[Hidden(['password', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes', 'parent_pin'])]
 class User extends Authenticatable
 {

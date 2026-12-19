@@ -2,6 +2,7 @@ import { isAcceptablePin } from '@lumora/core';
 import { Redirect, router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ForgotPin } from '@/components/forgot-pin';
+import { NotificationSettings } from '@/components/notification-settings';
 import { Card, GrownUpScreen, Row } from '@/components/grown-up-ui';
 import { Button, CodeBoxes, Field, Notice } from '@/components/ui';
 import { messageOf, request } from '@/lib/api';
@@ -70,6 +71,7 @@ export default function AccountScreen() {
         ))}
       </Card>
       <Button variant="ghost" label="Back" onPress={() => router.back()} />
+      <NotificationSettings token={guardianToken} />
     </GrownUpScreen>
   );
 }

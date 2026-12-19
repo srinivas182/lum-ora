@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domain\Mastery;
 
 use App\Domain\Avatar\AvatarService;
+use App\Domain\Notifications\Notifier;
 use App\Domain\Platform\PlatformSettings;
 use App\Models\AssessmentAttempt;
 use App\Models\LearnerProfile;
@@ -188,7 +189,12 @@ final class MasteryService
             return false;
         }
 
-        return DB::table('learner_badges')->insertOrIgnore(['learner_profile_id' => $learner->id, 'badge_id' => $badge->id, 'context' => json_encode($context), 'earned_at' => now()]) === 1;
+        $new = DB::table('learner_badges')->insertOrIgnore(['learner_profile_id' => $learner->id, 'badge_id' => $badge->id, 'context' => json_encode($context), 'earned_at' => now()]) === 1;
+        if ($new) {
+            app(Notifier::class)->send($learner, 'new_badge', ['title' => "New badge: {$badge->name}", 'body' => (string) $badge->description, 'url' => '/learn/me']);
+        }
+
+        return $new;
     }
 
     private function clearReview(LearnerProfile $learner, Topic $topic, bool $passed): void

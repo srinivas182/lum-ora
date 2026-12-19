@@ -8,6 +8,7 @@ import ParentLayout from '../../components/ParentLayout';
 import { Alert, ArrowLeft, Button, Card, Field, TextInput, WorldChip } from '../../components/ui';
 import { api, MASTERY_LABEL, messageOf, type Grade, type Learner, type LearnerPlan, type MasteryView, type PlacementResult, type CalendarView, type LumMessage, ApiError } from '../../lib/api';
 import { GoalPicker } from '../../components/LearningCalendar';
+import { NotificationSettings } from '../../components/NotificationSettings';
 
 interface ConsentState {
     policy_version: string;
@@ -310,6 +311,7 @@ function LearningTab({ learner }: { learner: Learner }) {
             <DailyTarget learnerUuid={learner.uuid} name={learner.first_name} />
             <ParentWeek learnerUuid={learner.uuid} name={learner.first_name} />
             <LumChats learnerUuid={learner.uuid} name={learner.first_name} />
+            <NotificationSettings learnerUuid={learner.uuid} title={`Reminders for ${learner.first_name}`} />
             {mastery && (
                 <Card>
                     <h2 className="font-display text-lg font-extrabold">Mastery</h2>
@@ -415,12 +417,20 @@ type LumChat = { uuid: string; topic: string | null; first: string | null; flagg
 /** A younger child's Lumi chats (Sprint 5C): parents see them until 14; then they are private. */
 function LumChats({ learnerUuid, name }: { learnerUuid: string; name: string }) {
     const [chats, setChats] = useState<LumChat[] | null>(null);
-    const [privateNow, setPrivate] = useState(false);
+    const [privateNow, setPrivate] = useState<{ messages_this_week: number; safety_alerts: number } | null>(null);
     const [open, setOpen] = useState<{ uuid: string; messages: LumMessage[] } | null>(null);
     useEffect(() => {
-        api<{ data: LumChat[] }>('GET', `/api/v1/learners/${learnerUuid}/lum/conversations`).then((r) => setChats(r.data)).catch((e) => { if (e instanceof ApiError && e.status === 403) setPrivate(true); });
+        api<{ data: LumChat[]; meta: { private: boolean; messages_this_week?: number; safety_alerts?: number } }>('GET', `/api/v1/learners/${learnerUuid}/lum/conversations`)
+            .then((r) => (r.meta.private ? setPrivate({ messages_this_week: r.meta.messages_this_week ?? 0, safety_alerts: r.meta.safety_alerts ?? 0 }) : setChats(r.data)))
+            .catch((e) => { if (e instanceof ApiError && e.status === 403) setPrivate({ messages_this_week: 0, safety_alerts: 0 }); });
     }, [learnerUuid]);
-    if (privateNow) return <Card><h2 className="font-display text-lg font-extrabold">Lum AI chats</h2><p className="mt-1 text-sm text-lumora-muted">From 14, {name}’s chats with Lumi are private. You are still told if something suggests {name} may need support.</p></Card>;
+    if (privateNow) return (
+        <Card>
+            <h2 className="font-display text-lg font-extrabold">Lum AI</h2>
+            <p className="mt-1 text-sm">{name} asked Lumi {privateNow.messages_this_week} {privateNow.messages_this_week === 1 ? 'question' : 'questions'} this week.{privateNow.safety_alerts > 0 ? ` ${privateNow.safety_alerts} safety ${privateNow.safety_alerts === 1 ? 'alert' : 'alerts'} in the last 30 days.` : ''}</p>
+            <p className="mt-1 text-sm text-lumora-muted">From 14, {name}’s chats with Lumi are private. You are still told if something suggests {name} may need support.</p>
+        </Card>
+    );
     if (!chats) return null;
     return (
         <Card>

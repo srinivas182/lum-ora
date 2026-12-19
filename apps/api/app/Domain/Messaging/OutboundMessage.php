@@ -16,6 +16,9 @@ use InvalidArgumentException;
  */
 final readonly class OutboundMessage
 {
+    /**
+     * @param  array{name: string, language?: string, params?: list<string>}|null  $template  WhatsApp template (Sprint 6C), for messages outside the 24-hour window
+     */
     public function __construct(
         public IntegrationCategory $channel,
         public string $to,
@@ -23,6 +26,7 @@ final readonly class OutboundMessage
         public string $purpose = 'general',
         public ?string $subject = null,
         public ?string $otpCode = null,
+        public ?array $template = null,
     ) {
         if (! in_array($channel, [IntegrationCategory::WhatsApp, IntegrationCategory::Sms, IntegrationCategory::Email], true)) {
             throw new InvalidArgumentException("{$channel->value} is not a messaging channel.");

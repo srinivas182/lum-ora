@@ -5,6 +5,7 @@ use App\Domain\Billing\BillingService;
 use App\Domain\Content\ContentCoverage;
 use App\Domain\Identity\TokenIssuer;
 use App\Domain\Mastery\MasteryService;
+use App\Domain\Notifications\Notifier;
 use App\Domain\Plan\PlanGenerator;
 use App\Models\LearnerProfile;
 use App\Models\MessageLog;
@@ -95,3 +96,6 @@ Schedule::call(fn () => app(MasteryService::class)->flagReviews())->name('master
 
 Schedule::command('lum:prune')->hourly()->name('lum-prune')->withoutOverlapping();
 Schedule::command('glossary:build')->weeklyOn(0, '03:10')->name('glossary-build')->withoutOverlapping();
+Schedule::call(fn () => app(Notifier::class)->releaseHeld())->name('notifications-release')->everyFiveMinutes();
+Schedule::command('notifications:daily reminders')->dailyAt('16:00')->timezone('Africa/Johannesburg')->name('lesson-reminders')->withoutOverlapping();
+Schedule::command('notifications:daily birthdays')->dailyAt('06:30')->timezone('Africa/Johannesburg')->name('turning-14')->withoutOverlapping();
