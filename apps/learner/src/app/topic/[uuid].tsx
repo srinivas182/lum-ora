@@ -86,6 +86,11 @@ export default function TopicScreen() {
               <Pressable accessibilityRole="button" onPress={() => router.push(`/coach/${uuid}`)} style={[styles.start, { backgroundColor: c.primary, borderRadius: world.radius.lg, minHeight: world.touchTarget }]}>
                 <Text style={[styles.startText, { color: c.onPrimary }]}>{little ? 'Let’s go!' : 'Start practising'}</Text>
               </Pressable>
+              {!little && (
+                <Pressable accessibilityRole="button" onPress={() => router.push(`/test/${uuid}`)} style={[styles.start, { borderWidth: 1, borderColor: c.border, borderRadius: world.radius.lg, minHeight: world.touchTarget }]}>
+                  <Text style={[styles.startText, { color: c.text }]}>Check what I know</Text>
+                </Pressable>
+              )}
             </>
           )}
         </View>

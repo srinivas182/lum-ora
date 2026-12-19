@@ -21,7 +21,9 @@ use App\Models\User;
 use Database\Seeders\CurriculumSeeder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -66,7 +68,45 @@ final class HqContentController extends Controller
                 'job' => ($j = $jobs->get($t->id)) !== null ? ['status' => $j->status, 'published' => $j->published, 'failed' => $j->failed, 'note' => $j->note, 'at' => $j->updated_at->diffForHumans()] : null,
             ])->values(),
             'selected' => $selected === null ? null : $this->items($selected, $language),
+            'blueprints' => DB::table('test_blueprints')->where(fn ($q) => $q->whereNull('topic_id')->when($selected !== null, fn ($q2) => $q2->orWhere('topic_id', $selected?->id)))
+                ->orderByRaw('topic_id IS NOT NULL')->orderBy('kind')->get()
+                ->map(fn ($b): array => ['id' => $b->id, 'topic' => $b->topic_id !== null, 'kind' => $b->kind, 'bands' => json_decode($b->bands, true), 'minutes' => $b->minutes, 'calculator' => (bool) $b->calculator, 'pass_percent' => $b->pass_percent]),
         ]);
+    }
+
+    /** Test blueprints (Sprint 4C): the defaults, or an override for one topic. */
+    public function saveBlueprint(Request $request): RedirectResponse
+    {
+        Gate::authorize('hq.content.edit');
+        $data = $request->validate([
+            'topic_id' => ['nullable', 'exists:topics,id'],
+            'kind' => ['required', Rule::in(['check', 'test'])],
+            'bands.easy' => ['required', 'integer', 'min:0', 'max:20'],
+            'bands.medium' => ['required', 'integer', 'min:0', 'max:20'],
+            'bands.hard' => ['required', 'integer', 'min:0', 'max:20'],
+            'minutes' => ['required', 'integer', 'min:2', 'max:120'],
+            'calculator' => ['boolean'],
+            'pass_percent' => ['required', 'integer', 'min:40', 'max:100'],
+        ]);
+        $total = array_sum($data['bands']);
+        if ($total < 3 || $total > 30) {
+            return back()->withErrors(['bands.easy' => 'A test needs 3–30 questions.']);
+        }
+        DB::table('test_blueprints')->updateOrInsert(['topic_id' => $data['topic_id'] ?? null, 'kind' => $data['kind']], [
+            'bands' => json_encode($data['bands']), 'minutes' => $data['minutes'], 'calculator' => (bool) ($data['calculator'] ?? false),
+            'pass_percent' => $data['pass_percent'], 'updated_at' => now(), 'created_at' => now(),
+        ]);
+        activity('content')->causedBy($request->user())->withProperties($data)->event('blueprint_saved')->log('Test blueprint saved');
+
+        return back()->with('status', 'Blueprint saved.');
+    }
+
+    public function deleteBlueprint(int $blueprint): RedirectResponse
+    {
+        Gate::authorize('hq.content.edit');
+        abort_unless(DB::table('test_blueprints')->where('id', $blueprint)->whereNotNull('topic_id')->delete() === 1, 404);
+
+        return back()->with('status', 'This topic uses the default blueprint again.');
     }
 
     public function fill(Request $request, Topic $topic): RedirectResponse
@@ -149,6 +189,7 @@ final class HqContentController extends Controller
 
                 return [
                     'uuid' => $i->uuid, 'type' => $i->type, 'difficulty' => $i->difficulty, 'status' => $i->status, 'reports' => $i->reports_count,
+                    'interaction' => $i->interaction, 'skills' => $i->skills ?? [], 'bloom' => $i->bloom,
                     'source' => $i->source, 'published_version' => $i->versions->firstWhere('id', $i->published_version_id)?->number,
                     'body' => $current?->body,
                     'checks' => ($checks->get($i->current_version_id) ?? collect())->map(fn (ContentCheck $c): array => ['check' => $c->check, 'result' => $c->result, 'details' => $c->details])->values(),

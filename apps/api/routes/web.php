@@ -50,6 +50,7 @@ Route::middleware(['auth', 'role:parent|learner'])->prefix('learn')->name('learn
     Route::get('/onboarding', [LearnController::class, 'onboarding'])->name('onboarding');
     Route::get('/topics/{topic}', [LearnController::class, 'topic'])->name('topic');
     Route::get('/topics/{topic}/coach', [LearnController::class, 'coach'])->name('coach');
+    Route::get('/topics/{topic}/test', [LearnController::class, 'test'])->name('test');
     Route::get('/{door}', [LearnController::class, 'door'])->whereIn('door', ['explore', 'learn', 'build'])->name('door');
 });
 
@@ -97,6 +98,8 @@ Route::prefix('hq')->name('hq.')->group(function (): void {
         Route::delete('/curriculum/topics/{topic}/prerequisites/{requires}', [HqCurriculumController::class, 'removePrerequisite'])->name('curriculum.prerequisites.destroy');
 
         Route::get('/content', [HqContentController::class, 'index'])->name('content');
+        Route::put('/content/blueprints', [HqContentController::class, 'saveBlueprint'])->name('content.blueprints.save');
+        Route::delete('/content/blueprints/{blueprint}', [HqContentController::class, 'deleteBlueprint'])->whereNumber('blueprint')->name('content.blueprints.delete');
         Route::post('/content/fill-subject', [HqContentController::class, 'fillSubject'])->name('content.fill-subject');
         Route::post('/content/topics/{topic}/fill', [HqContentController::class, 'fill'])->name('content.fill');
         Route::put('/content/items/{item:uuid}', [HqContentController::class, 'update'])->name('content.items.update');

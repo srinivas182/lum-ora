@@ -27,6 +27,12 @@ use Illuminate\Support\Carbon;
  * @property string $source
  * @property int $attempts
  * @property int $reports_count
+ * @property string|null $interaction
+ * @property list<string>|null $skills
+ * @property string|null $bloom
+ * @property int|null $estimated_seconds
+ * @property bool $calculator
+ * @property string|null $stem_key
  * @property int|null $replaces_id
  * @property Carbon|null $published_at
  * @property Carbon $created_at
@@ -44,7 +50,7 @@ final class ContentItem extends Model
 
     protected function casts(): array
     {
-        return ['published_at' => 'datetime'];
+        return ['published_at' => 'datetime', 'skills' => 'array', 'calculator' => 'boolean'];
     }
 
     /** @return list<string> */

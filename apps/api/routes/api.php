@@ -12,6 +12,7 @@ use App\Http\Controllers\Api\V1\Family\ConsentController;
 use App\Http\Controllers\Api\V1\Family\DataExportController;
 use App\Http\Controllers\Api\V1\Family\LearnerController;
 use App\Http\Controllers\Api\V1\Family\OwnLoginController;
+use App\Http\Controllers\Api\V1\Learning\AssessmentController;
 use App\Http\Controllers\Api\V1\Learning\AvatarController;
 use App\Http\Controllers\Api\V1\Learning\CoachController;
 use App\Http\Controllers\Api\V1\Learning\LearningPlanController;
@@ -93,6 +94,12 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
 
         Route::get('learners/{learner}/plan', [LearningPlanController::class, 'show'])->name('learners.plan.show');
         Route::post('learners/{learner}/topics/{topic:uuid}/coach', [CoachController::class, 'start'])->withoutScopedBindings()->name('learners.coach.start');
+        Route::get('learners/{learner}/topics/{topic:uuid}/assessment', [AssessmentController::class, 'options'])->withoutScopedBindings()->name('learners.assessments.options');
+        Route::post('learners/{learner}/topics/{topic:uuid}/assessments', [AssessmentController::class, 'start'])->withoutScopedBindings()->name('learners.assessments.start');
+        Route::get('learners/{learner}/assessments', [AssessmentController::class, 'index'])->name('learners.assessments.index');
+        Route::get('learners/{learner}/assessments/{attempt:uuid}', [AssessmentController::class, 'show'])->withoutScopedBindings()->name('learners.assessments.show');
+        Route::post('learners/{learner}/assessments/{attempt:uuid}/responses', [AssessmentController::class, 'respond'])->withoutScopedBindings()->middleware('throttle:120,1')->name('learners.assessments.respond');
+        Route::post('learners/{learner}/assessments/{attempt:uuid}/finish', [AssessmentController::class, 'finish'])->withoutScopedBindings()->name('learners.assessments.finish');
         Route::get('learners/{learner}/coach/offline-pack', [CoachController::class, 'offlinePack'])->name('learners.coach.offline-pack');
         Route::post('learners/{learner}/coach/offline-sync', [CoachController::class, 'offlineSync'])->middleware('throttle:30,1')->name('learners.coach.offline-sync');
         Route::get('learners/{learner}/coach/{session:uuid}', [CoachController::class, 'show'])->withoutScopedBindings()->name('learners.coach.show');

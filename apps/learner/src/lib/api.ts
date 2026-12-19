@@ -5,7 +5,7 @@
 import { createClient } from '@lumora/api-client';
 
 export { ApiError, messageOf } from '@lumora/api-client';
-export type { Account, CoachAnswerReply, CoachQuestion, CoachSessionView, CoachSummary, OfflineCoachPack, LearnerPlan, PlanItem, PlacementResult, TopicLesson, ContentReportReason, OnboardingState, OnboardingStep, PlacementAnswerReply, PlacementQuestion, PlacementSessionView, SubjectChoice, AvatarItemState, AvatarState, Billing, ConsentItem, Entitlements, Grade, Learner, OtpChallenge, Plan, WorldKey } from '@lumora/api-client';
+export type { Account, AssessmentOptions, AssessmentQuestion, AssessmentResult, AssessmentView, CoachAnswerReply, CoachQuestion, CoachSessionView, CoachSummary, OfflineCoachPack, LearnerPlan, PlanItem, PlacementResult, TopicLesson, ContentReportReason, OnboardingState, OnboardingStep, PlacementAnswerReply, PlacementQuestion, PlacementSessionView, SubjectChoice, AvatarItemState, AvatarState, Billing, ConsentItem, Entitlements, Grade, Learner, OtpChallenge, Plan, WorldKey } from '@lumora/api-client';
 
 export const API_URL = (process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:8000').replace(/\/$/, '');
 

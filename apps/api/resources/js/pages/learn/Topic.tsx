@@ -83,6 +83,7 @@ export default function Topic({ learner, topicUuid }: LearnPageProps & { topicUu
                                 <Lumi size={56} mood="happy" />
                                 <p className="flex-1 font-bold">{little ? 'Ready to play?' : 'Ready to practise with your coach?'}</p>
                                 <Link href={`/learn/topics/${topicUuid}/coach`} className="rounded-2xl px-6 py-3 font-display text-lg font-extrabold" style={{ background: w.colors.primary, color: w.colors.onPrimary }}>{little ? 'Let’s go!' : 'Start practising'}</Link>
+                                {!little && <Link href={`/learn/topics/${topicUuid}/test`} className="rounded-2xl border px-6 py-3 font-display text-lg font-extrabold" style={{ borderColor: w.colors.border }}>Check what I know</Link>}
                             </div>
                         </>
                     )}

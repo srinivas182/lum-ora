@@ -186,6 +186,13 @@ final class ContentEngine
             return $schema;
         }
 
+        // Sprint 4C: a question too close to one already in the topic's bank is rewritten.
+        if ($item->type === 'practice_item' && ($twin = $this->duplicateOf($item)) !== null) {
+            $record('duplicate', false, ['note' => 'Too close to an existing question.', 'item' => $twin]);
+
+            return ['This question is too close to one already in the bank. Write a different one.'];
+        }
+
         $maths = $this->verifyMaths($item->type, $body, $this->isMaths($topic));
         $record('maths_verify', $maths['pass'], $maths);
         if (! $maths['pass']) {
@@ -410,9 +417,59 @@ final class ContentEngine
             'created_by_user_id' => $by?->id,
             'created_at' => now(),
         ]);
-        $item->update(['current_version_id' => $version->id, 'source' => $by !== null ? 'human' : $item->source]);
+        $item->update(['current_version_id' => $version->id, 'source' => $by !== null ? 'human' : $item->source] + $this->tags($item, $body));
 
         return $version;
+    }
+
+    /**
+     * Bank tags (Sprint 4C) from a question's body, with sensible defaults.
+     *
+     * @param  array<string, mixed>  $body
+     * @return array<string, mixed>
+     */
+    public function tags(ContentItem $item, array $body): array
+    {
+        if ($item->type !== 'practice_item') {
+            return [];
+        }
+        $d = (int) ($item->difficulty ?? 3);
+        $bloom = in_array($body['bloom'] ?? null, ['recall', 'apply', 'reason'], true) ? $body['bloom'] : ($d <= 2 ? 'recall' : ($d === 3 ? 'apply' : 'reason'));
+
+        return [
+            'interaction' => is_string($body['interaction'] ?? null) ? mb_substr($body['interaction'], 0, 16) : null,
+            'skills' => array_values(array_slice(array_filter((array) ($body['skills'] ?? []), 'is_string'), 0, 6)),
+            'bloom' => $bloom,
+            'estimated_seconds' => is_numeric($body['estimated_seconds'] ?? null) ? max(10, min(600, (int) $body['estimated_seconds'])) : 30 + 15 * $d,
+            'calculator' => ($body['calculator'] ?? false) === true,
+            'stem_key' => self::stemKey((string) ($body['stem'] ?? '')),
+        ];
+    }
+
+    /** Lower case, letters and digits only: how two stems are compared. */
+    public static function stemKey(string $stem): string
+    {
+        return mb_substr(trim((string) preg_replace('/[^\p{L}\p{N}]+/u', ' ', mb_strtolower($stem))), 0, 191);
+    }
+
+    /** Another live question in the topic with (nearly) the same stem, or null. */
+    private function duplicateOf(ContentItem $item): ?string
+    {
+        $key = (string) $item->stem_key;
+        if ($key === '') {
+            return null;
+        }
+        $others = ContentItem::query()->where('topic_id', $item->topic_id)->where('language', $item->language)->where('type', 'practice_item')
+            ->whereKeyNot($item->id)->whereIn('status', ['published', 'checking', 'draft'])->whereNotNull('stem_key')
+            ->latest('id')->limit(400)->get(['uuid', 'stem_key']);
+        foreach ($others as $o) {
+            similar_text($key, (string) $o->stem_key, $percent);
+            if ($o->stem_key === $key || $percent >= 92) {
+                return $o->uuid;
+            }
+        }
+
+        return null;
     }
 
     /** @return list<string> */

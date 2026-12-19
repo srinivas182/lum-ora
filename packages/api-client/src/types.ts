@@ -383,3 +383,40 @@ export interface OfflineCoachPack {
     questions: { uuid: string; version: number; difficulty: number; body: import('@lumora/core').QuestionBody }[];
   }[];
 }
+
+/** GET /learners/{uuid}/topics/{topic}/assessment (Sprint 4C). */
+export interface AssessmentOptions {
+  /** "check" (every plan, 5 questions) or "test" (Premium and Platinum). */
+  kind: 'check' | 'test';
+  questions: number;
+  minutes: number;
+  calculator: boolean;
+  in_progress: string | null;
+  last: { kind: 'check' | 'test'; score: number; finished_at: string | null } | null;
+}
+
+export type AssessmentQuestion = LearnerQuestion & { read_aloud: string; progress: { answered: number; total: number } };
+
+export interface AssessmentResult {
+  kind: 'check' | 'test';
+  /** Percent, partial credit counted. */
+  score: number;
+  right: number;
+  total: number;
+  passed: boolean;
+  skills: { skill: string; percent: number }[];
+  review: { stem: string; answered: boolean; correct: boolean; partial: number; solution: string[]; tip: string | null }[];
+  /** What to do next: practise each weak skill with the coach. */
+  next: { skill: string; topic: string; action: 'coach'; label: string }[];
+}
+
+export interface AssessmentView {
+  uuid: string;
+  kind: 'check' | 'test';
+  topic: { uuid: string; title: string };
+  minutes: number | null;
+  calculator: boolean;
+  done: boolean;
+  question: AssessmentQuestion | null;
+  result: AssessmentResult | null;
+}
