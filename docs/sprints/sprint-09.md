@@ -97,6 +97,21 @@ Phase 1 (Launch) · Weeks 19–20 · Teams A and B · **Status: plan approved 19
 - The old "coming soon" door page is removed: all three doors are now real.
 - **Tests**: `WorkbenchTest` +1 (web routes). Checks: Pest passed 403 of 403, Larastan reported 0 errors, typecheck and all JS tests passed, and the Vite build completed. Visual check in Chrome: 2D fail and pass, and 3D.
 
+## 3c. What 9C delivered (20 Dec 2026)
+
+- **Build door in the app** (`/build`): the same skills, levels and challenge states as the website.
+- **Challenge player in the app** (`/build/{challenge}`), matching the website:
+  - **3D view**: React Three Fiber on `expo-gl`, with the same code-drawn scene. Drag sideways to turn around the build; tap a spot to place a part.
+  - **Simple (2D) view**: the same side view, drawn with `react-native-svg`.
+  - **3D is used only** on phones with at least 3 GB of memory (`expo-device`) and low-data mode off. If GL cannot start, an error boundary switches quietly to the simple view. The learner's choice is remembered.
+  - Part families with a size picker and "2 deep", Remove, Undo and Redo; an accessible "Your parts" list; screen-reader announcements for every change.
+  - Steps with live checks and free hints; **Test it** on the server, with each result in the learner's language, weak spans in red, and Next challenge.
+  - Read-aloud of the brief; the design saves automatically (one attempt per visit); a parent can only look.
+- The app uses the same `@lumora/core` engine and editing helpers as the website and the server, so a design passes or fails the same way everywhere (S9-1).
+- The old "coming soon" door screen is removed from the app too.
+- **New packages**: `expo-gl`, `expo-asset`, `expo-device` (installed with `expo install` for SDK 58), `three` and `@react-three/fiber`.
+- **Checks**: typecheck and all JS tests passed, and the Expo Android export completed. A device check of 3D on a mid-range and a low-end Android phone is part of Sprint 12 device testing.
+
 ## 4. Specification
 
 ### 4.1 Build model and tests (9A)
