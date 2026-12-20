@@ -50,6 +50,7 @@ export default function Me() {
       </View>
 
       <Button variant="dark" label={learner?.avatar_set ? tr('ui.change-my-avatar') : tr('ui.make-my-avatar')} onPress={() => router.push('/avatar')} />
+      <Button variant="ghost" label={tr('ui.my-portfolio')} onPress={() => router.push('/portfolio')} />
 
       <MyProgress />
       <MonthCalendar />

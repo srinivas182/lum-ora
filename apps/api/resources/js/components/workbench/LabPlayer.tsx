@@ -4,6 +4,7 @@ import { worlds, type WorldKey } from '@lumora/tokens';
 import { useEffect, useRef, useState } from 'react';
 import { api, type ChallengeTestReply, type ChallengeView, type WorkbenchResult } from '../../lib/api';
 import { useT } from '../../lib/i18n';
+import { celebrate } from '../Celebration';
 import { LabPicture } from './LabPicture';
 
 /**
@@ -47,6 +48,7 @@ export function LabPlayer({ c, learnerUuid, world }: { c: ChallengeView; learner
             const id = await ensure();
             if (!id) return;
             const r = await api<{ data: ChallengeTestReply }>('POST', `/api/v1/learners/${learnerUuid}/challenge-attempts/${id}/test`, { design });
+            celebrate(r.data.celebrate);
             setResult(r.data.result);
             setReply(r.data);
         } finally {

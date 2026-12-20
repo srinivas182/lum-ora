@@ -10,6 +10,7 @@ import { canUse3d, MATERIAL_COLOUR } from '../../components/workbench/shared';
 import { api, type ChallengeTestReply, type ChallengeView, type WorkbenchResult } from '../../lib/api';
 import { useLocale, useT } from '../../lib/i18n';
 import { useLowData } from '../../lib/low-data';
+import { celebrate } from '../../components/Celebration';
 import { speak } from '../../lib/speech';
 
 const View3D = lazy(() => import('../../components/workbench/View3D'));
@@ -151,6 +152,7 @@ export default function Challenge({ learner, challengeUuid }: LearnPageProps & {
             if (!id) return;
             const started = Date.now();
             const r = await api<{ data: ChallengeTestReply }>('POST', `/api/v1/learners/${learner.uuid}/challenge-attempts/${id}/test`, { design });
+            celebrate(r.data.celebrate);
             await new Promise((res) => window.setTimeout(res, Math.max(0, 1500 - (Date.now() - started)))); // let the load cross first
             setResult(r.data.result);
             setReply(r.data);

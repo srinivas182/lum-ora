@@ -4,6 +4,7 @@ import { Stack, router, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
+import { CelebrationHost } from '@/components/celebration';
 import { listenForTaps, registerPush } from '@/lib/push';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -39,7 +40,12 @@ function Guard() {
     else if (status === 'learner' && (authRoutes.has(first) || pickerRoutes.has(first))) router.replace('/');
   }, [status, first, needsOnboarding]);
 
-  return <Stack screenOptions={{ headerShown: false, animation: 'fade' }} />;
+  return (
+    <>
+      <Stack screenOptions={{ headerShown: false, animation: 'fade' }} />
+      <CelebrationHost />
+    </>
+  );
 }
 
 export default function RootLayout() {

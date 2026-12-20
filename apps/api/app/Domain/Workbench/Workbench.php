@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Workbench;
 
+use App\Domain\Badges\Badges;
 use App\Domain\Strengths\StrengthMap;
 use App\Models\Challenge;
 use App\Models\ChallengeAttempt;
@@ -108,24 +109,27 @@ final class Workbench
      * Runs the challenge's tests on the server and records the result.
      *
      * @param  array<array-key, mixed>  $design
-     * @return array{result: array<string, mixed>, passed: bool, first_pass: bool, next: ?string}
+     * @return array{result: array<string, mixed>, passed: bool, first_pass: bool, celebrate: list<array<string, mixed>>, next: ?string}
      */
     public function test(LearnerProfile $learner, ChallengeAttempt $attempt, array $design): array
     {
         $challenge = $attempt->challenge;
         $result = $this->evaluate($challenge, $design, $attempt);
         $firstPass = false;
-        DB::transaction(function () use ($attempt, $design, $result, $learner, $challenge, &$firstPass): void {
+        $celebrate = [];
+        DB::transaction(function () use ($attempt, $design, $result, $learner, $challenge, &$firstPass, &$celebrate): void {
             $alreadyPassed = ChallengeAttempt::query()->where('learner_profile_id', $learner->id)->where('challenge_id', $challenge->id)->whereNotNull('passed_at')->exists();
             $attempt->forceFill(['design' => $design, 'result' => $result, 'tests_run' => $attempt->tests_run + 1, 'passed_at' => $result['passed'] ? ($attempt->passed_at ?? now()) : $attempt->passed_at])->save();
             if ($result['passed'] && ! $alreadyPassed) {
                 $firstPass = true;
                 $this->reward($learner, $challenge, $attempt, $result);
+                // Sprint 10C: badges (and the avatar items they unlock) for this step, celebrated straight away.
+                $celebrate = app(Badges::class)->afterWorkbench($learner);
             }
         });
         $order = $this->ordered($challenge->level->skill);
 
-        return ['result' => $result, 'passed' => $result['passed'], 'first_pass' => $firstPass, 'next' => $result['passed'] ? $this->next($challenge, $order, $this->passedIds($learner, $order->pluck('id')->all())) : null];
+        return ['result' => $result, 'passed' => $result['passed'], 'first_pass' => $firstPass, 'celebrate' => $celebrate, 'next' => $result['passed'] ? $this->next($challenge, $order, $this->passedIds($learner, $order->pluck('id')->all())) : null];
     }
 
     public function hint(ChallengeAttempt $attempt): void

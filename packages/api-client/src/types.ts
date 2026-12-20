@@ -432,7 +432,7 @@ export type MasteryLevel = 'not_started' | 'practising' | 'confident' | 'mastere
 /** GET /learners/{uuid}/mastery */
 export interface MasteryView {
   topics: { uuid: string; title: string; subject: string | null; term: number; level: MasteryLevel; review_due: boolean }[];
-  badges: { key: string; name: string; description: string; icon: string; earned_at: string | null; new: boolean }[];
+  badges: { key: string; name: string; description: string; icon: string; earned_at: string | null; new: boolean; title?: { en: string; zu: string }; about?: { en: string; zu: string } }[];
   /** Coaching sessions this week; limit null = unlimited. */
   week: { used: number; limit: number | null };
   /** Parent only: what changed and why. */
@@ -666,4 +666,29 @@ export interface MakeEvidence { uuid: string; kind: 'photo' | 'video' | 'voice';
 export interface MakeDesignView { evidence: string[]; reflection: string }
 /** Sprint 10A: a lab attempt (outputs are always recomputed by the server). */
 export interface LabDesignView { trials: { inputs: Record<string, number> }[]; answer: number | null }
-export interface ChallengeTestReply { result: WorkbenchResult; passed: boolean; first_pass: boolean; next: string | null }
+export interface ChallengeTestReply { result: WorkbenchResult; passed: boolean; first_pass: boolean; celebrate?: Celebration[]; next: string | null }
+
+/** A badge earned just now (Sprint 10C), shown once as a celebration. */
+export interface Celebration { key: string; icon: string; title: { en: string; zu: string }; about: { en: string; zu: string }; item: { key: string; name: string } | null }
+
+/** Portfolio v1 (Sprint 10C): what a learner has made and earned. */
+export interface PortfolioProject {
+  uuid: string;
+  challenge: string;
+  engine: 'build' | 'lab' | 'make';
+  title: { en: string; zu?: string };
+  summary: { en: string; zu?: string };
+  skill: { key: string; icon: string };
+  done_at: string | null;
+  build?: { scene: unknown; design: unknown; stats: Record<string, unknown> | null };
+  lab?: { model: string | null; variables: { key: string; label?: Record<string, string>; unit?: string }[]; results: Record<string, number>[]; question: Record<string, string> | null; answer: Record<string, string> | null };
+  make?: { evidence: Omit<MakeEvidence, 'status' | 'reason'>[]; reflection: string | null };
+}
+export interface PortfolioBadge { key: string; icon: string; title: { en: string; zu: string }; about: { en: string; zu: string }; earned_at?: string }
+export interface PortfolioView {
+  projects: PortfolioProject[];
+  badges: PortfolioBadge[];
+  still_to_earn: PortfolioBadge[];
+  avatar_items: { key: string; name: string }[];
+  milestones: { topics_mastered: number; challenges: number; labs: number; makes: number; skills_complete: number; learning_days: number };
+}

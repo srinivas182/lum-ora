@@ -5,6 +5,7 @@ use App\Http\Controllers\DesignSystemController;
 use App\Http\Controllers\NotificationStopController;
 use App\Http\Controllers\Web\Hq\HqAiController;
 use App\Http\Controllers\Web\Hq\HqAuthController;
+use App\Http\Controllers\Web\Hq\HqBadgesController;
 use App\Http\Controllers\Web\Hq\HqCareersController;
 use App\Http\Controllers\Web\Hq\HqConsoleController;
 use App\Http\Controllers\Web\Hq\HqContentController;
@@ -141,6 +142,9 @@ Route::prefix('hq')->name('hq.')->group(function (): void {
         Route::put('/skills/challenges/{challenge:uuid}', [HqSkillsController::class, 'saveChallenge'])->name('skills.challenges.update');
         Route::post('/skills/models', [HqSkillsController::class, 'uploadModel'])->middleware('throttle:20,1')->name('skills.models.store');
         Route::post('/skills/models/{model:uuid}/status', [HqSkillsController::class, 'modelStatus'])->name('skills.models.status');
+        Route::get('/badges', [HqBadgesController::class, 'index'])->name('badges');
+        Route::post('/badges', [HqBadgesController::class, 'save'])->name('badges.store');
+        Route::put('/badges/{badge}', [HqBadgesController::class, 'save'])->whereNumber('badge')->name('badges.update');
         Route::get('/careers', [HqCareersController::class, 'index'])->name('careers');
         Route::put('/careers/{career:slug}', [HqCareersController::class, 'update'])->name('careers.update');
         Route::post('/careers/{career:slug}/status', [HqCareersController::class, 'status'])->name('careers.status');

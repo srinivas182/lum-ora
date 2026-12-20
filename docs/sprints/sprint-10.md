@@ -102,6 +102,22 @@ Phase 1 (Launch) · Weeks 21–22 · Teams A and B · **Status: plan approved 19
 - **Deployment**: the API image now installs `ffmpeg` for the video and voice checks.
 - **Tests**: new `MakeAndShowTest` (4: re-encode and size, face check, family visibility, failed evidence never counted, reflection; kinds, limits, wrong files, removal; real video length and frame, voice without speech; no AI fails safely) and `SkillBuilderTest` +1. Checks: Pest passed 441 of 441, Larastan reported 0 errors, typecheck and all JS tests passed, and the Vite build and Expo Android export both completed.
 
+## 3c. What 10C delivered (20 Dec 2026)
+
+- **Badges engine** (S10-5). Badges are data, never points: each has a rule `{event, count}`, a name and a "what it is for" line in English and isiZulu, an icon, and optionally an **avatar item it unlocks**.
+  - Events: `topic_mastered`, `challenge_passed`, `lab_passed`, `make_passed`, `level_complete`, `skill_complete`, `skills_tried`. The learning-engine badges (`first_session`, `term_complete`) keep a fixed rule.
+  - 11 badges at launch: First steps, Topic master (star jersey), Five strong (graduation cap), Term champion, First build (sunglasses), Busy builder (3 challenges, trophy), Lab explorer, Maker (paintbrush), Level up, Skilled, All-rounder (a pass in all three skills).
+  - Counts come from the learner's own passes in the database, so re-running a challenge or a race of requests can never award twice (`learner_badges` is unique). Each new badge sends the in-app `new_badge` notification.
+  - Mastery badges now use the same engine. Avatar milestones are granted through the badge that names them, so each item has one clear reason.
+- **Celebrations** on web and app: the badge, its line, and the avatar item with "Try it on". Confetti lasts 1.6 s and is skipped with reduced motion or low-data mode. A Workbench pass celebrates straight away (`celebrate` in the test reply); badges earned elsewhere (a topic mastered in a test) are picked up on the next screen (`GET learners/{uuid}/celebrations`). Only the learner's own session sees celebrations, so a parent opening the page never uses up the child's moment.
+- **Portfolio v1** (S10-6 for learners and families), the same on web (`/learn/portfolio`) and app (`portfolio`, from Me):
+  - Milestones: topics mastered, challenges, experiments, things made, skills finished, learning days.
+  - Projects: builds with their picture (2D view of the saved design), labs with the results table and the learner's conclusion, makes with their **passed** photos, video or voice and the reflection. "Open again" returns to the challenge.
+  - Badges earned, badges still to earn, and avatar items earned.
+  - Parents see the same portfolio on the child's page (web and app), with a summary that opens to the full view.
+- **HQ → Badges**: edit wording (English and isiZulu), icon, order, rule, avatar item and active; add badges on any rule event; see how many learners hold each. Badges HQ has edited are never overwritten by a re-seed.
+- **Tests**: new `BadgesPortfolioTest` (5: seeded bilingual badges; first pass celebrated once with its avatar item and notification, guardian sees no celebrations, seen clears them; counts for labs, levels and skills tried; portfolio for learner and family with lab results, stranger forbidden; HQ edit, fixed rules kept, add, rule validated, re-seed keeps HQ wording). Checks: Pest passed 446 of 446, Larastan reported 0 errors, typecheck and all JS tests passed, and the Vite build and Expo Android export both completed.
+
 ## 4. Specification
 
 ### 4.1 Lab engine (10A)
