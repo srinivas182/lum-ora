@@ -84,8 +84,8 @@ final class PortalAuthController extends Controller
             'remember' => ['sometimes', 'boolean'],
         ]);
 
-        // Parents, and teens with their own login (the website serves every role).
-        $parentsOnly = fn (?User $u): bool => $u !== null && $this->accounts->canUseCodeSignIn($u) && $u->hasAnyRole([Role::Parent->value, Role::Learner->value]);
+        // Parents, teens with their own login, and School Hub staff (Sprint 10D). HQ staff use /hq.
+        $parentsOnly = fn (?User $u): bool => $u !== null && $this->accounts->canUseCodeSignIn($u) && $u->hasAnyRole([Role::Parent->value, Role::Learner->value, Role::SchoolAdmin->value, Role::SchoolEducator->value]);
 
         if (! empty($data['verification_token'])) {
             $verified = $this->otp->redeem($data['verification_token'], OtpPurpose::SignIn);
@@ -104,7 +104,13 @@ final class PortalAuthController extends Controller
         $request->session()->regenerate();
         $this->accounts->recordLogin($user, $method, 'web');
 
-        return response()->json(['redirect' => session()->pull('url.intended', $user->hasRole(Role::Parent->value) ? '/parent' : '/learn')]);
+        $home = match (true) {
+            $user->hasRole(Role::Parent->value) => '/parent',
+            $user->hasRole(Role::Learner->value) => '/learn',
+            default => '/school',
+        };
+
+        return response()->json(['redirect' => session()->pull('url.intended', $home)]);
     }
 
     /** Create the parent account from a verified code and sign in (sign-up step 3). */

@@ -15,12 +15,14 @@ use App\Http\Controllers\Web\Hq\HqIntegrationsController;
 use App\Http\Controllers\Web\Hq\HqNotificationsController;
 use App\Http\Controllers\Web\Hq\HqPaymentsController;
 use App\Http\Controllers\Web\Hq\HqPlansController;
+use App\Http\Controllers\Web\Hq\HqSchoolsController;
 use App\Http\Controllers\Web\Hq\HqSkillsController;
 use App\Http\Controllers\Web\Hq\HqStaffController;
 use App\Http\Controllers\Web\Hq\HqStrengthsController;
 use App\Http\Controllers\Web\LearnController;
 use App\Http\Controllers\Web\ParentPortalController;
 use App\Http\Controllers\Web\PortalAuthController;
+use App\Http\Controllers\Web\SchoolPortalController;
 use Illuminate\Support\Facades\Route;
 
 // Families can preview the three worlds (Design D: "Families can preview"). Replaced by the public website later.
@@ -64,6 +66,22 @@ Route::middleware(['auth', 'role:parent|learner'])->prefix('learn')->name('learn
     Route::get('/careers', [LearnController::class, 'careers'])->name('careers');
     Route::get('/careers/{slug}', [LearnController::class, 'career'])->name('career');
     Route::get('/{door}', [LearnController::class, 'door'])->whereIn('door', ['explore', 'learn', 'build'])->name('door');
+});
+
+/*
+| School Hub (Sprint 10D): school admins and educators, website only. Progress dashboards arrive in Sprint 11.
+*/
+Route::get('/school/invite/{token}', [SchoolPortalController::class, 'invitation'])->name('school.invite');
+Route::post('/school/invite/{token}', [SchoolPortalController::class, 'acceptInvitation'])->middleware('throttle:auth')->name('school.invite.accept');
+Route::middleware(['auth', 'role:school_admin|school_educator', 'idle:parent'])->prefix('school')->name('school.')->group(function (): void {
+    Route::get('/', [SchoolPortalController::class, 'index'])->name('home');
+    Route::post('/switch/{school}', [SchoolPortalController::class, 'switch'])->name('switch');
+    Route::post('/classes', [SchoolPortalController::class, 'saveClass'])->name('classes.store');
+    Route::put('/classes/{class}', [SchoolPortalController::class, 'saveClass'])->name('classes.update');
+    Route::post('/classes/{class}/code', [SchoolPortalController::class, 'newCode'])->name('classes.code');
+    Route::post('/staff/invitations', [SchoolPortalController::class, 'invite'])->name('staff.invite');
+    Route::delete('/staff/invitations/{invitation}', [SchoolPortalController::class, 'revokeInvitation'])->whereNumber('invitation')->name('staff.invitations.revoke');
+    Route::delete('/staff/{member}', [SchoolPortalController::class, 'removeStaff'])->whereNumber('member')->name('staff.remove');
 });
 
 Route::middleware(['auth', 'role:parent', 'idle:parent', 'child.block'])->prefix('parent')->name('parent.')->group(function (): void {
@@ -142,6 +160,10 @@ Route::prefix('hq')->name('hq.')->group(function (): void {
         Route::put('/skills/challenges/{challenge:uuid}', [HqSkillsController::class, 'saveChallenge'])->name('skills.challenges.update');
         Route::post('/skills/models', [HqSkillsController::class, 'uploadModel'])->middleware('throttle:20,1')->name('skills.models.store');
         Route::post('/skills/models/{model:uuid}/status', [HqSkillsController::class, 'modelStatus'])->name('skills.models.status');
+        Route::get('/schools', [HqSchoolsController::class, 'index'])->name('schools');
+        Route::post('/schools', [HqSchoolsController::class, 'store'])->name('schools.store');
+        Route::put('/schools/{school}', [HqSchoolsController::class, 'update'])->name('schools.update');
+        Route::post('/schools/{school}/invite', [HqSchoolsController::class, 'invite'])->name('schools.invite');
         Route::get('/badges', [HqBadgesController::class, 'index'])->name('badges');
         Route::post('/badges', [HqBadgesController::class, 'save'])->name('badges.store');
         Route::put('/badges/{badge}', [HqBadgesController::class, 'save'])->whereNumber('badge')->name('badges.update');

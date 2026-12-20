@@ -193,6 +193,13 @@ All third-party providers are configured in **HQ → Integrations**, never in se
 - API: `GET learners/{uuid}/portfolio` (view: learner and family), `GET learners/{uuid}/celebrations` (empty unless `LearnerSession::isLearner`). `POST …/challenge-attempts/{uuid}/test` returns `celebrate`.
 - HQ: `/hq/badges` (`HqBadgesController`, `hq.content` to view, `hq.content.edit` to save; `source = hq` protects edits from re-seeding).
 
+## 4z. School Hub setup (Sprint 10D)
+
+- Tables: `schools` (seats, `licence_ends_on`, status), `school_users` (role per school, `removed_at`), `school_invitations` (hashed token, 72 hours), `school_classes` (6-character `code`, educator), `school_learners` (one active row per learner via the partial unique index `school_learners_one_active`; history keeps `left_at` and `left_reason`).
+- `App\Domain\Schools\SchoolHub`: schools, invitations and accepting them (new or existing account), `membership()` (the isolation check), classes and codes, `lookup()`, `canLink()` (guardian scope or the teen's own login), `link()` (lock, places, one school, consent, notification), `leave()`, `current()`, and `classes()` (educators see only their own).
+- `ConsentLedger::record()` ends the link when `school_sharing` is withdrawn.
+- Web: `/hq/schools` (`hq.schools`: HQ admin and support), `/school` (`role:school_admin|school_educator`), `/school/invite/{token}`. API: `GET/POST/DELETE learners/{uuid}/school`, `POST …/school/lookup` (both POSTs are throttled to 10 a minute).
+
 ## 5. API
 
 Versioned under `/api/v1`, JSON, rate-limited to 120 requests per minute per user or IP.

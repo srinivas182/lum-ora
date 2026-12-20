@@ -11,6 +11,7 @@ import { GoalPicker } from '../../components/LearningCalendar';
 import { ChildOverview } from '../../components/ParentDashboard';
 import { ParentCareersCard } from '../../components/Careers';
 import { ParentPortfolioCard } from '../../components/PortfolioBody';
+import { SchoolLinkCard } from '../../components/SchoolLink';
 import { ParentStrengthCard, SparkCards } from '../../components/StrengthMap';
 import { NotificationSettings } from '../../components/NotificationSettings';
 import { tr } from '../../lib/i18n';
@@ -309,6 +310,7 @@ function LearningTab({ learner }: { learner: Learner }) {
             <ParentStrengthCard learnerUuid={learner.uuid} name={learner.first_name} world={learner.world.key} />
             <ParentCareersCard learnerUuid={learner.uuid} name={learner.first_name} world={learner.world.key} />
             <ParentPortfolioCard learnerUuid={learner.uuid} name={learner.first_name} world={learner.world.key} />
+            <SchoolLinkCard learnerUuid={learner.uuid} name={learner.first_name} />
             <Card><p className="font-bold">{tr('ui.no-plan-yet')}</p><p className="mt-1 text-sm text-lumora-muted">{tr('ui.children-under-grade-r-play-and')}</p></Card>
         </div>
     );
@@ -327,6 +329,7 @@ function LearningTab({ learner }: { learner: Learner }) {
             <ParentStrengthCard learnerUuid={learner.uuid} name={learner.first_name} world={learner.world.key} />
             <ParentCareersCard learnerUuid={learner.uuid} name={learner.first_name} world={learner.world.key} />
             <ParentPortfolioCard learnerUuid={learner.uuid} name={learner.first_name} world={learner.world.key} />
+            <SchoolLinkCard learnerUuid={learner.uuid} name={learner.first_name} />
             <DailyTarget learnerUuid={learner.uuid} name={learner.first_name} />
             <ParentWeek learnerUuid={learner.uuid} name={learner.first_name} />
             <LumChats learnerUuid={learner.uuid} name={learner.first_name} />

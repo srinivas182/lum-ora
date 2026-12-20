@@ -678,6 +678,24 @@ export const en = {
   'celebrate.close': "Lovely!",
   'portfolio.error': "We could not load the portfolio. Please try again soon.",
   'celebrate.wear': "Try it on",
+  // Sprint 10D: School Hub linking
+  'school.title': "School",
+  'school.none': "{name} is not linked to a school yet.",
+  'school.linked': "{name} is in {class} at {school}.",
+  'school.since': "Since {date}",
+  'school.sees': "The school sees progress, weak topics and time on Lumora. Never chats or payments.",
+  'school.link': "Link to a school",
+  'school.code': "Class code from the school",
+  'school.find': "Find the class",
+  'school.confirm': "Is this the right class?",
+  'school.confirm.class': "{class} at {school}",
+  'school.confirm.grade': "Class grade: {grade}",
+  'school.agree': "I agree to share {name}'s progress with this school.",
+  'school.join': "Join the class",
+  'school.leave': "Leave this school",
+  'school.leave.confirm': "{name} will leave {school}. {name}'s own learning stays.",
+  'school.cancel': "Cancel",
+  'school.parentOnly': "Only a parent can change this.",
 } as const;
 
 export type Strings = { [K in keyof typeof en]: string };

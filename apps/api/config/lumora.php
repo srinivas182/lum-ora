@@ -51,4 +51,10 @@ return [
         'email' => env('LUMORA_HQ_ADMIN_EMAIL'),
         'password' => env('LUMORA_HQ_ADMIN_PASSWORD'),
     ],
+
+    // The nine provinces (Sprint 10D, School Hub).
+    'provinces' => [
+        'EC' => 'Eastern Cape', 'FS' => 'Free State', 'GP' => 'Gauteng', 'KZN' => 'KwaZulu-Natal', 'LP' => 'Limpopo',
+        'MP' => 'Mpumalanga', 'NC' => 'Northern Cape', 'NW' => 'North West', 'WC' => 'Western Cape',
+    ],
 ];
