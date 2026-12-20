@@ -54,6 +54,9 @@ final class BillingController extends Controller
                 'grace_until' => $current->grace_until?->toIso8601String(),
                 'downgrade_to' => $current->downgrade_to_plan_id !== null ? Plan::query()->whereKey($current->downgrade_to_plan_id)->value('name') : null,
                 'grant_reason' => $current->grant_reason,
+                // Sprint 6E: paid once for some months (no renewal); paying again adds months.
+                'prepaid' => data_get($current->gateway_meta, 'months') !== null,
+                'gateway' => $current->gateway,
             ],
             // Sprint 3D: the app sells Premium and Platinum through the stores (prices come from the store).
             'manage_on_web' => $app && $current !== null && in_array($current->source->value, ['web', 'hq_grant'], true),
@@ -67,6 +70,8 @@ final class BillingController extends Controller
 
         if (! $app) {
             $data['gateways'] = $this->gateways->available();
+            $data['gateway_modes'] = $this->gateways->modes();
+            $data['prepaid_months'] = Gateways::PREPAID_MONTHS;
             $data['pending_price'] = $plan->pending_price_cents !== null && $current?->source->value === 'web'
                 ? ['display' => $plan->priceDisplay($plan->pending_price_cents), 'from' => $plan->pending_price_effective_at?->toIso8601String()] : null;
             $data['payments'] = Payment::query()
@@ -93,12 +98,13 @@ final class BillingController extends Controller
         $input = $request->validate([
             'plan' => ['required', 'string', Rule::exists('plans', 'key')->where('active', true)],
             'gateway' => ['required', 'string', Rule::in(array_keys(Gateways::SUBSCRIPTION_GATEWAYS))],
+            'months' => ['sometimes', 'integer', Rule::in(Gateways::PREPAID_MONTHS)],
         ]);
 
         /** @var User $user */
         $user = $request->user();
         $plan = Plan::query()->where('key', $input['plan'])->firstOrFail();
-        $redirect = $this->billing->startCheckout($learner, $plan, $user, $input['gateway']);
+        $redirect = $this->billing->startCheckout($learner, $plan, $user, $input['gateway'], (int) ($input['months'] ?? 1));
 
         return response()->json(['data' => $redirect->toArray()]);
     }

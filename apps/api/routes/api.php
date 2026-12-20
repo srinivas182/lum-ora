@@ -211,6 +211,6 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         Route::get('speech/{hash}.mp3', [SpeechController::class, 'clip'])->middleware('signed')->name('speech.clip');
         Route::post('webhooks/apple', [StoreWebhookController::class, 'apple'])->name('webhooks.apple');
         Route::post('webhooks/google', [StoreWebhookController::class, 'google'])->name('webhooks.google');
-        Route::post('webhooks/{gateway}', PaymentWebhookController::class)->whereIn('gateway', ['payfast', 'paystack'])->name('webhooks.payments');
+        Route::post('webhooks/{gateway}', PaymentWebhookController::class)->whereIn('gateway', ['payfast', 'paystack', 'yoco', 'ozow', 'payu'])->name('webhooks.payments');
     });
 });

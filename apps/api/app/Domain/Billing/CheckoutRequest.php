@@ -21,11 +21,15 @@ final readonly class CheckoutRequest
         public string $returnUrl,
         public string $cancelUrl,
         public string $notifyUrl,
+        /** Prepaid gateways: months paid for at once (1 for monthly subscriptions). */
+        public int $months = 1,
     ) {}
 
     /** "Lumora Premium for Thabo" (gateways show this on their page and statements). */
     public function itemName(): string
     {
-        return mb_substr("Lumora {$this->plan->name} for {$this->learner->first_name}", 0, 100);
+        $months = $this->months > 1 ? " ({$this->months} months)" : '';
+
+        return mb_substr("Lumora {$this->plan->name} for {$this->learner->first_name}{$months}", 0, 100);
     }
 }

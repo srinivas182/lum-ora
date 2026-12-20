@@ -12,7 +12,8 @@ use Illuminate\Support\Facades\Http;
 it('follows the Delivery Plan for when each live connection test ships', function () {
     $catalog = app(ProviderCatalog::class);
     $expected = [
-        'payfast' => 2, 'paystack' => 2, 'yoco' => 2, 'ozow' => 2, 'peach' => 2,
+        'payfast' => 2, 'paystack' => 2, 'yoco' => 6, 'ozow' => 6, 'peach' => 6, 'payu' => 6,
+        'sendgrid' => 6, 'postmark' => 6, 'mailjet' => 6, 'everlytic' => 6, 'panacea' => 6, 'africastalking' => 6, 'vonage' => 6,
         'clickatell' => 1, 'bulksms' => 1, 'smsportal' => 1, 'twilio' => 1,
         'brevo' => 1, 'ses' => 1, 'mailgun' => 1, 'smtp' => 1, 'whatsapp_cloud' => 1,
         'openai' => 5, 'anthropic' => 5, 'gemini' => 5,
@@ -35,6 +36,11 @@ dataset('senders', [
     'Twilio' => ['twilio', IntegrationCategory::Sms, '+27821234567', ['account_sid' => 'AC1', 'auth_token' => 't', 'from_number' => '+15550000000'], 'api.twilio.com/2010-04-01/Accounts/AC1/Messages.json', ['sid' => 'SM1'], 'SM1', ['friendly_name' => 'Lumora']],
     'Brevo' => ['brevo', IntegrationCategory::Email, 'p@example.co.za', ['api_key' => 'k', 'from_address' => 'hello@lumora.co.za', 'from_name' => 'Lumora'], 'api.brevo.com/v3/smtp/email', ['messageId' => '<m1>'], '<m1>', ['email' => 'ops@lumora.co.za']],
     'Mailgun' => ['mailgun', IntegrationCategory::Email, 'p@example.co.za', ['domain' => 'mg.lumora.co.za', 'secret' => 'k', 'from_address' => 'hello@lumora.co.za'], 'api.mailgun.net/v3/mg.lumora.co.za/messages', ['id' => '<mg1>'], '<mg1>', ['domain' => ['state' => 'active']]],
+    'Postmark' => ['postmark', IntegrationCategory::Email, 'p@example.co.za', ['server_token' => 't', 'from_address' => 'hello@lumora.co.za'], 'api.postmarkapp.com/email', ['MessageID' => 'pm-1', 'ErrorCode' => 0], 'pm-1', ['Name' => 'Lumora']],
+    'Mailjet' => ['mailjet', IntegrationCategory::Email, 'p@example.co.za', ['api_key' => 'k', 'secret_key' => 's', 'from_address' => 'hello@lumora.co.za'], 'api.mailjet.com/v3.1/send', ['Messages' => [['Status' => 'success', 'To' => [['MessageID' => 5551]]]]], '5551', ['Data' => []]],
+    'Panacea Mobile' => ['panacea', IntegrationCategory::Sms, '+27821234567', ['username' => 'u', 'password' => 'p'], 'api.panaceamobile.com/json?action=message_send', ['status' => 1, 'message' => 'Sent', 'details' => 'pan-1'], 'pan-1', ['status' => 1, 'details' => 120]],
+    "Africa's Talking" => ['africastalking', IntegrationCategory::Sms, '+27821234567', ['username' => 'lumora', 'api_key' => 'k'], 'api.africastalking.com/version1/messaging', ['SMSMessageData' => ['Recipients' => [['status' => 'Success', 'messageId' => 'ATX1']]]], 'ATX1', ['UserData' => ['balance' => 'ZAR 100']]],
+    'Vonage' => ['vonage', IntegrationCategory::Sms, '+27821234567', ['api_key' => 'k', 'api_secret' => 's'], 'rest.nexmo.com/sms/json', ['messages' => [['status' => '0', 'message-id' => 'vg-1']]], 'vg-1', ['value' => 12.5]],
     'Amazon SES' => ['ses', IntegrationCategory::Email, 'p@example.co.za', ['key' => 'AKID', 'secret' => 's', 'region' => 'af-south-1', 'from_address' => 'hello@lumora.co.za'], 'email.af-south-1.amazonaws.com/v2/email/outbound-emails', ['MessageId' => 'ses-1'], 'ses-1', ['ProductionAccessEnabled' => true]],
 ]);
 

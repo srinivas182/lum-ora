@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Domain\Billing;
 
+use App\Domain\Billing\Contracts\PaymentGateway;
+use App\Domain\Billing\Gateways\PeachGateway;
 use App\Domain\Notifications\Notifier;
 use App\Domain\Platform\PlatformSettings;
 use App\Models\BillingEvent;
@@ -46,7 +48,7 @@ final class BillingService
         return $current !== null && $current->source !== SubscriptionSource::HqGrant ? $current : null;
     }
 
-    public function startCheckout(LearnerProfile $learner, Plan $plan, User $payer, string $gateway): CheckoutRedirect
+    public function startCheckout(LearnerProfile $learner, Plan $plan, User $payer, string $gateway, int $months = 1): CheckoutRedirect
     {
         if ($plan->is_free || ! $plan->active) {
             throw new BillingException('Choose a paid plan.', 'invalid_plan');
@@ -55,11 +57,21 @@ final class BillingService
             throw new BillingException('That payment method is not available right now.', 'gateway_unavailable');
         }
 
+        $prepaid = $this->gateways->get($gateway)->billing() === PaymentGateway::PREPAID;
+        if (! $prepaid) {
+            $months = 1;
+        } elseif (! in_array($months, Gateways::PREPAID_MONTHS, true)) {
+            throw new BillingException('Choose 1, 3 or 12 months.', 'invalid_months');
+        }
+
         $current = $this->currentPaid($learner);
+        // Paying again for the same prepaid plan extends it from its end date (Sprint 6E).
+        $extends = $prepaid && $current !== null && $current->source === SubscriptionSource::Web && $current->plan_id === $plan->id
+            && $current->status === SubscriptionStatus::Active && $current->cancel_at_period_end;
         if ($current !== null && $current->source !== SubscriptionSource::Web) {
             throw new BillingException("{$learner->first_name}'s plan was bought in an app store. Change it there.", 'store_subscription');
         }
-        if ($current !== null && $current->plan_id === $plan->id && $current->status === SubscriptionStatus::Active && ! $current->cancel_at_period_end) {
+        if (! $extends && $current !== null && $current->plan_id === $plan->id && $current->status === SubscriptionStatus::Active && ! $current->cancel_at_period_end) {
             throw new BillingException("{$learner->first_name} is already on {$plan->name}.", 'already_on_plan');
         }
         if ($current !== null && $plan->sort < $current->plan->sort && $current->status === SubscriptionStatus::Active) {
@@ -78,15 +90,15 @@ final class BillingService
             'gateway' => $gateway,
             'status' => SubscriptionStatus::Pending,
             'price_cents' => $plan->price_cents,
-            'gateway_meta' => $current !== null ? ['replaces' => $current->id] : [],
+            'gateway_meta' => ($extends ? ['extends' => $current->id] : ($current !== null ? ['replaces' => $current->id] : [])) + ($prepaid ? ['months' => $months] : []),
         ]);
 
         $back = url("/parent/children/{$learner->uuid}?tab=plan&checkout={$subscription->id}");
         $redirect = $this->gateways->get($gateway)->checkout(new CheckoutRequest(
-            $subscription, $plan, $payer, $learner, $plan->price_cents, $back, $back.'&cancelled=1', url("/api/v1/webhooks/{$gateway}"),
+            $subscription, $plan, $payer, $learner, $plan->price_cents * $months, $back, $back.'&cancelled=1', url("/api/v1/webhooks/{$gateway}"), $months,
         ));
 
-        activity('billing')->performedOn($learner)->causedBy($payer)->withProperties(['plan' => $plan->key, 'gateway' => $gateway, 'subscription' => $subscription->id])
+        activity('billing')->performedOn($learner)->causedBy($payer)->withProperties(['plan' => $plan->key, 'gateway' => $gateway, 'subscription' => $subscription->id, 'months' => $months])
             ->event('checkout_started')->log("Checkout started: {$plan->name}");
 
         return $redirect;
@@ -128,7 +140,7 @@ final class BillingService
 
     public function cancel(Subscription $subscription, User $by): void
     {
-        if (! in_array($subscription->status, [SubscriptionStatus::Active, SubscriptionStatus::PastDue], true)) {
+        if (! in_array($subscription->status, [SubscriptionStatus::Active, SubscriptionStatus::PastDue], true) || $subscription->cancel_at_period_end) {
             throw new BillingException('This plan is not renewing.', 'not_active');
         }
 
@@ -219,8 +231,41 @@ final class BillingService
 
         // A renewal that never arrived (two days' slack for gateway delays).
         Subscription::query()->with('plan')->where('status', SubscriptionStatus::Active->value)->whereIn('source', [SubscriptionSource::Web->value])
-            ->where('current_period_end', '<', now()->subDays(2))->get()
+            ->where('cancel_at_period_end', false)->where('current_period_end', '<', now()->subDays(2))->get()
             ->each(fn (Subscription $s) => $this->failed($s));
+
+        // Sprint 6E: prepaid plans end on their date, with reminders 7 days and 1 day before.
+        Subscription::query()->with(['plan', 'learner'])->where('status', SubscriptionStatus::Active->value)->where('source', SubscriptionSource::Web->value)
+            ->where('cancel_at_period_end', true)->whereNotNull('gateway_meta->months')->get()->each(function (Subscription $s): void {
+                if ($s->current_period_end === null || $s->payer === null) {
+                    return;
+                }
+                if ($s->current_period_end->isPast()) {
+                    $s->forceFill(['status' => SubscriptionStatus::Expired])->save();
+                    $this->notifier->send($s->payer, 'Your Lumora plan has ended', "{$s->learner->first_name}'s {$s->plan->name} plan has ended and they are now on Standard. Progress and avatar are safe; pay again any time to continue.", 'billing_expired');
+
+                    return;
+                }
+                $days = (int) ceil(now()->diffInHours($s->current_period_end) / 24);
+                $sent = (array) data_get($s->gateway_meta, 'prepaid_reminders', []);
+                foreach ([7, 1] as $when) {
+                    if ($days <= $when && ! in_array($when, $sent, true)) {
+                        $this->notifier->send($s->payer, "{$s->learner->first_name}'s Lumora plan ends soon", "{$s->learner->first_name}'s {$s->plan->name} plan ends on {$s->current_period_end->format('j M')}. Pay for 1, 3 or 12 more months to keep it going: ".url("/parent/children/{$s->learner->uuid}?tab=plan"), 'billing_reminder');
+                        $s->forceFill(['gateway_meta' => array_merge((array) $s->gateway_meta, ['prepaid_reminders' => [...$sent, $when]])])->save();
+                        break;
+                    }
+                }
+            });
+
+        // Sprint 6E: Peach checkouts whose parent never came back to Lumora.
+        Subscription::query()->where('status', SubscriptionStatus::Pending->value)->where('gateway', 'peach')->whereNotNull('gateway_meta->peach_checkout')
+            ->where('created_at', '>', now()->subDay())->get()->each(function (Subscription $s): void {
+                try {
+                    $this->confirmPeach($s, (string) data_get($s->gateway_meta, 'peach_checkout'));
+                } catch (Throwable $e) {
+                    report($e);
+                }
+            });
 
         // Reminders on days 1, 3 and 6 of grace, then back to Standard.
         Subscription::query()->with(['plan', 'learner'])->where('status', SubscriptionStatus::PastDue->value)->get()->each(function (Subscription $s) use ($graceDays): void {
@@ -264,6 +309,52 @@ final class BillingService
             });
     }
 
+    /** Reads a Peach checkout's result on the server and applies it (return page and sweep). */
+    public function confirmPeach(Subscription $subscription, string $checkoutId): void
+    {
+        $gateway = $this->gateways->get('peach');
+        if ($gateway instanceof PeachGateway) {
+            $this->handle('peach', $gateway->confirm($subscription, $checkoutId), ['checkout' => $checkoutId]);
+        }
+    }
+
+    /**
+     * Sprint 6E: renewals that Lumora charges itself (Peach card-on-file).
+     * Due plans are charged once per period; plans in grace are retried once a day.
+     *
+     * @return int how many charges were attempted
+     */
+    public function chargeRenewals(): int
+    {
+        $attempted = 0;
+        foreach ($this->gateways->available() as $key) {
+            $gateway = $this->gateways->get($key);
+            if (! $gateway instanceof PeachGateway) {
+                continue;
+            }
+            Subscription::query()->with('plan')->where('gateway', $key)->where('source', SubscriptionSource::Web->value)->where('cancel_at_period_end', false)
+                ->where(fn ($q) => $q->where(fn ($a) => $a->where('status', SubscriptionStatus::Active->value)->where('current_period_end', '<=', now()))
+                    ->orWhere(fn ($p) => $p->where('status', SubscriptionStatus::PastDue->value)->where('grace_until', '>', now())))
+                ->get()->each(function (Subscription $s) use ($gateway, &$attempted): void {
+                    $period = $s->current_period_end?->toDateString();
+                    $meta = (array) $s->gateway_meta;
+                    if (($meta['charged_for'] ?? null) === $period || ($meta['last_attempt'] ?? null) === now()->toDateString()) {
+                        return;
+                    }
+                    $amount = $s->downgrade_to_plan_id !== null ? (int) Plan::query()->whereKey($s->downgrade_to_plan_id)->value('price_cents') : $this->plans->renewalPrice($s);
+                    $s->forceFill(['gateway_meta' => array_merge($meta, ['last_attempt' => now()->toDateString()])])->save();
+                    $event = $gateway->charge($s, $amount);
+                    $attempted++;
+                    if ($event->type === GatewayEvent::PAYMENT_SUCCEEDED) {
+                        $s->forceFill(['gateway_meta' => array_merge((array) $s->gateway_meta, ['charged_for' => $period])])->save();
+                    }
+                    $this->handle('peach', [$event], ['renewal' => $s->id, 'period' => $period]);
+                });
+        }
+
+        return $attempted;
+    }
+
     private function find(string $gateway, GatewayEvent $event): ?Subscription
     {
         if ($event->subscriptionId !== null) {
@@ -286,7 +377,9 @@ final class BillingService
     private function paid(Subscription $subscription, GatewayEvent $event): void
     {
         $first = $subscription->status === SubscriptionStatus::Pending;
-        $expected = $first ? $subscription->price_cents : $this->plans->renewalPrice($subscription);
+        $months = max(1, (int) data_get($subscription->gateway_meta, 'months', 1));
+        $prepaid = data_get($subscription->gateway_meta, 'months') !== null;
+        $expected = $first ? $subscription->price_cents * $months : $this->plans->renewalPrice($subscription);
         if ($subscription->downgrade_to_plan_id !== null && ! $first) {
             $expected = (int) Plan::query()->whereKey($subscription->downgrade_to_plan_id)->value('price_cents');
         }
@@ -299,23 +392,30 @@ final class BillingService
             return;
         }
 
-        $vat = $this->settings->vatRegistered() ? (int) round($event->amountCents * 15 / 115) : 0;
-        $payment = Payment::create([
-            'subscription_id' => $subscription->id,
-            'amount_cents' => $event->amountCents,
-            'vat_cents' => $vat,
-            'status' => 'paid',
-            'gateway' => (string) $subscription->gateway,
-            'gateway_payment_id' => $event->gatewayPaymentId,
-            'paid_at' => now(),
-        ]);
-        $payment->forceFill(['receipt_number' => sprintf('LUM-%s-%06d', now()->format('Y'), $payment->id)])->save();
+        // Paying again for a prepaid plan: add the months to the plan already running (Sprint 6E).
+        $extendsId = data_get($subscription->gateway_meta, 'extends');
+        $target = $first && is_numeric($extendsId) ? Subscription::query()->with('plan')->find((int) $extendsId) : null;
+        if ($target !== null && $target->givesAccess()) {
+            $subscription->forceFill(['status' => SubscriptionStatus::Expired, 'gateway_meta' => array_merge((array) $subscription->gateway_meta, ['merged_into' => $target->id])])->save();
+            $payment = $this->recordPayment($target, $event);
+            $from = Carbon::parse($target->current_period_end ?? now())->max(now());
+            $target->forceFill(['current_period_end' => $from->copy()->addMonthsNoOverflow($months), 'gateway_meta' => array_merge((array) $target->gateway_meta, ['prepaid_reminders' => []])])->save();
+            activity('billing')->performedOn($target->learner)->withProperties(['receipt' => $payment->receipt_number, 'months' => $months, 'until' => $target->current_period_end?->toDateString()])
+                ->event('prepaid_extended')->log("Plan extended by {$months} months");
+            $this->sendReceipt($target, $payment);
+
+            return;
+        }
+
+        $payment = $this->recordPayment($subscription, $event);
 
         $start = $first ? now() : Carbon::parse($subscription->current_period_end ?? now())->max(now()->subDays(2));
         $changes = [
             'status' => SubscriptionStatus::Active,
             'current_period_start' => $start,
-            'current_period_end' => $start->copy()->addMonthNoOverflow(),
+            'current_period_end' => $start->copy()->addMonthsNoOverflow($first ? $months : 1),
+            // Prepaid plans don't renew: they end unless the family pays again.
+            'cancel_at_period_end' => $prepaid,
             'grace_until' => null,
             'gateway_reference' => $event->gatewayReference ?? $subscription->gateway_reference,
             'gateway_meta' => array_merge((array) $subscription->gateway_meta, array_filter($event->meta, fn ($v) => $v !== null)),
@@ -332,11 +432,36 @@ final class BillingService
             ->event($first ? 'subscription_started' : 'subscription_renewed')->log($first ? 'Plan started' : 'Plan renewed');
 
         // Gateway calls and messages only once the payment is safely recorded.
-        DB::afterCommit(function () use ($first, $subscription, $payment, $learner): void {
+        DB::afterCommit(function () use ($first, $subscription): void {
             if ($first) {
                 $this->replaceUpgradedPlan($subscription);
             }
-            // Sprint 6D: receipts through the notifications service (e-mail, and WhatsApp with an approved template).
+        });
+        $this->sendReceipt($subscription, $payment);
+    }
+
+    private function recordPayment(Subscription $subscription, GatewayEvent $event): Payment
+    {
+        $vat = $this->settings->vatRegistered() ? (int) round($event->amountCents * 15 / 115) : 0;
+        $payment = Payment::create([
+            'subscription_id' => $subscription->id,
+            'amount_cents' => $event->amountCents,
+            'vat_cents' => $vat,
+            'status' => 'paid',
+            'gateway' => (string) $subscription->gateway,
+            'gateway_payment_id' => $event->gatewayPaymentId,
+            'paid_at' => now(),
+        ]);
+        $payment->forceFill(['receipt_number' => sprintf('LUM-%s-%06d', now()->format('Y'), $payment->id)])->save();
+
+        return $payment;
+    }
+
+    /** Sprint 6D: receipts through the notifications service (e-mail, and WhatsApp with an approved template), after commit. */
+    private function sendReceipt(Subscription $subscription, Payment $payment): void
+    {
+        DB::afterCommit(function () use ($subscription, $payment): void {
+            $learner = $subscription->learner;
             if ($subscription->payer !== null) {
                 $amount = 'R'.number_format($payment->amount_cents / 100, 2);
                 $link = url("/parent/children/{$learner->uuid}?tab=plan");
@@ -362,10 +487,13 @@ final class BillingService
 
         $this->gatewayCancel($old);
         $lastPayment = $old->payments()->where('status', 'paid')->latest('id')->first();
+        // Prepaid plans can cover several months: credit against the real period (Sprint 6E).
+        $periodEnd = $old->current_period_end?->copy();
         $old->forceFill(['status' => SubscriptionStatus::Expired, 'current_period_end' => now(), 'cancelled_at' => now()])->save();
 
         if ($lastPayment !== null && $old->current_period_start !== null) {
-            $periodDays = max(1, (int) $old->current_period_start->diffInDays($old->current_period_start->copy()->addMonthNoOverflow()));
+            $periodEnd ??= $old->current_period_start->copy()->addMonthNoOverflow();
+            $periodDays = max(1, (int) $old->current_period_start->diffInDays($periodEnd));
             $unusedDays = max(0, $periodDays - (int) $old->current_period_start->diffInDays(now()));
             $credit = (int) floor($lastPayment->amount_cents * $unusedDays / $periodDays);
             if ($credit > 0) {

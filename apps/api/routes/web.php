@@ -21,6 +21,7 @@ use App\Http\Controllers\Web\Hq\HqStaffController;
 use App\Http\Controllers\Web\Hq\HqStrengthsController;
 use App\Http\Controllers\Web\LearnController;
 use App\Http\Controllers\Web\ParentPortalController;
+use App\Http\Controllers\Web\PeachPaymentController;
 use App\Http\Controllers\Web\PortalAuthController;
 use App\Http\Controllers\Web\SchoolPortalController;
 use Illuminate\Support\Facades\Route;
@@ -82,6 +83,12 @@ Route::middleware(['auth', 'role:school_admin|school_educator', 'idle:parent'])-
     Route::post('/staff/invitations', [SchoolPortalController::class, 'invite'])->name('staff.invite');
     Route::delete('/staff/invitations/{invitation}', [SchoolPortalController::class, 'revokeInvitation'])->whereNumber('invitation')->name('staff.invitations.revoke');
     Route::delete('/staff/{member}', [SchoolPortalController::class, 'removeStaff'])->whereNumber('member')->name('staff.remove');
+});
+
+// Peach Payments card page and return (Sprint 6E).
+Route::middleware(['auth', 'role:parent', 'idle:parent', 'child.block'])->group(function (): void {
+    Route::get('/pay/peach/{checkout}', [PeachPaymentController::class, 'show'])->name('pay.peach');
+    Route::get('/pay/peach/{checkout}/done', [PeachPaymentController::class, 'done'])->name('pay.peach.done');
 });
 
 Route::middleware(['auth', 'role:parent', 'idle:parent', 'child.block'])->prefix('parent')->name('parent.')->group(function (): void {

@@ -12,7 +12,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * PayFast ITN and Paystack webhooks. Nothing is trusted until the gateway
+ * PayFast ITN, Paystack, Yoco, Ozow and PayU notifications (Sprint 2, 6E). Nothing is trusted until the gateway
  * class has verified it; each event is applied once.
  */
 final class PaymentWebhookController extends Controller
@@ -31,7 +31,11 @@ final class PaymentWebhookController extends Controller
         }
 
         // Keep what billing needs; drop names, emails and card details.
-        $payload = $gateway === 'paystack' ? (array) $request->json()->all() : $request->post();
+        $payload = match ($gateway) {
+            'paystack', 'yoco' => (array) $request->json()->all(),
+            'payu' => ['events' => array_map(fn ($e): string => $e->eventKey, $events)],
+            default => $request->post(),
+        };
         unset($payload['signature'], $payload['email_address'], $payload['name_first'], $payload['name_last']);
         if (isset($payload['data']) && is_array($payload['data'])) {
             unset($payload['data']['customer'], $payload['data']['authorization'], $payload['data']['email_token']);

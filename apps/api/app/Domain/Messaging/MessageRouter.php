@@ -8,14 +8,21 @@ use App\Domain\Integrations\IntegrationCategory;
 use App\Domain\Integrations\IntegrationManager;
 use App\Domain\Integrations\ProviderCatalog;
 use App\Domain\Messaging\Contracts\MessageSender;
+use App\Domain\Messaging\Senders\AfricasTalkingSender;
 use App\Domain\Messaging\Senders\BrevoSender;
 use App\Domain\Messaging\Senders\BulkSmsSender;
 use App\Domain\Messaging\Senders\ClickatellSender;
+use App\Domain\Messaging\Senders\EverlyticSender;
 use App\Domain\Messaging\Senders\MailgunSender;
+use App\Domain\Messaging\Senders\MailjetSender;
+use App\Domain\Messaging\Senders\PanaceaSender;
+use App\Domain\Messaging\Senders\PostmarkSender;
+use App\Domain\Messaging\Senders\SendGridSender;
 use App\Domain\Messaging\Senders\SesSender;
 use App\Domain\Messaging\Senders\SmsPortalSender;
 use App\Domain\Messaging\Senders\SmtpSender;
 use App\Domain\Messaging\Senders\TwilioSmsSender;
+use App\Domain\Messaging\Senders\VonageSender;
 use App\Domain\Messaging\Senders\WhatsAppCloudSender;
 use App\Jobs\SendMessage;
 use App\Models\MessageLog;
@@ -42,6 +49,14 @@ final class MessageRouter
         'ses' => SesSender::class,
         'mailgun' => MailgunSender::class,
         'smtp' => SmtpSender::class,
+        // Sprint 6E: more email and SMS providers.
+        'sendgrid' => SendGridSender::class,
+        'postmark' => PostmarkSender::class,
+        'mailjet' => MailjetSender::class,
+        'everlytic' => EverlyticSender::class,
+        'panacea' => PanaceaSender::class,
+        'africastalking' => AfricasTalkingSender::class,
+        'vonage' => VonageSender::class,
     ];
 
     public function __construct(

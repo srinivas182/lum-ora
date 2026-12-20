@@ -44,6 +44,11 @@ final class PaystackGateway implements ConnectionTester, PaymentGateway
         return 'paystack';
     }
 
+    public function billing(): string
+    {
+        return self::RENEWS_AT_GATEWAY;
+    }
+
     public function checkout(CheckoutRequest $request): CheckoutRedirect
     {
         if ($request->payer->email === null) {

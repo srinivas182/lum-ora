@@ -8,6 +8,8 @@ use App\Domain\Assessment\AssessmentFinished;
 use App\Domain\Avatar\AvatarService;
 use App\Domain\Billing\Gateways\PayFastGateway;
 use App\Domain\Billing\Gateways\PaystackGateway;
+use App\Domain\Billing\Gateways\PayUGateway;
+use App\Domain\Billing\Gateways\YocoGateway;
 use App\Domain\Billing\Stores\AppStoreClient;
 use App\Domain\Billing\Stores\GooglePlayClient;
 use App\Domain\Careers\Video\HeyGenPresenter;
@@ -135,7 +137,9 @@ class AppServiceProvider extends ServiceProvider
         foreach (AiGateway::PROVIDERS as $provider => $class) {
             $integrations->registerTester($provider, $class);
         }
-        foreach (['yoco', 'ozow', 'peach'] as $backup) {
+        $integrations->registerTester('yoco', YocoGateway::class);
+        $integrations->registerTester('payu', PayUGateway::class);
+        foreach (['ozow', 'peach'] as $backup) {
             $integrations->registerTester($backup, BackupGatewayTester::class);
         }
         $integrations->registerTester('azure_speech', AzureSpeechTester::class);

@@ -62,6 +62,11 @@ final class PayFastGateway implements ConnectionTester, PaymentGateway
         return 'payfast';
     }
 
+    public function billing(): string
+    {
+        return self::RENEWS_AT_GATEWAY;
+    }
+
     public function checkout(CheckoutRequest $request): CheckoutRedirect
     {
         $c = $this->credentials();
