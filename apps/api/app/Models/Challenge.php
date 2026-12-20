@@ -27,12 +27,13 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $minutes
  * @property string $status
  * @property int $version
+ * @property string $source
  */
 class Challenge extends Model
 {
     use HasUuids;
 
-    protected $fillable = ['skill_level_id', 'position', 'title', 'brief', 'scene', 'parts', 'tests', 'steps', 'start', 'solution', 'model_ids', 'minutes', 'status', 'version'];
+    protected $fillable = ['skill_level_id', 'position', 'title', 'brief', 'scene', 'parts', 'tests', 'steps', 'start', 'solution', 'model_ids', 'minutes', 'status', 'version', 'source'];
 
     /** @return list<string> */
     public function uniqueIds(): array
