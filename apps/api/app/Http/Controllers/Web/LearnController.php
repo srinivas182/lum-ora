@@ -99,6 +99,17 @@ final class LearnController extends Controller
         return $this->page($request, 'learn/Portfolio');
     }
 
+    /** Early learning games (Sprint 11A). */
+    public function play(Request $request): Response|RedirectResponse
+    {
+        return $this->page($request, 'learn/Play');
+    }
+
+    public function game(Request $request, string $game): Response|RedirectResponse
+    {
+        return $this->page($request, 'learn/Game', ['game' => $game]);
+    }
+
     public function onboarding(Request $request): Response|RedirectResponse
     {
         return $this->page($request, 'learn/Onboarding');

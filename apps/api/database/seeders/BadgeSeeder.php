@@ -27,6 +27,7 @@ class BadgeSeeder extends Seeder
         ['first_make', '🎨', 'Maker', 'Umenzi', 'Shared your first Make & show.', 'Wabelane nge-Make & show yakho yokuqala.', ['event' => 'make_passed', 'count' => 1], 'paintbrush', 13],
         ['level_complete', '🪜', 'Level up', 'Izinga eliphezulu', 'Finished every challenge in a level.', 'Uqede zonke izinselelo ezingeni.', ['event' => 'level_complete', 'count' => 1], null, 14],
         ['skill_complete', '⭐', 'Skilled', 'Unekhono', 'Finished every challenge in a skill.', 'Uqede zonke izinselelo zekhono.', ['event' => 'skill_complete', 'count' => 1], null, 15],
+        ['little_player', '🧸', 'Little player', 'Umdlali omncane', 'Played five early learning games.', 'Udlale imidlalo emihlanu yokufunda.', ['event' => 'games_played', 'count' => 5], null, 5],
         ['all_skills', '🌟', 'All-rounder', 'Owenza konke', 'Passed a challenge in all three launch skills.', 'Uphumelele inselelo kuwo onke amakhono amathathu.', ['event' => 'skills_tried', 'count' => 3], null, 16],
     ];
 

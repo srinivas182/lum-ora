@@ -26,6 +26,12 @@ final class LearningDays
         $this->bump($learnerId, $at, ['items' => 1, 'seconds' => intdiv(min(max($ms ?? 0, 0), 300_000), 1000)]);
     }
 
+    /** A round of an early learning game (Sprint 11A): its answers and time (capped at 20 minutes), and it counts as finished. */
+    public function played(int $learnerId, int $items, int $seconds, ?\DateTimeInterface $at = null): void
+    {
+        $this->bump($learnerId, $at, ['items' => max(0, $items), 'seconds' => min(max($seconds, 0), 1200)], true);
+    }
+
     /** A coaching session, check or test was finished. */
     public function completed(int $learnerId, ?\DateTimeInterface $at = null): void
     {

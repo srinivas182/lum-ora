@@ -5,6 +5,7 @@ import { MASTERY_LABEL, request, type LearnerHomeView } from '@/lib/api';
 import { deviceReadAloud } from '@/speech/read-aloud';
 import { useSession } from '@/session/session';
 import { fontFamily, useWorld } from '@/theme/world';
+import { GAMES, GAME_ICON } from '@lumora/core';
 import { tr } from '@/i18n/tr';
 
 const coach = (topic: string, focus?: string) => router.push(focus ? `/coach/${topic}?focus=${encodeURIComponent(focus)}` : `/coach/${topic}`);
@@ -34,6 +35,17 @@ export function LearnBlocks({ home }: { home: LearnerHomeView }) {
 
   if (world.key === 'little') {
     return (
+      <>
+      {/* Sprint 11A: early learning games, the same as the website. */}
+      <View style={styles.gameRow} accessibilityLabel={tr('games.title')}>
+        {GAMES.map((g) => (
+          <Pressable key={g} accessibilityRole="button" accessibilityLabel={tr(`games.${g}`)}
+            onPress={() => { void deviceReadAloud.speak(tr(`games.${g}`), { language: learner?.home_language ?? 'en' }); router.push(`/play/${g}`); }}
+            style={[styles.gameTile, card]}>
+            <Text style={{ fontSize: 40 }}>{GAME_ICON[g]}</Text>
+          </Pressable>
+        ))}
+      </View>
       <View style={styles.bigGrid} accessibilityLabel={tr('ui.today')}>
         {home.today.map((t, i) => (
           <Pressable key={t.topic} accessibilityRole="button" accessibilityLabel={t.title}
@@ -45,6 +57,7 @@ export function LearnBlocks({ home }: { home: LearnerHomeView }) {
           </Pressable>
         ))}
       </View>
+      </>
     );
   }
 
@@ -153,6 +166,8 @@ export function LearnBlocks({ home }: { home: LearnerHomeView }) {
 }
 
 const styles = StyleSheet.create({
+  gameRow: { flexDirection: 'row', gap: 10, marginBottom: 12 },
+  gameTile: { flex: 1, minHeight: 84, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   bigGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   big: { flexGrow: 1, flexBasis: '45%', alignItems: 'center', justifyContent: 'center', gap: 6, padding: 16, borderWidth: 2 },
   bigTitle: { fontFamily: fontFamily.heading, fontSize: 22, textAlign: 'center' },

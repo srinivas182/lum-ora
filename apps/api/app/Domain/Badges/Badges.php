@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\DB;
 final class Badges
 {
     /** Events a badge rule can count (HQ can add badges on any of these). */
-    public const EVENTS = ['topic_mastered', 'challenge_passed', 'lab_passed', 'make_passed', 'level_complete', 'skill_complete', 'skills_tried'];
+    public const EVENTS = ['games_played', 'topic_mastered', 'challenge_passed', 'lab_passed', 'make_passed', 'level_complete', 'skill_complete', 'skills_tried'];
 
     /** Events awarded directly by the learning code (wording and avatar item editable; the rule is fixed). */
     public const FIXED_EVENTS = ['session_done', 'term_complete'];

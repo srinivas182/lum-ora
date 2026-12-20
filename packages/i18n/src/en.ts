@@ -696,6 +696,21 @@ export const en = {
   'school.leave.confirm': "{name} will leave {school}. {name}'s own learning stays.",
   'school.cancel': "Cancel",
   'school.parentOnly': "Only a parent can change this.",
+  // Sprint 11A: early learning games
+  'games.title': "Play and learn",
+  'games.sounds': "Sounds",
+  'games.counting': "Counting",
+  'games.shapes': "Shapes",
+  'games.songs': "Songs",
+  'games.listen': "Listen again",
+  'games.again': "Play again",
+  'games.back': "All games",
+  'games.yes': "Yes!",
+  'games.tryAnother': "Try another one!",
+  'games.tapBeat': "Tap the drum with the song!",
+  'games.sing': "Sing with Lumi",
+  'games.grownups': "For grown-ups: level {level} of {max}",
+  'games.pickSong': "Pick a song",
 } as const;
 
 export type Strings = { [K in keyof typeof en]: string };

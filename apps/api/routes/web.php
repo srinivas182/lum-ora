@@ -64,6 +64,8 @@ Route::middleware(['auth', 'role:parent|learner'])->prefix('learn')->name('learn
     Route::get('/topics/{topic}/test', [LearnController::class, 'test'])->name('test');
     Route::get('/explore/{activity}', [LearnController::class, 'discover'])->name('discover');
     Route::get('/build/{challenge}', [LearnController::class, 'challenge'])->name('challenge');
+    Route::get('/play', [LearnController::class, 'play'])->name('play');
+    Route::get('/play/{game}', [LearnController::class, 'game'])->whereIn('game', ['sounds', 'counting', 'shapes', 'songs'])->name('game');
     Route::get('/careers', [LearnController::class, 'careers'])->name('careers');
     Route::get('/careers/{slug}', [LearnController::class, 'career'])->name('career');
     Route::get('/{door}', [LearnController::class, 'door'])->whereIn('door', ['explore', 'learn', 'build'])->name('door');
