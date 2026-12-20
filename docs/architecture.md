@@ -200,6 +200,12 @@ All third-party providers are configured in **HQ → Integrations**, never in se
 - `ConsentLedger::record()` ends the link when `school_sharing` is withdrawn.
 - Web: `/hq/schools` (`hq.schools`: HQ admin and support), `/school` (`role:school_admin|school_educator`), `/school/invite/{token}`. API: `GET/POST/DELETE learners/{uuid}/school`, `POST …/school/lookup` (both POSTs are throttled to 10 a minute).
 
+## 4aa. Payment gateways and providers (Sprint 6E)
+
+- `PaymentGateway::billing()`: `gateway` (PayFast, Paystack run renewals), `merchant` (Peach: Lumora charges the stored registration via `BillingService::chargeRenewals()`), `prepaid` (Yoco, Ozow, PayU through `Gateways\PrepaidGateway`; `gateway_meta.months`, `cancel_at_period_end = true`, extension via `gateway_meta.extends`).
+- Webhooks: `POST /api/v1/webhooks/{payfast|paystack|yoco|ozow|payu}`; Peach has no webhook and is read with `GET /v1/checkouts/{id}/payment` (`/pay/peach/{checkout}/done` and the sweep).
+- Messaging: `MessageRouter::SENDERS` adds `sendgrid`, `postmark`, `mailjet`, `everlytic`, `panacea`, `africastalking` and `vonage`.
+
 ## 5. API
 
 Versioned under `/api/v1`, JSON, rate-limited to 120 requests per minute per user or IP.

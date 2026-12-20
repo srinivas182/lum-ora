@@ -14,12 +14,25 @@ use App\Models\Subscription;
 use Illuminate\Http\Request;
 
 /**
- * A payment gateway that can run monthly subscriptions (PayFast, Paystack).
+ * A payment gateway for Lumora plans: monthly subscriptions (PayFast, Paystack,
+ * Peach) or prepaid months (Yoco, Ozow, PayU, Sprint 6E).
  * Credentials come from HQ → Integrations at call time.
  */
 interface PaymentGateway
 {
+    /** The gateway runs monthly renewals itself (PayFast, Paystack). */
+    public const RENEWS_AT_GATEWAY = 'gateway';
+
+    /** Lumora charges a card the gateway stored, each month (Peach). */
+    public const RENEWS_BY_LUMORA = 'merchant';
+
+    /** Paid once for a number of months, no stored card, no renewal (Yoco, Ozow, PayU). */
+    public const PREPAID = 'prepaid';
+
     public function key(): string;
+
+    /** How renewals work: one of the constants above (Sprint 6E). */
+    public function billing(): string;
 
     /** Where to send the parent to pay the first month and authorise renewals. */
     public function checkout(CheckoutRequest $request): CheckoutRedirect;

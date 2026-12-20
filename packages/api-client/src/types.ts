@@ -106,7 +106,9 @@ export interface Plan {
   features: PlanFeature[];
 }
 
-export type PaymentGatewayKey = 'payfast' | 'paystack';
+export type PaymentGatewayKey = 'payfast' | 'paystack' | 'peach' | 'yoco' | 'ozow' | 'payu';
+/** How a gateway bills (Sprint 6E): renewals at the gateway, charged by Lumora, or prepaid months. */
+export type GatewayMode = 'gateway' | 'merchant' | 'prepaid';
 
 export interface BillingPayment {
   id: number;
@@ -130,6 +132,8 @@ export interface Billing {
     grace_until: string | null;
     downgrade_to: string | null;
     grant_reason: string | null;
+    prepaid?: boolean;
+    gateway?: string | null;
   } | null;
   /** True in the app when the plan was bought on the website (or granted): change it there. */
   manage_on_web: boolean;
@@ -139,6 +143,8 @@ export interface Billing {
     products: { plan: string; name: string; description: string; apple_product_id: string | null; google_product_id: string | null; features: Plan['features'] }[];
   } | null;
   gateways?: PaymentGatewayKey[];
+  gateway_modes?: Partial<Record<PaymentGatewayKey, GatewayMode>>;
+  prepaid_months?: number[];
   pending_price?: { display: string; from: string | null } | null;
   payments?: BillingPayment[];
 }

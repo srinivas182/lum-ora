@@ -50,6 +50,7 @@ Phase 1 (Launch) · Weeks 13–14 · Teams A and B · **Status: approved 18 Dec 
 | **6B** | A + B | "Explain this" and English/isiZulu explanations; glossary; wording reports |
 | **6C** | B + A | Notifications service (push, WhatsApp, email, SMS), preferences, quiet hours; age rules |
 | **6D** | B + A | Parent dashboard and controls; weekly WhatsApp summary; WhatsApp receipts |
+| **6E** | B | Added 19 Dec 2026 at Lumora's request: more email, SMS and payment providers in HQ → Integrations, and recurring card billing on a third gateway |
 
 ---
 
@@ -126,6 +127,84 @@ Phase 1 (Launch) · Weeks 13–14 · Teams A and B · **Status: approved 18 Dec 
 - **Payment receipts** now go through the notifications service (`payment_receipt`).
 - **API**: `GET /parent/dashboard`, `GET /learners/{uuid}/dashboard`, `PUT /learners/{uuid}/controls`, `POST /learners/{uuid}/approvals`, `POST /approvals/{uuid}`.
 - **Tests**: `ParentDashboardTest` (5 tests). Checks: Pest passed 344 of 344, Larastan reported 0 errors, typecheck and all JS tests passed, and the Vite build and Expo Android export both completed.
+
+## 3e. 6E specification: more providers in HQ → Integrations (20 Dec 2026)
+
+Lumora asked for the major South African providers to be ready to connect, all from HQ → Integrations and never from `.env`.
+
+### Market-leader review (USA, UK, South Africa)
+
+| Leader | Does well | Falls short | Lumora adds |
+|---|---|---|---|
+| Khan Academy Kids (US) | Free, no payments needed | Not an option for a paid SA product | Card, instant EFT and SA wallets |
+| BBC Bitesize (UK) | Free | No family billing | Monthly plans and prepaid months for families without cards |
+| Snapplify / Siyavula (SA) | Local payments | Mostly card or school invoices | Instant EFT (Ozow) and prepaid months, which suit families who don't use cards |
+| Duolingo (US) | Store and card subscriptions | No local EFT in SA | PayFast, Paystack, Peach, Yoco, Ozow and PayU, chosen in HQ |
+
+### Scope
+
+| Area | Providers added | How they work |
+|---|---|---|
+| Email | SendGrid, Postmark, Mailjet, Everlytic (SA) | Same `MessageRouter` and live "Test connection" as Brevo, SES, Mailgun and SMTP |
+| SMS | Panacea Mobile (SA), Africa's Talking, Vonage | Same as Clickatell, BulkSMS, SMSPortal and Twilio |
+| Monthly card billing | **Peach Payments** (new); PayFast and Paystack already live | Peach stores the card on the first payment (card-on-file, 3-D Secure). Lumora then charges each renewal itself, merchant-initiated, through a daily job. |
+| Pay once for 1, 3 or 12 months | **Yoco** (card), **Ozow** (instant EFT), **PayU** (card and EFT) | No card is stored and there is no automatic renewal. Lumora reminds the parent 7 and 1 days before the end, and paying again extends the plan from its end date. |
+
+### Rules
+
+- Every gateway's notice is verified before anything changes:
+  - **Yoco**: Standard Webhooks signature, checked within 3 minutes.
+  - **Ozow**: SHA-512 hash, then a confirmation lookup.
+  - **PayU**: `getTransaction` lookup.
+  - **Peach**: payment status queried on the server.
+- Amounts are always checked against the expected price, as for PayFast and Paystack.
+- Test and live mode come from each provider's mode in HQ → Integrations. A test notice is ignored in live mode.
+- Yoco's webhook is registered automatically by "Test connection", which saves its secret.
+- Refunds:
+  - Peach, PayU and Yoco refund through their APIs (Yoco refunds full payments only).
+  - Ozow refunds are made in the Ozow merchant portal; Lumora says so instead of pretending.
+- A daily job charges Peach renewals and retries during the grace period. It never charges twice for the same period.
+
+## 3f. What 6E delivered (20 Dec 2026)
+
+- **Email**: SendGrid, Postmark, Mailjet and Everlytic, alongside Brevo, SES, Mailgun and SMTP.
+  - Each has a live "Test connection". SendGrid also checks that its key has the Mail Send permission.
+  - Everlytic has no read-only check, so it sends one short email to an HQ test address.
+- **SMS**: Panacea Mobile, Africa's Talking (the `sandbox` username uses the sandbox) and Vonage, alongside Clickatell, BulkSMS, SMSPortal and Twilio. Each test reads the account balance.
+- **Monthly card billing on Peach Payments**:
+  - The first month is paid on Peach's 3-D Secure card form (COPYandPAY widget on `/pay/peach/{checkout}`, which only the paying parent can open). The card is stored with Peach (`createRegistration`, standing instruction INITIAL/RECURRING/CIT).
+  - The result is always read from Peach on the server, on return and in the daily sweep.
+  - A new daily job (`billing-charge-renewals`, 06:45) charges each due renewal merchant-initiated (REPEATED/RECURRING/MIT). It charges once per period and retries once a day during grace.
+  - "Update card" pays the next month now with a new card.
+  - Refunds use paymentType RF.
+- **Prepaid months on Yoco (card), Ozow (instant EFT) and PayU (card or EFT)**:
+  - The parent chooses 1, 3 or 12 months and pays once. Nothing renews by itself.
+  - Lumora reminds the parent 7 days and 1 day before the end, and the plan returns to Standard on the end date.
+  - Paying again extends the plan from its end date instead of overlapping. The new payment is recorded on the running plan.
+  - Verification:
+    - **Yoco**: Standard Webhooks signature, accepted within 3 minutes. "Test connection" registers the webhook and saves its secret.
+    - **Ozow**: SHA-512 hash in Ozow's field order, then a `GetTransactionByReference` confirmation. Test notices are refused in live mode.
+    - **PayU**: the IPN is only a prompt; `getTransaction` decides the state and amount.
+  - Refunds:
+    - Yoco refunds full payments only.
+    - PayU uses `doTransaction CREDIT`.
+    - Ozow refunds are made in the Ozow portal, and Lumora says so.
+- **Billing changes**:
+  - `PaymentGateway::billing()` reports how each gateway renews: `gateway`, `merchant` or `prepaid`.
+  - The billing API returns `gateway_modes` and `prepaid_months`, and the subscription shows `prepaid` and `gateway`.
+  - The upgrade credit now covers the real paid period, so prepaid plans get the right refund.
+- **Website plan page**: all six gateways are offered in order, with a months picker and the total for pay-once methods. A prepaid plan shows "Paid until …" and **Add more months**; there is no Update card or Cancel for prepaid plans.
+- **HQ → Integrations**: new entries with setup steps. Payments now default to test mode (sandbox or staging) until HQ switches to live.
+- **Tests**: new `Sprint6eIntegrationsTest` (6) covers:
+  - SendGrid and Everlytic;
+  - Yoco signature, age and auto-registered secret;
+  - prepaid extension and the reminder then expiry;
+  - Ozow hash, confirmation and live-mode refusal;
+  - PayU `getTransaction`;
+  - the Peach page, owner-only access, server-side result, merchant-initiated renewal once per period, and decline into grace.
+
+  `MessagingProvidersTest` gains five providers. Checks: Pest passed 469 of 469, Larastan reported 0 errors, typecheck and all JS tests passed, and the Vite build and Expo export both completed.
+- **Before live**: run one sandbox payment per gateway with Lumora's merchant accounts. Peach must enable card-on-file, and may give a separate recurring entity ID.
 
 ## 4. Team A specification
 

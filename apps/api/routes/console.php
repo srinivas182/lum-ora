@@ -42,6 +42,9 @@ Schedule::call(function (): void {
 })->name('purge-closed-learners')->daily()->at('02:30');
 
 // Billing: missed renewals, payment reminders, end of grace, price-change notices.
+// Sprint 6E: Peach renewals are charged by Lumora, before the sweep looks for missed renewals.
+Schedule::call(fn () => app(BillingService::class)->chargeRenewals())
+    ->name('billing-charge-renewals')->dailyAt('06:45')->withoutOverlapping();
 Schedule::call(fn () => app(BillingService::class)->sweep())
     ->name('billing-sweep')->dailyAt('07:15')->withoutOverlapping();
 

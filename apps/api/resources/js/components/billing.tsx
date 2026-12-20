@@ -3,7 +3,15 @@ import { api, messageOf, type Billing, type BillingPayment, type CheckoutRedirec
 import { Alert, Button, Card, Check } from './ui';
 
 const day = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('en-ZA', { day: 'numeric', month: 'long', year: 'numeric' }) : '');
-const gatewayLabel = { payfast: 'PayFast (card, EFT, SnapScan, Zapper)', paystack: 'Card via Paystack' } as const;
+const gatewayLabel = {
+    payfast: 'PayFast (card, EFT, SnapScan, Zapper)',
+    paystack: 'Card via Paystack',
+    peach: 'Card via Peach Payments',
+    yoco: 'Card via Yoco: pay once',
+    ozow: 'Instant EFT via Ozow: pay once',
+    payu: 'Card or EFT via PayU: pay once',
+} as const;
+const rands = (cents: number) => `R${(cents / 100).toFixed(2)}`;
 
 /** Sends the parent to the payment page: a link, or PayFast's signed form posted for them. */
 function go(redirect: CheckoutRedirect) {
@@ -37,6 +45,7 @@ export function PlanTab({ learner }: { learner: Learner }) {
     const [plans, setPlans] = useState<Plan[]>([]);
     const [chosen, setChosen] = useState<string | null>(null);
     const [gateway, setGateway] = useState<string>('');
+    const [months, setMonths] = useState(1);
     const [busy, setBusy] = useState<string | null>(null);
     const [error, setError] = useState<string>();
     const [notice, setNotice] = useState<string | undefined>(params.get('cancelled') ? 'Payment was cancelled. Nothing was charged.' : undefined);
@@ -94,11 +103,13 @@ export function PlanTab({ learner }: { learner: Learner }) {
         }
     }
 
+    const prepaidGateway = billing?.gateway_modes?.[gateway as keyof typeof gatewayLabel] === 'prepaid';
+
     async function checkout(plan: string) {
         setBusy(plan);
         setError(undefined);
         try {
-            const res = await api<{ data: CheckoutRedirect }>('POST', `${base}/checkout`, { plan, gateway });
+            const res = await api<{ data: CheckoutRedirect }>('POST', `${base}/checkout`, { plan, gateway, ...(prepaidGateway ? { months } : {}) });
             go(res.data);
         } catch (e) {
             setError(messageOf(e));
@@ -135,9 +146,10 @@ export function PlanTab({ learner }: { learner: Learner }) {
                 <p className="text-sm font-bold uppercase tracking-wide text-lumora-muted">Current plan</p>
                 <p className="font-display text-3xl font-extrabold">{current.name}{!current.is_free && current.price_display ? <span className="ml-2 text-lg font-bold text-lumora-muted">{current.price_display} a month</span> : null}</p>
                 {sub?.status === 'active' && sub.renews && !granted && <p className="text-sm text-lumora-muted">Renews on {day(sub.period_end)}.{sub.downgrade_to ? ` Moves to ${sub.downgrade_to} from then.` : ''}</p>}
+                {sub?.status === 'active' && sub.prepaid && <p className="text-sm text-lumora-muted">Paid until {day(sub.period_end)}. It does not renew by itself: add months below to keep it going. We remind you a week before.</p>}
                 {sub?.status === 'cancelled' && <p className="text-sm text-lumora-muted">Cancelled. {learner.first_name} keeps {current.name} until {day(sub.period_end)}, then moves to Standard.</p>}
                 {sub?.status === 'past_due' && <Alert tone="warning">The last payment did not go through. {learner.first_name} keeps {current.name} until {day(sub.grace_until)}. Update your card and the payment is tried again.</Alert>}
-                {sub?.source === 'web' && (sub.status === 'active' || sub.status === 'past_due') && (
+                {sub?.source === 'web' && !sub.prepaid && (sub.status === 'active' || sub.status === 'past_due') && (
                     <Button variant={sub.status === 'past_due' ? 'primary' : 'ghost'} loading={busy === 'card'} onClick={() => void updateCard()}>Update card</Button>
                 )}
                 {granted && <p className="text-sm text-lumora-muted">Given by Lumora{sub?.grant_reason ? ` (${sub.grant_reason})` : ''}{sub?.period_end ? ` until ${day(sub.period_end)}` : ''}.</p>}
@@ -168,7 +180,12 @@ export function PlanTab({ learner }: { learner: Learner }) {
                                     );
                                 })}
                             </ul>
-                            {isCurrent ? (
+                            {isCurrent && sub?.prepaid && sub.status === 'active' ? (
+                                <PrepaidExtend billing={billing} plan={plan} busy={busy === plan.key} onPay={(g, m) => { setGateway(g); setMonths(m); void (async () => {
+                                    setBusy(plan.key); setError(undefined);
+                                    try { go((await api<{ data: CheckoutRedirect }>('POST', `${base}/checkout`, { plan: plan.key, gateway: g, months: m })).data); } catch (e) { setError(messageOf(e)); setBusy(null); }
+                                })(); }} />
+                            ) : isCurrent ? (
                                 <p className="rounded-xl bg-lumora-canvas py-2.5 text-center font-display text-sm font-extrabold">Current plan</p>
                             ) : fromStore || granted ? null : up ? (
                                 chosen === plan.key ? (
@@ -183,8 +200,11 @@ export function PlanTab({ learner }: { learner: Learner }) {
                                                 ))}
                                             </fieldset>
                                         )}
-                                        <Button block loading={busy === plan.key} disabled={!gateway} onClick={() => void checkout(plan.key)}>Pay {plan.price_display} and start now</Button>
-                                        <p className="text-xs text-lumora-muted">Monthly, cancel any time. {sub && !current.is_free ? `Unused days on ${current.name} are refunded.` : 'Full refund within the first 7 days if it is not for you.'}</p>
+                                        {prepaidGateway && <MonthsPicker months={months} options={billing.prepaid_months ?? [1, 3, 12]} onChange={setMonths} name={`m-${plan.key}`} />}
+                                        <Button block loading={busy === plan.key} disabled={!gateway} onClick={() => void checkout(plan.key)}>
+                                            {prepaidGateway ? `Pay ${rands((plan.price_cents ?? 0) * months)} for ${months} ${months === 1 ? 'month' : 'months'}` : `Pay ${plan.price_display} and start now`}
+                                        </Button>
+                                        <p className="text-xs text-lumora-muted">{prepaidGateway ? 'Paid once: nothing renews by itself, and we remind you before it ends.' : 'Monthly, cancel any time.'} {sub && !current.is_free ? `Unused days on ${current.name} are refunded.` : 'Full refund within the first 7 days if it is not for you.'}</p>
                                     </div>
                                 ) : <Button block onClick={() => setChosen(plan.key)}>Choose {plan.name}</Button>
                             ) : plan.is_free ? (
@@ -226,5 +246,37 @@ function Receipts({ payments, base, busy, onRefund }: { payments: BillingPayment
                 ))}
             </ul>
         </Card>
+    );
+}
+
+function MonthsPicker({ months, options, onChange, name }: { months: number; options: number[]; onChange: (m: number) => void; name: string }) {
+    return (
+        <fieldset className="flex flex-wrap gap-2">
+            <legend className="mb-1 w-full text-sm font-bold">How many months?</legend>
+            {options.map((m) => (
+                <label key={m} className={`cursor-pointer rounded-full px-3 py-1.5 text-sm font-bold ring-1 ${months === m ? 'bg-lumora-charcoal text-white ring-lumora-charcoal' : 'ring-lumora-line'}`}>
+                    <input type="radio" className="sr-only" name={name} checked={months === m} onChange={() => onChange(m)} /> {m} {m === 1 ? 'month' : 'months'}
+                </label>
+            ))}
+        </fieldset>
+    );
+}
+
+/** Current prepaid plan (Sprint 6E): add months with a pay-once method; they start when the paid time ends. */
+function PrepaidExtend({ billing, plan, busy, onPay }: { billing: Billing; plan: Plan; busy: boolean; onPay: (gateway: string, months: number) => void }) {
+    const prepaid = (billing.gateways ?? []).filter((g) => billing.gateway_modes?.[g] === 'prepaid');
+    const [gateway, setGateway] = useState(prepaid[0] ?? '');
+    const [months, setMonths] = useState(3);
+    if (prepaid.length === 0) return <p className="rounded-xl bg-lumora-canvas py-2.5 text-center font-display text-sm font-extrabold">Current plan</p>;
+    return (
+        <div className="space-y-3">
+            <p className="text-sm font-bold">Add more months</p>
+            <fieldset className="space-y-2">
+                <legend className="sr-only">Pay with</legend>
+                {prepaid.map((g) => <label key={g} className="flex items-center gap-2 text-sm"><input type="radio" name="extend-gw" checked={gateway === g} onChange={() => setGateway(g)} /> {gatewayLabel[g]}</label>)}
+            </fieldset>
+            <MonthsPicker months={months} options={billing.prepaid_months ?? [1, 3, 12]} onChange={setMonths} name="extend-m" />
+            <Button block loading={busy} disabled={!gateway} onClick={() => onPay(gateway, months)}>Pay {rands((plan.price_cents ?? 0) * months)} for {months} more {months === 1 ? 'month' : 'months'}</Button>
+        </div>
     );
 }

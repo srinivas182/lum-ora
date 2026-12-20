@@ -56,7 +56,7 @@ it('reports missing settings and stores the test result', function () {
     expect($result->ok)->toBeFalse()->and($result->message)->toContain('merchant_key');
 
     Http::fake(['payments.yoco.com/api/webhooks' => Http::response(['webhooks' => []])]);
-    $manager->save('yoco', ['public_key' => 'pk', 'secret_key' => 'sk'], true);
+    $manager->save('yoco', ['public_key' => 'pk', 'secret_key' => 'sk', 'webhook_secret' => 'whsec_eA=='], true);
     expect($manager->test('yoco')->message)->toContain('Connected to Yoco');
     expect(IntegrationSetting::where('provider', 'yoco')->first()->last_test_ok)->toBeTrue();
 });
