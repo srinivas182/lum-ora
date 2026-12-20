@@ -706,3 +706,10 @@ export interface SchoolLinkView {
   consent: { description: string; explanation: string };
 }
 export interface SchoolLookup { school: string; class: string; grade: string | null; learner_grade: string | null }
+
+/** Early learning games (Sprint 11A). */
+export interface GamesView {
+  games: Record<'sounds' | 'counting' | 'shapes' | 'songs', { level: number; max: number; plays: number }>;
+  world: WorldKey;
+}
+export interface GamePlayReply { level: number; previous: number; celebrate: Celebration[] }

@@ -1,3 +1,4 @@
+import { GAMES, GAME_ICON } from '@lumora/core';
 import { Link } from '@inertiajs/react';
 import { worlds } from '@lumora/tokens';
 import { useEffect, useState } from 'react';
@@ -94,6 +95,20 @@ export default function Home({ learner }: LearnPageProps) {
                     </div>
                 </section>
             ) : home && <LearnBlocks home={home} world={world} />}
+            {world === 'little' && !home?.rest?.resting && (
+                <section aria-label={t('games.title')} className="space-y-3">
+                    <h2 className="font-display text-2xl font-extrabold">{t('games.title')}</h2>
+                    <div className="grid grid-cols-4 gap-3">
+                        {GAMES.map((g) => (
+                            <Link key={g} href={`/learn/play/${g}`} onClick={() => speak(t(`games.${g}`), learner.home_language)} aria-label={t(`games.${g}`)}
+                                className="flex min-h-28 flex-col items-center justify-center gap-1 border-2 p-3 font-display text-lg font-extrabold motion-safe:transition motion-safe:hover:-translate-y-1"
+                                style={{ background: w.colors.surface, borderColor: w.colors.border, borderRadius: w.radius.lg }}>
+                                <span aria-hidden className="text-5xl">{GAME_ICON[g]}</span><span className="hidden sm:inline">{t(`games.${g}`)}</span>
+                            </Link>
+                        ))}
+                    </div>
+                </section>
+            )}
             {home?.learning_week && <WeekStrip week={home.learning_week} world={world} />}
             {home?.discovery && !home.rest?.resting && (
                 <Link href={`/learn/explore/${home.discovery.uuid}`} className="flex items-center gap-4 border p-4" style={{ background: w.colors.accentSoft, borderColor: w.colors.border, borderRadius: w.radius.lg }}>

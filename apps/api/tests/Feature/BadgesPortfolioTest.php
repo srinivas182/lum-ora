@@ -31,7 +31,7 @@ it('seeds bilingual badges with rules and avatar items', function () {
     $b = DB::table('badges')->where('key', 'first_challenge')->first();
     expect(json_decode($b->title, true))->toBe(['en' => 'First build', 'zu' => 'Ukwakha kokuqala'])
         ->and(json_decode($b->rule, true))->toEqual(['event' => 'challenge_passed', 'count' => 1])->and($b->avatar_item_key)->toBe('sunnies');
-    expect(DB::table('badges')->count())->toBe(11);
+    expect(DB::table('badges')->count())->toBe(12);
 });
 
 it('celebrates a first Workbench pass once, with the avatar item it unlocks', function () {
@@ -85,7 +85,7 @@ it('builds the portfolio for the learner and the family, with lab results', func
 it('lets HQ edit badge wording, rule and item, and add a badge', function () {
     [$editor, $secret] = staffWith2fa('content_editor', 'editor@lumora.co.za');
     signInHq($editor, $secret);
-    $this->get('/hq/badges')->assertOk()->assertInertia(fn ($page) => $page->component('hq/Badges')->has('badges', 11));
+    $this->get('/hq/badges')->assertOk()->assertInertia(fn ($page) => $page->component('hq/Badges')->has('badges', 12));
     $id = DB::table('badges')->where('key', 'first_challenge')->value('id');
     $this->put("/hq/badges/{$id}", ['icon' => '🔧', 'title' => ['en' => 'First fix', 'zu' => ''], 'about' => ['en' => 'Passed a challenge.', 'zu' => ''], 'rule' => ['event' => 'challenge_passed', 'count' => 2], 'avatar_item_key' => 'trophy', 'sort' => 10, 'active' => true])->assertSessionHasNoErrors();
     $b = DB::table('badges')->find($id);

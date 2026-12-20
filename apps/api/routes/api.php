@@ -19,6 +19,7 @@ use App\Http\Controllers\Api\V1\Learning\CalendarController;
 use App\Http\Controllers\Api\V1\Learning\CareersController;
 use App\Http\Controllers\Api\V1\Learning\CoachController;
 use App\Http\Controllers\Api\V1\Learning\DiscoveryController;
+use App\Http\Controllers\Api\V1\Learning\GamesController;
 use App\Http\Controllers\Api\V1\Learning\HomeController;
 use App\Http\Controllers\Api\V1\Learning\LearningPlanController;
 use App\Http\Controllers\Api\V1\Learning\LessonController;
@@ -123,6 +124,8 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         Route::get('learners/{learner}/mastery', [MasteryController::class, 'show'])->name('learners.mastery');
         Route::post('learners/{learner}/badges/seen', [MasteryController::class, 'badgesSeen'])->name('learners.badges.seen');
         Route::get('learners/{learner}/portfolio', [PortfolioController::class, 'show'])->name('learners.portfolio');
+        Route::get('learners/{learner}/games', [GamesController::class, 'index'])->name('learners.games');
+        Route::post('learners/{learner}/games/{game}/plays', [GamesController::class, 'play'])->whereIn('game', ['sounds', 'counting', 'shapes', 'songs'])->middleware(['throttle:60,1', 'learning.time'])->name('learners.games.play');
         Route::get('learners/{learner}/school', [SchoolLinkController::class, 'show'])->name('learners.school');
         Route::post('learners/{learner}/school/lookup', [SchoolLinkController::class, 'lookup'])->middleware('throttle:10,1')->name('learners.school.lookup');
         Route::post('learners/{learner}/school', [SchoolLinkController::class, 'link'])->middleware('throttle:10,1')->name('learners.school.link');

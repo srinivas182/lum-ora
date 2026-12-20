@@ -29,7 +29,7 @@ final class StrengthMap
 {
     public const KINDS = ['interest', 'ability'];
 
-    public const SOURCES = ['activity', 'mastery', 'spark_card', 'lum_ai_topic', 'challenge'];
+    public const SOURCES = ['activity', 'mastery', 'spark_card', 'lum_ai_topic', 'challenge', 'game'];
 
     public function __construct(private readonly PlatformSettings $settings) {}
 
@@ -247,6 +247,7 @@ final class StrengthMap
             'mastery' => $this->settings->int('strength_weight_mastery') / 100,
             'spark_card' => $this->settings->int('strength_weight_spark') / 100,
             'challenge' => $this->settings->int('strength_weight_challenge') / 100,
+            'game' => $this->settings->int('strength_weight_game') / 100,
             default => 0.3,
         };
     }

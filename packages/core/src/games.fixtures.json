@@ -1,0 +1,13 @@
+{
+  "levels": [
+    { "name": "first play starts at level 1", "game": "counting", "recent": [], "expected": 1 },
+    { "name": "one good round stays", "game": "counting", "recent": [{ "level": 1, "correct": 5, "total": 5 }], "expected": 1 },
+    { "name": "two good rounds go up", "game": "counting", "recent": [{ "level": 1, "correct": 5, "total": 5 }, { "level": 1, "correct": 4, "total": 5 }], "expected": 2 },
+    { "name": "two mistakes in one round stays", "game": "counting", "recent": [{ "level": 2, "correct": 3, "total": 5 }, { "level": 2, "correct": 5, "total": 5 }], "expected": 2 },
+    { "name": "three mistakes goes down", "game": "sounds", "recent": [{ "level": 3, "correct": 2, "total": 5 }], "expected": 2 },
+    { "name": "never below 1", "game": "sounds", "recent": [{ "level": 1, "correct": 0, "total": 5 }], "expected": 1 },
+    { "name": "never above the top", "game": "shapes", "recent": [{ "level": 4, "correct": 5, "total": 5 }, { "level": 4, "correct": 5, "total": 5 }], "expected": 4 },
+    { "name": "only rounds at the current level count", "game": "counting", "recent": [{ "level": 2, "correct": 5, "total": 5 }, { "level": 1, "correct": 5, "total": 5 }], "expected": 2 },
+    { "name": "songs open a song per two plays", "game": "songs", "recent": [{ "level": 1, "correct": 4, "total": 4 }, { "level": 1, "correct": 4, "total": 4 }], "expected": 2 }
+  ]
+}
