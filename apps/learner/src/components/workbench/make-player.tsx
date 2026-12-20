@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useT } from '@/i18n/use-t';
 import { API_URL, request, type ChallengeTestReply, type ChallengeView, type MakeEvidence, type WorkbenchResult } from '@/lib/api';
+import { celebrate } from '@/components/celebration';
 import { fontFamily, useWorld } from '@/theme/world';
 
 type Brief = { make?: Record<string, string>; materials?: Record<string, string>[]; safety?: Record<string, string>; evidence?: { kinds?: string[] } };
@@ -111,6 +112,7 @@ export function MakePlayer({ c, learnerUuid, token, locale }: { c: ChallengeView
       if (!id) return;
       const next = { evidence: evidence.filter((e) => e.status === 'passed').map((e) => e.uuid), reflection: design.reflection };
       const r = await request<{ data: ChallengeTestReply }>('POST', `/learners/${learnerUuid}/challenge-attempts/${id}/test`, { design: next }, token);
+      celebrate(r.data.celebrate);
       setResult(r.data.result);
       setReply(r.data);
       AccessibilityInfo.announceForAccessibility(r.data.passed ? t('workbench.pass.title') : t('workbench.notyet'));
@@ -206,7 +208,7 @@ export function MakePlayer({ c, learnerUuid, token, locale }: { c: ChallengeView
   );
 }
 
-function EvidenceVideo({ uri, headers }: { uri: string; headers?: Record<string, string> }) {
+export function EvidenceVideo({ uri, headers }: { uri: string; headers?: Record<string, string> }) {
   const player = useVideoPlayer({ uri, headers });
   return <VideoView player={player} nativeControls contentFit="contain" style={styles.media} />;
 }

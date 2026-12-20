@@ -4,8 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Mastery;
 
-use App\Domain\Avatar\AvatarService;
-use App\Domain\Notifications\Notifier;
+use App\Domain\Badges\Badges;
 use App\Domain\Platform\PlatformSettings;
 use App\Domain\Strengths\StrengthMap;
 use App\Models\AssessmentAttempt;
@@ -33,7 +32,7 @@ final class MasteryService
 {
     public const LEVELS = ['not_started', 'practising', 'confident', 'mastered'];
 
-    public function __construct(private readonly PlatformSettings $settings, private readonly AvatarService $avatars) {}
+    public function __construct(private readonly PlatformSettings $settings) {}
 
     public function level(LearnerProfile $learner, Topic $topic): string
     {
@@ -170,11 +169,8 @@ final class MasteryService
     private function rewards(LearnerProfile $learner, Topic $topic): void
     {
         $mastered = DB::table('topic_mastery')->where('learner_profile_id', $learner->id)->where('level', 'mastered')->count();
-        $this->badge($learner, 'first_mastered', ['topic' => $topic->title]);
-        $this->avatars->awardMilestone($learner, 'topic_mastered');
-        if ($mastered >= 5) {
-            $this->badge($learner, 'five_mastered', ['count' => $mastered]);
-        }
+        // Sprint 10C: badge rules are data ({event: topic_mastered, count}); each badge unlocks its own avatar item.
+        app(Badges::class)->check($learner, ['topic_mastered' => $mastered]);
         // Every topic of this subject in this term mastered.
         $termTopics = Topic::query()->active()->where('grade_id', $topic->grade_id)->where('subject_id', $topic->subject_id)->where('term', $topic->term)->pluck('id');
         $done = DB::table('topic_mastery')->where('learner_profile_id', $learner->id)->whereIn('topic_id', $termTopics)->where('level', 'mastered')->count();
@@ -186,17 +182,7 @@ final class MasteryService
     /** @param  array<string, mixed>  $context */
     public function badge(LearnerProfile $learner, string $key, array $context = []): bool
     {
-        $badge = DB::table('badges')->where('key', $key)->where('active', true)->first();
-        if ($badge === null) {
-            return false;
-        }
-
-        $new = DB::table('learner_badges')->insertOrIgnore(['learner_profile_id' => $learner->id, 'badge_id' => $badge->id, 'context' => json_encode($context), 'earned_at' => now()]) === 1;
-        if ($new) {
-            app(Notifier::class)->send($learner, 'new_badge', ['title' => "New badge: {$badge->name}", 'body' => (string) $badge->description, 'url' => '/learn/me']);
-        }
-
-        return $new;
+        return app(Badges::class)->award($learner, $key, $context) !== null;
     }
 
     private function clearReview(LearnerProfile $learner, Topic $topic, bool $passed): void

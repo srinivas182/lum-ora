@@ -5,6 +5,7 @@ import { useState, type ReactNode } from 'react';
 import type { Learner } from '../lib/api';
 import { useLowData } from '../lib/low-data';
 import { AvatarBadge } from './avatar';
+import CelebrationHost from './Celebration';
 import ForgotPin from './ForgotPin';
 import { Alert, Button, OtpInput } from './ui';
 import { tr } from '../lib/i18n';
@@ -81,6 +82,7 @@ export default function LearnLayout({ title, children, active, bare = false }: {
                 </nav>
             )}
 
+            {active !== 'onboarding' && <CelebrationHost learnerUuid={learner.uuid} world={world} />}
             {gate && <ParentGate pinSet={pinSet} onClose={() => setGate(false)} />}
         </div>
     );

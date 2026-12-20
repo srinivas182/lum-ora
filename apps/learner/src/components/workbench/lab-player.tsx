@@ -5,6 +5,7 @@ import { AccessibilityInfo, Pressable, StyleSheet, Text, View } from 'react-nati
 import Svg, { Line, Rect } from 'react-native-svg';
 import { useT } from '@/i18n/use-t';
 import { request, type ChallengeTestReply, type ChallengeView, type WorkbenchResult } from '@/lib/api';
+import { celebrate } from '@/components/celebration';
 import { fontFamily, useWorld } from '@/theme/world';
 
 /**
@@ -52,6 +53,7 @@ export function LabPlayer({ c, learnerUuid, token }: { c: ChallengeView; learner
       const id = await ensure();
       if (!id) return;
       const r = await request<{ data: ChallengeTestReply }>('POST', `/learners/${learnerUuid}/challenge-attempts/${id}/test`, { design }, token);
+      celebrate(r.data.celebrate);
       setResult(r.data.result);
       setReply(r.data);
       AccessibilityInfo.announceForAccessibility(r.data.passed ? t('workbench.pass.title') : t('workbench.notyet'));

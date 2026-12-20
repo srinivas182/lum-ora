@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\V1\Learning;
 
+use App\Domain\Badges\Badges;
 use App\Domain\Billing\EntitlementService;
 use App\Domain\Coach\CoachEngine;
 use App\Domain\Curriculum\LearnerSubjects;
@@ -33,8 +34,8 @@ final class MasteryController extends Controller
             ->map(fn (Topic $t): array => ['uuid' => $t->uuid, 'title' => $t->title, 'subject' => null, 'term' => $t->term, 'level' => $levels[$t->id]['level'], 'review_due' => $levels[$t->id]['review_due']]);
 
         $badges = DB::table('badges')->leftJoin('learner_badges', fn ($j) => $j->on('learner_badges.badge_id', '=', 'badges.id')->where('learner_badges.learner_profile_id', $learner->id))
-            ->where('badges.active', true)->orderBy('badges.sort')->get(['badges.key', 'badges.name', 'badges.description', 'badges.icon', 'learner_badges.earned_at', 'learner_badges.seen_at'])
-            ->map(fn ($b): array => ['key' => $b->key, 'name' => $b->name, 'description' => $b->description, 'icon' => $b->icon, 'earned_at' => $b->earned_at, 'new' => $b->earned_at !== null && $b->seen_at === null]);
+            ->where('badges.active', true)->orderBy('badges.sort')->get(['badges.key', 'badges.name', 'badges.description', 'badges.title', 'badges.about', 'badges.icon', 'learner_badges.earned_at', 'learner_badges.seen_at'])
+            ->map(fn ($b): array => ['key' => $b->key, 'name' => $b->name, 'description' => $b->description, 'icon' => $b->icon, 'earned_at' => $b->earned_at, 'new' => $b->earned_at !== null && $b->seen_at === null] + Badges::words($b));
 
         $limit = $entitlements->limit($learner, 'lessons.weekly_limit');
         $events = Gate::allows('manage', $learner)

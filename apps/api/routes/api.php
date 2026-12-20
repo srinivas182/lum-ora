@@ -26,6 +26,7 @@ use App\Http\Controllers\Api\V1\Learning\LumController;
 use App\Http\Controllers\Api\V1\Learning\MasteryController;
 use App\Http\Controllers\Api\V1\Learning\OnboardingController;
 use App\Http\Controllers\Api\V1\Learning\PlacementController;
+use App\Http\Controllers\Api\V1\Learning\PortfolioController;
 use App\Http\Controllers\Api\V1\Learning\SparkCardsController;
 use App\Http\Controllers\Api\V1\Learning\SpeechController;
 use App\Http\Controllers\Api\V1\Learning\StrengthMapController;
@@ -120,6 +121,8 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         Route::get('learners/{learner}/speech', [SpeechController::class, 'show'])->middleware('throttle:120,1')->name('learners.speech');
         Route::get('learners/{learner}/mastery', [MasteryController::class, 'show'])->name('learners.mastery');
         Route::post('learners/{learner}/badges/seen', [MasteryController::class, 'badgesSeen'])->name('learners.badges.seen');
+        Route::get('learners/{learner}/portfolio', [PortfolioController::class, 'show'])->name('learners.portfolio');
+        Route::get('learners/{learner}/celebrations', [PortfolioController::class, 'celebrations'])->name('learners.celebrations');
         Route::get('learners/{learner}/plan', [LearningPlanController::class, 'show'])->name('learners.plan.show');
         Route::get('learners/{learner}/home', [HomeController::class, 'show'])->name('learners.home.show');
         Route::put('learners/{learner}/home', [HomeController::class, 'update'])->name('learners.home.update');

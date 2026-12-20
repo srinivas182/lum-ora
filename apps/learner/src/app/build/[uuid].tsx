@@ -13,6 +13,7 @@ import { getItem, setItem } from '@/lib/storage';
 import { useSession } from '@/session/session';
 import { deviceReadAloud } from '@/speech/read-aloud';
 import { useLowData } from '@/theme/low-data';
+import { celebrate } from '@/components/celebration';
 import { fontFamily, useWorld } from '@/theme/world';
 
 const View3D = lazy(() => import('@/components/workbench/view-3d'));
@@ -137,6 +138,7 @@ export default function ChallengeScreen() {
       if (!id) return;
       const started = Date.now();
       const r = await request<{ data: ChallengeTestReply }>('POST', `/learners/${learner.uuid}/challenge-attempts/${id}/test`, { design }, token);
+      celebrate(r.data.celebrate);
       await new Promise((res) => setTimeout(res, Math.max(0, 1200 - (Date.now() - started))));
       setResult(r.data.result);
       setReply(r.data);

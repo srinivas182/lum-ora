@@ -186,6 +186,13 @@ All third-party providers are configured in **HQ → Integrations**, never in se
 - `App\Domain\Workbench\Workbench`: skills for the learner's age, linear unlocking, attempts, and server-side tests. On the first pass it adds Strength Map evidence (`challenge`) and a `portfolio_items` entry.
 - `App\Domain\Learners\LearnerSession::isLearner()`: true only for the learner's own session (teen, child token or website child mode), never for the guardian scope.
 
+## 4y. Badges, celebrations and portfolio (Sprint 10C)
+
+- `App\Domain\Badges\Badges`: `award()` (idempotent, grants the badge's avatar item, sends `new_badge`), `check(learner, counts)` (every active badge whose `{event, count}` rule is met), `afterWorkbench()` and `workbenchCounts()` (passes by engine, levels and skills fully passed, skills tried), `unseen()` for celebrations, and `words()` (English and isiZulu with fallback). `MasteryService::badge()` delegates here.
+- `App\Domain\Portfolio\Portfolio::show()`: projects from `portfolio_items` with per-engine detail (build snapshot, lab results and conclusion, make passed evidence and reflection), badges earned and still to earn, milestone avatar items and counts.
+- API: `GET learners/{uuid}/portfolio` (view: learner and family), `GET learners/{uuid}/celebrations` (empty unless `LearnerSession::isLearner`). `POST …/challenge-attempts/{uuid}/test` returns `celebrate`.
+- HQ: `/hq/badges` (`HqBadgesController`, `hq.content` to view, `hq.content.edit` to save; `source = hq` protects edits from re-seeding).
+
 ## 5. API
 
 Versioned under `/api/v1`, JSON, rate-limited to 120 requests per minute per user or IP.

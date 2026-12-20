@@ -10,6 +10,7 @@ import { GoalPicker } from '@/components/learning-calendar';
 import { NotificationSettings } from '@/components/notification-settings';
 import { ChildOverview } from '@/components/parent-dashboard';
 import { ParentCareersCard } from '@/components/careers';
+import { ParentPortfolioCard } from '@/components/portfolio';
 import { ParentStrengthCard, SparkCards } from '@/components/strength-map';
 import { gatePassedRecently } from '@/session/gate-pass';
 import { useSession } from '@/session/session';
@@ -89,6 +90,7 @@ export default function ChildSettings() {
       <SparkCards learnerUuid={learner.uuid} name={learner.first_name} token={guardianToken} />
       <ParentStrengthCard learnerUuid={learner.uuid} name={learner.first_name} token={guardianToken} />
       <ParentCareersCard learnerUuid={learner.uuid} name={learner.first_name} token={guardianToken} />
+      <ParentPortfolioCard learnerUuid={learner.uuid} name={learner.first_name} token={guardianToken} />
       <LearningCard learner={learner} token={guardianToken} />
 
       <Card title={tr('ui.consent-privacy')} body={tr('ui.what-lumora-may-do-for-this')}>

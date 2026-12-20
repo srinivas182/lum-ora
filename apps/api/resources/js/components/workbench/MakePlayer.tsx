@@ -3,6 +3,7 @@ import { makeStepDone, wordCount, type MakeDesign } from '@lumora/core';
 import { worlds, type WorldKey } from '@lumora/tokens';
 import { useEffect, useRef, useState } from 'react';
 import { api, type ChallengeTestReply, type ChallengeView, type MakeEvidence, type WorkbenchResult } from '../../lib/api';
+import { celebrate } from '../Celebration';
 import { useLocale, useT } from '../../lib/i18n';
 
 type Brief = { make?: Record<string, string>; materials?: Record<string, string>[]; safety?: Record<string, string>; evidence?: { kinds?: string[] } };
@@ -113,6 +114,7 @@ export function MakePlayer({ c, learnerUuid, world }: { c: ChallengeView; learne
             if (!id) return;
             const next = { evidence: evidence.filter((e) => e.status === 'passed').map((e) => e.uuid), reflection: design.reflection };
             const r = await api<{ data: ChallengeTestReply }>('POST', `/api/v1/learners/${learnerUuid}/challenge-attempts/${id}/test`, { design: next });
+            celebrate(r.data.celebrate);
             setResult(r.data.result);
             setReply(r.data);
         } finally {
