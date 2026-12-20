@@ -25,6 +25,8 @@ ENV PHP_OPCACHE_ENABLE=1 \
     LOG_OUTPUT_LEVEL=warn
 USER root
 RUN install-php-extensions intl bcmath
+# Sprint 10B: ffmpeg/ffprobe check Make & show videos and voice notes (duration, a frame for the vision check, audio for transcription).
+RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg && rm -rf /var/lib/apt/lists/*
 USER www-data
 WORKDIR /var/www/html
 COPY --chown=www-data:www-data apps/api ./

@@ -119,3 +119,20 @@ export function addTrial(scene: LabScene, design: LabDesign, inputs: Record<stri
   if (design.trials.some((t) => scene.variables.map((v) => t.inputs[v.key]).join('|') === key)) return design;
   return { ...design, trials: [...design.trials, { inputs: { ...inputs } }] };
 }
+
+/** Make & show (Sprint 10B): a learner's design is the evidence they picked and their reflection. */
+export interface MakeDesign { evidence: string[]; reflection: string }
+export interface MakeEvidenceView { uuid: string; kind: 'photo' | 'video' | 'voice'; status: 'checking' | 'passed' | 'failed' }
+
+/** Live step check for Make & show: `{key: 'evidence', min}` or `{key: 'reflection', min_words}`. */
+export function makeStepDone(design: MakeDesign, evidence: MakeEvidenceView[], check: { key: string; min?: number; min_words?: number } | null | undefined): boolean {
+  if (!check) return false;
+  if (check.key === 'evidence') return evidence.filter((e) => e.status === 'passed').length >= (check.min ?? 1);
+  if (check.key === 'reflection') return wordCount(design.reflection) >= (check.min_words ?? 5);
+  return false;
+}
+
+export function wordCount(text: string): number {
+  const t = text.trim();
+  return t === '' ? 0 : t.split(/\s+/u).length;
+}

@@ -38,6 +38,9 @@ final class SkillBuilder
         if (($input['engine'] ?? 'build') === 'lab') {
             return $this->validateLab($input);
         }
+        if (($input['engine'] ?? 'build') === 'make') {
+            return $this->validateMake($input);
+        }
         $text = fn (int $max): array => ['required', 'string', 'max:'.$max];
         $data = Validator::make($input, [
             'title' => ['required', 'array'], 'title.en' => $text(80), 'title.zu' => $text(100),
@@ -178,6 +181,43 @@ final class SkillBuilder
         ];
     }
 
+    /**
+     * Sprint 10B: a Make & show challenge. No reference solution: each
+     * learner's own evidence is checked automatically.
+     *
+     * @param  array<string, mixed>  $input
+     * @return array<string, mixed>
+     */
+    private function validateMake(array $input): array
+    {
+        $text = fn (int $max): array => ['required', 'string', 'max:'.$max];
+        $data = Validator::make($input, [
+            'title' => ['required', 'array'], 'title.en' => $text(80), 'title.zu' => $text(100),
+            'brief' => ['required', 'array'], 'brief.en' => $text(300), 'brief.zu' => $text(400),
+            'minutes' => ['required', 'integer', 'between:5,120'],
+            'status' => ['required', Rule::in(['draft', 'published', 'withdrawn'])],
+            'materials' => ['present', 'array', 'list', 'max:8'], 'materials.*.en' => $text(80), 'materials.*.zu' => $text(100),
+            'safety' => ['nullable', 'array'], 'safety.en' => ['nullable', 'string', 'max:200'], 'safety.zu' => ['nullable', 'string', 'max:260'],
+            'kinds' => ['required', 'array', 'list', 'min:1'], 'kinds.*' => [Rule::in(['photo', 'video', 'voice'])],
+            'evidence_min' => ['required', 'integer', 'between:1,5'], 'reflection_words' => ['required', 'integer', 'between:0,80'],
+            'steps' => ['required', 'array', 'list', 'min:1', 'max:6'],
+            'steps.*.text' => ['required', 'array'], 'steps.*.text.en' => $text(160), 'steps.*.text.zu' => $text(220),
+            'steps.*.hint' => ['nullable', 'array'], 'steps.*.hint.en' => ['nullable', 'string', 'max:240'], 'steps.*.hint.zu' => ['nullable', 'string', 'max:320'],
+            'steps.*.check' => ['nullable', 'array'], 'steps.*.check.key' => ['required_with:steps.*.check', Rule::in(['evidence', 'reflection'])],
+            'steps.*.check.min' => ['nullable', 'integer', 'between:1,5'], 'steps.*.check.min_words' => ['nullable', 'integer', 'between:1,80'],
+        ])->validate();
+        $tests = [['key' => 'evidence', 'min' => $data['evidence_min']]];
+        if ($data['reflection_words'] > 0) {
+            $tests[] = ['key' => 'reflection', 'min_words' => $data['reflection_words']];
+        }
+
+        return [
+            'engine' => 'make', 'title' => $data['title'], 'brief' => $data['brief'], 'minutes' => $data['minutes'], 'status' => $data['status'],
+            'scene' => ['make' => $data['brief'], 'materials' => $data['materials'], 'safety' => ['en' => (string) ($data['safety']['en'] ?? ''), 'zu' => (string) ($data['safety']['zu'] ?? '')], 'evidence' => ['kinds' => array_values(array_unique($data['kinds']))]],
+            'parts' => [], 'tests' => $tests, 'steps' => $data['steps'], 'start' => [], 'solution' => null, 'model_ids' => [],
+        ];
+    }
+
     private function n(mixed $x): int|float
     {
         return (float) $x == (int) $x ? (int) $x : (float) $x;
@@ -190,7 +230,11 @@ final class SkillBuilder
     public function save(SkillLevel $level, ?Challenge $challenge, array $input, User $by): array
     {
         $data = $this->validate($input);
-        $result = $data['engine'] === 'lab' ? $this->labs->check($data['scene'], $data['solution'], $data['tests']) : $this->engine->run($data['scene'], $data['solution'], $data['tests'], $data['parts']);
+        $result = match ($data['engine']) {
+            'lab' => $this->labs->check($data['scene'], $data['solution'], $data['tests']),
+            'make' => ['passed' => true, 'checks' => [], 'stats' => []], // checked per learner, on their evidence
+            default => $this->engine->run($data['scene'], $data['solution'], $data['tests'], $data['parts']),
+        };
         if ($data['status'] === 'published' && ! $result['passed']) {
             throw ValidationException::withMessages(['solution' => 'Publish needs a reference solution that passes every test. Run the tests and fix it first.']);
         }
