@@ -15,7 +15,7 @@ use RuntimeException;
  * Launch Workbench content (Sprint 9): Engineering & Building with a bridges
  * level (the demo beam bridge) and a towers level. Every challenge's
  * reference solution must pass the engine, or seeding stops. Re-running
- * never overwrites a challenge HQ has edited (version > 1).
+ * never overwrites a challenge HQ has edited (source `hq`).
  */
 class WorkbenchSeeder extends Seeder
 {
@@ -81,7 +81,7 @@ class WorkbenchSeeder extends Seeder
                     throw new RuntimeException("Workbench seed “{$en}”: the reference solution does not pass.");
                 }
                 $existing = Challenge::query()->where('skill_level_id', $level->id)->where('title->en', $en)->first();
-                if ($existing !== null && $existing->version > 1) {
+                if ($existing !== null && $existing->source === 'hq') {
                     continue;
                 }
                 Challenge::query()->updateOrCreate(['skill_level_id' => $level->id, 'title->en' => $en], [

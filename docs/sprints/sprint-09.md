@@ -1,6 +1,6 @@
 # Sprint 9 · Skills Workbench engine
 
-Phase 1 (Launch) · Weeks 19–20 · Teams A and B · **Status: plan approved 19 Dec 2026 (Sprints 7–14 review); spec written 19 Dec 2026; in build**
+Phase 1 (Launch) · Weeks 19–20 · Teams A and B · **Status: delivered 20 Dec 2026 (9A–9D, PRs #37–#40)**
 
 ---
 
@@ -111,6 +111,33 @@ Phase 1 (Launch) · Weeks 19–20 · Teams A and B · **Status: plan approved 19
 - The old "coming soon" door screen is removed from the app too.
 - **New packages**: `expo-gl`, `expo-asset`, `expo-device` (installed with `expo install` for SDK 58), `three` and `@react-three/fiber`.
 - **Checks**: typecheck and all JS tests passed, and the Expo Android export completed. A device check of 3D on a mid-range and a low-end Android phone is part of Sprint 12 device testing.
+
+## 3d. What 9D delivered (20 Dec 2026)
+
+- **HQ → Skills: the no-code Skill Builder.**
+  - **Skills**: key, names and descriptions in English and isiZulu, icon, colour, strength areas with weights (what a pass adds to the map), age band, status.
+  - **Levels**: add and rename.
+  - **Challenge editor** for every field of a challenge:
+    - **Basics**: title and brief (read aloud) in both languages, minutes, status.
+    - **Scene**: width, height, 3D depth, road height, ground height per column.
+    - **Parts learners can use**: kind, materials, sizes, 2 deep.
+    - **Tests**: road reaches across, load, stands at a height, limit on parts and budget.
+    - **Steps** in both languages, with a hint and a live check (part placed, reach, load, stands, limit).
+    - **Live preview**: build the reference solution or the starting parts on the same simple view learners use. The tests run instantly in the browser, using the same engine and the same English result messages.
+  - Learner stats for each challenge: learners who tried, learners who passed, and tests per try.
+- **Rules** (`App\Domain\Workbench\SkillBuilder`):
+  - Everything is validated against the engine's rules: the ground matches the width and is lower than the height, bridge tests need a river, each test has its values, and starting parts must fit and be allowed.
+  - **Publish needs a passing reference solution, checked on the server.**
+  - Changing a published challenge's scene, parts or tests **bumps its version**, so learners start afresh; text-only edits keep their designs.
+  - New `source` on skills and challenges (`seed` or `hq`): re-seeding never overwrites HQ's work.
+- **3D models with licence records** (S9-5):
+  - Upload a binary glTF (`.glb`, up to 2 MB). The file is checked for the `glTF` header, not just its name.
+  - Licence choices: CC0, CC BY (credit line required), purchased (proof of purchase required, kept on private storage) or made by Lumora. Source link optional.
+  - A model starts as pending. Approve or withdraw is recorded with who approved it, and only approved models can be attached to a challenge.
+- Everything is audited (`workbench` log). Content reviewers can look; admins and content editors can change.
+- **Deviation**: attached models are stored with the challenge, but the players do not draw them yet (no licensed models exist). Drawing approved models as scenery comes with the first real model.
+- **Tests**: new `SkillBuilderTest` (5). They caught that the first validation dropped the part fields and step-check values, which is now fixed and asserted. Checks: Pest passed 408 of 408, Larastan reported 0 errors, typecheck and all JS tests passed, and the Vite build completed.
+- **Sprint 9 is complete.**
 
 ## 4. Specification
 

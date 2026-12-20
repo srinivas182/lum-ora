@@ -21,10 +21,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int $age_to
  * @property string $status
  * @property int $sort
+ * @property string $source
  */
 class Skill extends Model
 {
-    protected $fillable = ['key', 'name', 'description', 'icon', 'colour', 'areas', 'age_from', 'age_to', 'status', 'sort'];
+    protected $fillable = ['key', 'name', 'description', 'icon', 'colour', 'areas', 'age_from', 'age_to', 'status', 'sort', 'source'];
 
     protected function casts(): array
     {

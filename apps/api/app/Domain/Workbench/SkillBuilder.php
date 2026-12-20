@@ -1,0 +1,155 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Domain\Workbench;
+
+use App\Models\Challenge;
+use App\Models\ModelAsset;
+use App\Models\SkillLevel;
+use App\Models\User;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * HQ Skill Builder (Sprint 9D, spec §4.4): validates and saves challenges
+ * built without code.
+ *
+ * - The scene, allowed parts, tests, steps, start and reference solution are
+ *   all checked against the engine's rules.
+ * - A challenge can only be published when HQ's reference solution passes
+ *   its own tests on the server, and the start design is valid.
+ * - Changing the scene, parts or tests of a published challenge bumps its
+ *   version, so learners' saved designs for the old version start fresh.
+ * - Only approved, licensed 3D models can be attached (S9-5).
+ */
+final class SkillBuilder
+{
+    public function __construct(private readonly WorkbenchEngine $engine) {}
+
+    /**
+     * @param  array<string, mixed>  $input
+     * @return array<string, mixed>
+     */
+    public function validate(array $input): array
+    {
+        $text = fn (int $max): array => ['required', 'string', 'max:'.$max];
+        $data = Validator::make($input, [
+            'title' => ['required', 'array'], 'title.en' => $text(80), 'title.zu' => $text(100),
+            'brief' => ['required', 'array'], 'brief.en' => $text(300), 'brief.zu' => $text(400),
+            'minutes' => ['required', 'integer', 'between:2,30'],
+            'status' => ['required', Rule::in(['draft', 'published', 'withdrawn'])],
+            'scene' => ['required', 'array'],
+            'scene.width' => ['required', 'integer', 'between:4,16'],
+            'scene.height' => ['required', 'integer', 'between:3,10'],
+            'scene.depth' => ['nullable', 'integer', 'between:1,4'],
+            'scene.ground' => ['required', 'array', 'list'],
+            'scene.ground.*' => ['integer', 'min:0'],
+            'scene.road' => ['nullable', 'integer', 'min:1'],
+            'parts' => ['required', 'array', 'list', 'min:1', 'max:8'],
+            'parts.*.kind' => ['required', Rule::in(WorkbenchEngine::KINDS)],
+            'parts.*.materials' => ['required', 'array', 'list', 'min:1'],
+            'parts.*.materials.*' => [Rule::in(array_keys(WorkbenchEngine::MATERIALS))],
+            'parts.*.lengths' => ['nullable', 'array', 'list'], 'parts.*.lengths.*' => ['integer', 'between:1,4'],
+            'parts.*.depths' => ['nullable', 'array', 'list'], 'parts.*.depths.*' => ['integer', 'between:1,2'],
+            'tests' => ['required', 'array', 'list', 'min:1', 'max:4'],
+            'tests.*.key' => ['required', Rule::in(['reach', 'load', 'stability', 'limit'])],
+            'tests.*.load' => ['nullable', 'integer', 'between:1,100'],
+            'tests.*.height' => ['nullable', 'integer', 'between:1,10'],
+            'tests.*.parts' => ['nullable', 'integer', 'between:1,50'],
+            'tests.*.budget' => ['nullable', 'integer', 'between:1,500'],
+            'steps' => ['required', 'array', 'list', 'min:1', 'max:6'],
+            'steps.*.text' => ['required', 'array'], 'steps.*.text.en' => $text(160), 'steps.*.text.zu' => $text(220),
+            'steps.*.hint' => ['nullable', 'array'], 'steps.*.hint.en' => ['nullable', 'string', 'max:240'], 'steps.*.hint.zu' => ['nullable', 'string', 'max:320'],
+            'steps.*.check' => ['nullable', 'array'],
+            'steps.*.check.key' => ['required_with:steps.*.check', Rule::in(['placed', 'reach', 'load', 'stability', 'limit'])],
+            'steps.*.check.kind' => ['nullable', Rule::in(WorkbenchEngine::KINDS)], 'steps.*.check.min' => ['nullable', 'integer', 'between:1,50'],
+            'steps.*.check.load' => ['nullable', 'integer', 'between:1,100'], 'steps.*.check.height' => ['nullable', 'integer', 'between:1,10'],
+            'steps.*.check.parts' => ['nullable', 'integer', 'between:1,50'], 'steps.*.check.budget' => ['nullable', 'integer', 'between:1,500'],
+            'start' => ['present', 'array', 'list', 'max:100'],
+            'solution' => ['present', 'array', 'list', 'max:200'],
+            'start.*.kind' => ['required', 'string', 'max:12'], 'solution.*.kind' => ['required', 'string', 'max:12'],
+            'start.*.material' => ['required', 'string', 'max:12'], 'solution.*.material' => ['required', 'string', 'max:12'],
+            'start.*.length' => ['required', 'integer', 'between:1,4'], 'solution.*.length' => ['required', 'integer', 'between:1,4'],
+            'start.*.depth' => ['required', 'integer', 'between:1,2'], 'solution.*.depth' => ['required', 'integer', 'between:1,2'],
+            'start.*.x' => ['required', 'integer', 'between:0,63'], 'solution.*.x' => ['required', 'integer', 'between:0,63'],
+            'start.*.y' => ['required', 'integer', 'between:0,63'], 'solution.*.y' => ['required', 'integer', 'between:0,63'],
+            'start.*.z' => ['nullable', 'integer', 'between:0,63'], 'solution.*.z' => ['nullable', 'integer', 'between:0,63'],
+            'model_ids' => ['nullable', 'array', 'list'], 'model_ids.*' => ['uuid'],
+        ])->validate();
+
+        $scene = $data['scene'];
+        if (count($scene['ground']) !== (int) $scene['width']) {
+            throw ValidationException::withMessages(['scene.ground' => 'Give a ground height for every column.']);
+        }
+        foreach ($scene['ground'] as $g) {
+            if ((int) $g >= (int) $scene['height']) {
+                throw ValidationException::withMessages(['scene.ground' => 'The ground must be lower than the scene height.']);
+            }
+        }
+        if (in_array('load', array_column($data['tests'], 'key'), true) || in_array('reach', array_column($data['tests'], 'key'), true)) {
+            if (! isset($scene['road']) || $this->engine->gap($scene) === null) {
+                throw ValidationException::withMessages(['scene.road' => 'Bridge tests need a road height and a gap lower than it.']);
+            }
+        }
+        foreach ($data['tests'] as $i => $test) {
+            $need = ['load' => 'load', 'stability' => 'height'][$test['key']] ?? null;
+            if ($need !== null && ! isset($test[$need])) {
+                throw ValidationException::withMessages(["tests.{$i}.{$need}" => 'Set a value for this test.']);
+            }
+            if ($test['key'] === 'limit' && ! isset($test['parts']) && ! isset($test['budget'])) {
+                throw ValidationException::withMessages(["tests.{$i}" => 'A limit needs a number of parts or a budget.']);
+            }
+        }
+        foreach (['start', 'solution'] as $key) {
+            $data[$key] = array_map(fn (array $p): array => [
+                'kind' => (string) ($p['kind'] ?? ''), 'material' => (string) ($p['material'] ?? ''), 'length' => (int) ($p['length'] ?? 1), 'depth' => (int) ($p['depth'] ?? 1),
+                'x' => (int) ($p['x'] ?? 0), 'y' => (int) ($p['y'] ?? 0), 'z' => (int) ($p['z'] ?? 1),
+            ], $data[$key]);
+        }
+        if ($data['start'] !== [] && $this->engine->validate($scene, $data['start'], $data['parts']) !== []) {
+            throw ValidationException::withMessages(['start' => 'The starting parts do not fit the scene or are not allowed.']);
+        }
+        $ids = array_values(array_unique($data['model_ids'] ?? []));
+        if ($ids !== [] && ModelAsset::query()->whereIn('uuid', $ids)->where('status', 'approved')->count() !== count($ids)) {
+            throw ValidationException::withMessages(['model_ids' => 'Only approved, licensed 3D models can be used.']);
+        }
+        $data['model_ids'] = $ids;
+
+        return $data;
+    }
+
+    /**
+     * @param  array<string, mixed>  $input
+     * @return array{challenge: Challenge, result: array<string, mixed>}
+     */
+    public function save(SkillLevel $level, ?Challenge $challenge, array $input, User $by): array
+    {
+        $data = $this->validate($input);
+        $result = $this->engine->run($data['scene'], $data['solution'], $data['tests'], $data['parts']);
+        if ($data['status'] === 'published' && ! $result['passed']) {
+            throw ValidationException::withMessages(['solution' => 'Publish needs a reference solution that passes every test. Run the tests and fix it first.']);
+        }
+
+        $challenge = DB::transaction(function () use ($level, $challenge, $data): Challenge {
+            $challenge ??= new Challenge(['skill_level_id' => $level->id, 'position' => (int) Challenge::query()->where('skill_level_id', $level->id)->max('position') + 1]);
+            $rulesChanged = $challenge->exists && ($challenge->scene != $data['scene'] || $challenge->parts != $data['parts'] || $challenge->tests != $data['tests']);
+            $challenge->fill([
+                'title' => $data['title'], 'brief' => $data['brief'], 'minutes' => $data['minutes'], 'status' => $data['status'], 'scene' => $data['scene'], 'parts' => $data['parts'],
+                'tests' => $data['tests'], 'steps' => array_map(fn (array $s): array => ['text' => $s['text'], 'hint' => ['en' => (string) ($s['hint']['en'] ?? ''), 'zu' => (string) ($s['hint']['zu'] ?? '')], 'check' => isset($s['check']) ? array_filter($s['check'], fn ($v): bool => $v !== null) : null], $data['steps']),
+                'start' => $data['start'], 'solution' => $data['solution'], 'model_ids' => $data['model_ids'],
+            ]);
+            // New rules start learners afresh on this challenge; text-only edits keep their designs.
+            $challenge->version = $challenge->exists ? $challenge->version + ($rulesChanged ? 1 : 0) : 1;
+            $challenge->source = 'hq'; // a re-seed never overwrites HQ's work
+            $challenge->save();
+
+            return $challenge;
+        });
+        activity('workbench')->causedBy($by)->performedOn($challenge)->withProperties(['status' => $challenge->status, 'version' => $challenge->version, 'solution_passes' => $result['passed']])->event('challenge_saved')->log('Workbench challenge saved');
+
+        return ['challenge' => $challenge, 'result' => $result];
+    }
+}
