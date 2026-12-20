@@ -116,10 +116,22 @@ export function ChildOverview({ learnerUuid, name, token }: { learnerUuid: strin
           ))}
         </ScrollView>
         <Row label="Lum AI" right={<Toggle label={tr('ui.lum-ai-on')} value={c.lum_enabled} onChange={(v) => void save({ lum_enabled: v })} />} />
+        {/* Sprint 11B: gentle break reminder, the same as the website. */}
+        <Text style={styles.muted}>{tr('parent.break')}</Text>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+          {BREAKS.map((m) => (
+            <Pressable key={String(m)} accessibilityRole="radio" accessibilityState={{ checked: (c.break_minutes ?? null) === m }} onPress={() => void save({ break_minutes: m })} style={[styles.chip, (c.break_minutes ?? null) === m && styles.dark]}>
+              <Text style={(c.break_minutes ?? null) === m ? styles.btnDark : styles.btnLight}>{m === null ? tr('parent.break.default', { n: c.break_default ?? 25 }) : m === 0 ? tr('parent.break.off') : `${m} min`}</Text>
+            </Pressable>
+          ))}
+        </ScrollView>
+        <Text style={styles.muted}>{tr('parent.break.help')}</Text>
       </Card>
     </>
   );
 }
+
+const BREAKS: (number | null)[] = [null, 10, 15, 20, 30, 45, 60, 0];
 
 const styles = StyleSheet.create({
   body: { fontFamily: 'DMSans_400Regular', fontSize: 14, color: '#17202D' },

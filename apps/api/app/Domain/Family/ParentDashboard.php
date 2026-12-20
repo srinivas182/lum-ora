@@ -78,7 +78,8 @@ final class ParentDashboard
                 'safety_alerts' => DB::table('ai_conversations')->where('learner_profile_id', $learner->id)->where('flagged', true)->where('created_at', '>=', now()->subDays(30))->count(),
                 'private' => $private,
             ],
-            'controls' => ['daily_minutes' => $learner->daily_minutes, 'bedtime' => $learner->bedtime, 'lum_enabled' => $learner->lum_enabled] + ['now' => $this->time->status($learner)],
+            'controls' => ['daily_minutes' => $learner->daily_minutes, 'bedtime' => $learner->bedtime, 'lum_enabled' => $learner->lum_enabled,
+                'break_minutes' => $learner->break_minutes, 'break_default' => $this->time->worldBreak($learner)] + ['now' => $this->time->status($learner)],
             'approvals' => $this->childApprovals($learner),
         ];
     }

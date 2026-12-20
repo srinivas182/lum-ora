@@ -134,7 +134,15 @@ export function ChildOverview({ learnerUuid, name }: { learnerUuid: string; name
                     </label>
                     {c.bedtime && <button type="button" className="text-sm font-bold underline" onClick={() => void saveControls({ bedtime: null })}>{tr('ui.no-bedtime')}</button>}
                     <label className="flex items-center gap-2"><input type="checkbox" checked={c.lum_enabled} onChange={(e) => void saveControls({ lum_enabled: e.target.checked })} /> {tr('ui.lum-ai-on')}</label>
+                    <label className="flex items-center gap-2">{tr('parent.break')}
+                        <select value={c.break_minutes ?? ''} onChange={(e) => void saveControls({ break_minutes: e.target.value === '' ? null : Number(e.target.value) })} className="min-h-11 rounded-xl border border-lumora-line px-3">
+                            <option value="">{tr('parent.break.default', { n: c.break_default ?? 25 })}</option>
+                            {[10, 15, 20, 25, 30, 40, 45, 60].map((m) => <option key={m} value={m}>{m} minutes</option>)}
+                            <option value="0">{tr('parent.break.off')}</option>
+                        </select>
+                    </label>
                 </div>
+                <p className="text-xs text-lumora-muted">{tr('parent.break.help')}</p>
                 {saved && <p className="text-sm text-lumora-muted">{saved}</p>}
             </Card>
         </div>

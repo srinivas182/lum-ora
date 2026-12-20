@@ -4,6 +4,7 @@ import { AvatarFigure } from '../../components/avatar';
 import { MonthCalendar } from '../../components/LearningCalendar';
 import { MySubjects } from '../../components/MySubjects';
 import { SchoolLinkCard } from '../../components/SchoolLink';
+import { TEXT_SIZES, textScale } from '../../components/LearnLayout';
 import LearnLayout, { type LearnPageProps } from '../../components/LearnLayout';
 import { WorldChip } from '../../components/ui';
 import { useLowData } from '../../lib/low-data';
@@ -35,6 +36,7 @@ export default function Me({ learner, ownLogin }: LearnPageProps) {
             <MonthCalendar learnerUuid={learner.uuid} world={learner.world.key} />
             <MySubjects learnerUuid={learner.uuid} world={learner.world.key} />
             {ownLogin && <SchoolLinkCard learnerUuid={learner.uuid} name={learner.first_name} />}
+            <TextSize border={w.colors.border} />
 
             <fieldset className="space-y-3 rounded-[var(--lm-radius-lg)] border bg-white p-5" style={{ borderColor: w.colors.border }}>
                 <legend className="px-1 font-display text-lg font-extrabold">{tr('me.lowData')}{lowData.enabled ? ` · ${tr('ui.on')}` : ''}</legend>
@@ -109,5 +111,24 @@ function Progress({ learnerUuid, world }: { learnerUuid: string; world: keyof ty
             )}
             {data.week.limit !== null && <p className="text-sm opacity-75">{tr('ui.coaching-week', { used: data.week.used, limit: data.week.limit })}</p>}
         </>
+    );
+}
+
+/** Sprint 11B: bigger text on this browser (the app follows the phone's own text size). */
+function TextSize({ border }: { border: string }) {
+    const [scale, setScale] = useState(textScale());
+    const choose = (v: number) => {
+        try { localStorage.setItem('lumora.textScale', String(v)); } catch { /* ignore */ }
+        setScale(v);
+        window.location.reload();
+    };
+    return (
+        <fieldset className="flex flex-wrap items-center gap-2 rounded-[var(--lm-radius-lg)] border bg-white p-4" style={{ borderColor: border }}>
+            <legend className="sr-only">{tr('a11y.textSize')}</legend>
+            <span className="mr-2 font-bold" aria-hidden>{tr('a11y.textSize')}</span>
+            {TEXT_SIZES.map((v, i) => (
+                <button key={v} type="button" aria-pressed={scale === v} onClick={() => choose(v)} className="min-h-11 min-w-11 rounded-xl px-3 font-display font-extrabold ring-1 ring-lumora-line" style={{ fontSize: `${1 + i * 0.25}rem`, background: scale === v ? '#17202D' : 'white', color: scale === v ? 'white' : '#17202D' }}>A</button>
+            ))}
+        </fieldset>
     );
 }

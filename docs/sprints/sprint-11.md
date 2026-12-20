@@ -67,6 +67,26 @@ Phase 1 (Launch) · Weeks 23–24 · Teams A and B · **Status: spec written 20 
   - New badge **Little player** (5 games).
 - **Tests**: `EarlyGamesTest` (3), `EarlyGamesLevelTest` (the shared fixtures) and core `games.test.ts` (every game, level, language and 40 seeds). Checks: Pest passed 481 of 481, Larastan reported 0 errors, typecheck and all JS tests passed (core 139), and the Vite build and Expo export both completed.
 
+## 3b. What 11B delivered (20 Dec 2026)
+
+- **Gentle breaks** (S11-4), the same on the website and in the app:
+  - HQ settings set the break time for each world: `break_minutes_little` 15, `break_minutes_rising` 25 and `break_minutes_future` 40.
+  - Parents can change it per child, or switch it off, on the child's page (web and app). The new `learner_profiles.break_minutes` field stores this; null means the world's usual time.
+  - The learner API sends `break_every`, and the rest status includes it.
+- **Shared rule** (`@lumora/core` `breaks.ts`, tested):
+  - Only visible, active time counts. Two minutes without a tap or key doesn't count, a single tick adds at most a minute, and five minutes away counts as a break.
+  - The website keeps the count across pages (sessionStorage); the app counts every touch from its root view and checks the app state.
+- **Break card**: Lumi offers Stretch like a tree, Breathe with Lumi (an expanding bubble, still when reduced motion is on) or Drink some water. Each takes one minute, spoken step by step in the home language, then "Welcome back!".
+  - Little Builders need a **grown-up to hold the button for 2 seconds** to skip a break.
+  - Older learners can tap "Carry on learning".
+  - The daily limit and bedtime are still the only hard stops.
+- **Accessibility polish**:
+  - Visible focus rings on every control.
+  - `prefers-reduced-motion` stops every animation and transition on the website (the app already checks reduce motion).
+  - A "Skip to content" link.
+  - **Text size** (A, A+, A++) on Me on the website. The app follows the phone's own text size.
+- **Tests**: `GentleBreaksTest` covers the world defaults, HQ changes, the parent override and off, validation, and that a child session can't change it. Core `breaks.test.ts` (4). Checks: Pest passed 482 of 482, Larastan reported 0 errors, typecheck and all JS tests passed, and the Vite build and Expo export both completed.
+
 ## 4. Specification
 
 ### 4.1 Early learning games (11A)

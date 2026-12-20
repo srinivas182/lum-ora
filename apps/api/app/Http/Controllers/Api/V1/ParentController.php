@@ -39,8 +39,9 @@ final class ParentController extends Controller
             'daily_minutes' => ['nullable', 'integer', 'min:10', 'max:300'],
             'bedtime' => ['nullable', 'date_format:H:i'],
             'lum_enabled' => ['sometimes', 'boolean'],
+            'break_minutes' => ['sometimes', 'nullable', 'integer', 'in:0,10,15,20,25,30,40,45,60'],
         ]);
-        $learner->update(array_intersect_key($data, array_flip(['daily_minutes', 'bedtime', 'lum_enabled'])));
+        $learner->update(array_intersect_key($data, array_flip(['daily_minutes', 'bedtime', 'lum_enabled', 'break_minutes'])));
         activity('family')->causedBy($request->user())->performedOn($learner)->event('controls_updated')->withProperties($data)->log('Learning controls updated');
 
         return response()->json(['data' => $this->dashboard->child($learner->fresh() ?? $learner)['controls']]);

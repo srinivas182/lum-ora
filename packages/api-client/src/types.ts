@@ -26,6 +26,8 @@ export interface Entitlements {
 
 export interface Learner {
   uuid: string;
+  /** Sprint 11B: minutes of learning before a gentle break (0 = off). */
+  break_every?: number;
   first_name: string;
   display_name: string;
   date_of_birth: string;
@@ -566,7 +568,7 @@ export interface FamilyDashboard {
   children: (ChildWeek & { uuid: string; first_name: string; world: 'little' | 'rising' | 'future'; alerts: number })[];
   approvals: Approval[];
 }
-export interface RestStatus { resting: boolean; reason: 'bedtime' | 'limit' | null; message: string | null; minutes_today: number; limit: number | null; bedtime: string | null }
+export interface RestStatus { resting: boolean; reason: 'bedtime' | 'limit' | null; message: string | null; minutes_today: number; limit: number | null; bedtime: string | null; break_every?: number }
 export interface ChildDashboard {
   learner: { uuid: string; first_name: string; world: 'little' | 'rising' | 'future' };
   week: ChildWeek;
@@ -574,7 +576,7 @@ export interface ChildDashboard {
   by_subject: { subject: string; practising: number; confident: number; mastered: number }[];
   weak: { topic: string; title: string; subject: string | null; skill: string; tip: string | null }[];
   lum: { enabled: boolean; messages_this_week: number; topics: string[]; safety_alerts: number; private: boolean };
-  controls: { daily_minutes: number | null; bedtime: string | null; lum_enabled: boolean; now: RestStatus };
+  controls: { daily_minutes: number | null; bedtime: string | null; lum_enabled: boolean; break_minutes?: number | null; break_default?: number; now: RestStatus };
   approvals: Approval[];
 }
 

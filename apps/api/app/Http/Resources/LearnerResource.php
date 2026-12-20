@@ -6,6 +6,7 @@ namespace App\Http\Resources;
 
 use App\Domain\Avatar\AvatarService;
 use App\Domain\Billing\EntitlementService;
+use App\Domain\Family\LearningTime;
 use App\Models\LearnerProfile;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -30,6 +31,8 @@ final class LearnerResource extends JsonResource
             'world' => $this->world()->toArray(),
             'grade' => $this->whenLoaded('grade', fn () => $this->grade?->only(['code', 'name'])),
             'home_language' => $this->home_language,
+            // Sprint 11B: minutes of learning before a gentle break (0 = off).
+            'break_every' => app(LearningTime::class)->breakEvery($this->resource),
             'onboarded' => $this->onboarded_at !== null,
             'avatar' => app(AvatarService::class)->choice($this->resource),
             'avatar_set' => $this->avatar !== null,

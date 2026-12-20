@@ -50,3 +50,17 @@ body {
 .ds-facts dt { font-size: 12px; color: var(--lm-text-muted); }
 .ds-facts dd { font-family: var(--font-display); font-weight: 800; font-size: 18px; }
 .ds-foot { margin-top: 32px; color: #647084; font-size: 14px; }
+
+/* Sprint 11B: accessibility across every world. */
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+    outline: 3px solid var(--lm-accent, #17202D);
+    outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
