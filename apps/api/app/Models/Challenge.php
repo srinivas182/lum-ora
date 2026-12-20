@@ -21,19 +21,20 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property list<array<string, mixed>> $parts
  * @property list<array<string, mixed>> $tests
  * @property list<array<string, mixed>> $steps
- * @property ?list<array<string, mixed>> $start
- * @property ?list<array<string, mixed>> $solution
+ * @property ?array<array-key, mixed> $start
+ * @property ?array<array-key, mixed> $solution
  * @property ?list<string> $model_ids
  * @property int $minutes
  * @property string $status
  * @property int $version
  * @property string $source
+ * @property string $engine build | lab | make
  */
 class Challenge extends Model
 {
     use HasUuids;
 
-    protected $fillable = ['skill_level_id', 'position', 'title', 'brief', 'scene', 'parts', 'tests', 'steps', 'start', 'solution', 'model_ids', 'minutes', 'status', 'version', 'source'];
+    protected $fillable = ['skill_level_id', 'position', 'title', 'brief', 'scene', 'parts', 'tests', 'steps', 'start', 'solution', 'model_ids', 'minutes', 'status', 'version', 'source', 'engine'];
 
     /** @return list<string> */
     public function uniqueIds(): array

@@ -1,0 +1,687 @@
+{
+ "runs": [
+  {
+   "model": "pendulum",
+   "inputs": {
+    "length": 100,
+    "mass": 50
+   },
+   "expected": {
+    "period": 2.01
+   }
+  },
+  {
+   "model": "pendulum",
+   "inputs": {
+    "length": 25,
+    "mass": 500
+   },
+   "expected": {
+    "period": 1
+   }
+  },
+  {
+   "model": "pendulum",
+   "inputs": {
+    "length": 200,
+    "mass": 100
+   },
+   "expected": {
+    "period": 2.84
+   }
+  },
+  {
+   "model": "plant",
+   "inputs": {
+    "light": 0,
+    "water": 100
+   },
+   "expected": {
+    "growth": 0
+   }
+  },
+  {
+   "model": "plant",
+   "inputs": {
+    "light": 8,
+    "water": 100
+   },
+   "expected": {
+    "growth": 8
+   }
+  },
+  {
+   "model": "plant",
+   "inputs": {
+    "light": 8,
+    "water": 20
+   },
+   "expected": {
+    "growth": 2.9
+   }
+  },
+  {
+   "model": "plant",
+   "inputs": {
+    "light": 16,
+    "water": 200
+   },
+   "expected": {
+    "growth": 0
+   }
+  },
+  {
+   "model": "plant",
+   "inputs": {
+    "light": 12,
+    "water": 150
+   },
+   "expected": {
+    "growth": 6.8
+   }
+  },
+  {
+   "model": "dissolve",
+   "inputs": {
+    "temperature": 10,
+    "stirs": 0
+   },
+   "expected": {
+    "time": 400
+   }
+  },
+  {
+   "model": "dissolve",
+   "inputs": {
+    "temperature": 80,
+    "stirs": 30
+   },
+   "expected": {
+    "time": 60
+   }
+  },
+  {
+   "model": "dissolve",
+   "inputs": {
+    "temperature": 45,
+    "stirs": 15
+   },
+   "expected": {
+    "time": 123
+   }
+  },
+  {
+   "model": "shadow",
+   "inputs": {
+    "height": 100,
+    "angle": 20
+   },
+   "expected": {
+    "shadow": 274.7
+   }
+  },
+  {
+   "model": "shadow",
+   "inputs": {
+    "height": 100,
+    "angle": 70
+   },
+   "expected": {
+    "shadow": 36.4
+   }
+  },
+  {
+   "model": "shadow",
+   "inputs": {
+    "height": 35,
+    "angle": 45
+   },
+   "expected": {
+    "shadow": 35
+   }
+  },
+  {
+   "model": "float",
+   "inputs": {
+    "mass": 50,
+    "volume": 100
+   },
+   "expected": {
+    "density": 0.5,
+    "floats": 1
+   }
+  },
+  {
+   "model": "float",
+   "inputs": {
+    "mass": 300,
+    "volume": 100
+   },
+   "expected": {
+    "density": 3,
+    "floats": 0
+   }
+  },
+  {
+   "model": "float",
+   "inputs": {
+    "mass": 100,
+    "volume": 100
+   },
+   "expected": {
+    "density": 1,
+    "floats": 0
+   }
+  },
+  {
+   "model": "float",
+   "inputs": {
+    "mass": 10,
+    "volume": 0
+   },
+   "expected": {
+    "density": 0,
+    "floats": 1
+   }
+  }
+ ],
+ "checks": [
+  {
+   "name": "fair trials and the right answer",
+   "design": {
+    "trials": [
+     {
+      "inputs": {
+       "length": 50,
+       "mass": 100
+      }
+     },
+     {
+      "inputs": {
+       "length": 150,
+       "mass": 100
+      }
+     },
+     {
+      "inputs": {
+       "length": 150,
+       "mass": 400
+      }
+     }
+    ],
+    "answer": 0
+   },
+   "scene": {
+    "model": "pendulum",
+    "variables": [
+     {
+      "key": "length",
+      "min": 10,
+      "max": 200,
+      "step": 10,
+      "unit": "cm",
+      "start": 50
+     },
+     {
+      "key": "mass",
+      "min": 50,
+      "max": 500,
+      "step": 50,
+      "unit": "g",
+      "start": 100
+     }
+    ]
+   },
+   "tests": [
+    {
+     "key": "trials",
+     "min": 3,
+     "one_change": true
+    },
+    {
+     "key": "answer",
+     "correct": 0
+    }
+   ],
+   "expected": {
+    "passed": true,
+    "checks": [
+     {
+      "key": "trials",
+      "passed": true,
+      "message": "workbench.lab.trials",
+      "params": {
+       "n": 3
+      }
+     },
+     {
+      "key": "fair",
+      "passed": true,
+      "message": "workbench.lab.fair",
+      "params": {}
+     },
+     {
+      "key": "answer",
+      "passed": true,
+      "message": "workbench.lab.answer",
+      "params": {}
+     }
+    ],
+    "stats": {
+     "trials": 3,
+     "results": [
+      {
+       "length": 50,
+       "mass": 100,
+       "period": 1.42
+      },
+      {
+       "length": 150,
+       "mass": 100,
+       "period": 2.46
+      },
+      {
+       "length": 150,
+       "mass": 400,
+       "period": 2.46
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "too few trials",
+   "design": {
+    "trials": [
+     {
+      "inputs": {
+       "length": 50,
+       "mass": 100
+      }
+     },
+     {
+      "inputs": {
+       "length": 50,
+       "mass": 100
+      }
+     }
+    ],
+    "answer": 0
+   },
+   "scene": {
+    "model": "pendulum",
+    "variables": [
+     {
+      "key": "length",
+      "min": 10,
+      "max": 200,
+      "step": 10,
+      "unit": "cm",
+      "start": 50
+     },
+     {
+      "key": "mass",
+      "min": 50,
+      "max": 500,
+      "step": 50,
+      "unit": "g",
+      "start": 100
+     }
+    ]
+   },
+   "tests": [
+    {
+     "key": "trials",
+     "min": 3,
+     "one_change": true
+    },
+    {
+     "key": "answer",
+     "correct": 0
+    }
+   ],
+   "expected": {
+    "passed": false,
+    "checks": [
+     {
+      "key": "trials",
+      "passed": false,
+      "message": "workbench.lab.trials.few",
+      "params": {
+       "n": 1,
+       "min": 3
+      }
+     },
+     {
+      "key": "fair",
+      "passed": false,
+      "message": "workbench.lab.fair.not",
+      "params": {}
+     },
+     {
+      "key": "answer",
+      "passed": true,
+      "message": "workbench.lab.answer",
+      "params": {}
+     }
+    ],
+    "stats": {
+     "trials": 1,
+     "results": [
+      {
+       "length": 50,
+       "mass": 100,
+       "period": 1.42
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "changes two things at once",
+   "design": {
+    "trials": [
+     {
+      "inputs": {
+       "length": 50,
+       "mass": 100
+      }
+     },
+     {
+      "inputs": {
+       "length": 150,
+       "mass": 400
+      }
+     },
+     {
+      "inputs": {
+       "length": 30,
+       "mass": 200
+      }
+     }
+    ],
+    "answer": 0
+   },
+   "scene": {
+    "model": "pendulum",
+    "variables": [
+     {
+      "key": "length",
+      "min": 10,
+      "max": 200,
+      "step": 10,
+      "unit": "cm",
+      "start": 50
+     },
+     {
+      "key": "mass",
+      "min": 50,
+      "max": 500,
+      "step": 50,
+      "unit": "g",
+      "start": 100
+     }
+    ]
+   },
+   "tests": [
+    {
+     "key": "trials",
+     "min": 3,
+     "one_change": true
+    },
+    {
+     "key": "answer",
+     "correct": 0
+    }
+   ],
+   "expected": {
+    "passed": false,
+    "checks": [
+     {
+      "key": "trials",
+      "passed": true,
+      "message": "workbench.lab.trials",
+      "params": {
+       "n": 3
+      }
+     },
+     {
+      "key": "fair",
+      "passed": false,
+      "message": "workbench.lab.fair.not",
+      "params": {}
+     },
+     {
+      "key": "answer",
+      "passed": true,
+      "message": "workbench.lab.answer",
+      "params": {}
+     }
+    ],
+    "stats": {
+     "trials": 3,
+     "results": [
+      {
+       "length": 50,
+       "mass": 100,
+       "period": 1.42
+      },
+      {
+       "length": 150,
+       "mass": 400,
+       "period": 2.46
+      },
+      {
+       "length": 30,
+       "mass": 200,
+       "period": 1.1
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "wrong answer",
+   "design": {
+    "trials": [
+     {
+      "inputs": {
+       "length": 50,
+       "mass": 100
+      }
+     },
+     {
+      "inputs": {
+       "length": 150,
+       "mass": 100
+      }
+     },
+     {
+      "inputs": {
+       "length": 150,
+       "mass": 400
+      }
+     }
+    ],
+    "answer": 1
+   },
+   "scene": {
+    "model": "pendulum",
+    "variables": [
+     {
+      "key": "length",
+      "min": 10,
+      "max": 200,
+      "step": 10,
+      "unit": "cm",
+      "start": 50
+     },
+     {
+      "key": "mass",
+      "min": 50,
+      "max": 500,
+      "step": 50,
+      "unit": "g",
+      "start": 100
+     }
+    ]
+   },
+   "tests": [
+    {
+     "key": "trials",
+     "min": 3,
+     "one_change": true
+    },
+    {
+     "key": "answer",
+     "correct": 0
+    }
+   ],
+   "expected": {
+    "passed": false,
+    "checks": [
+     {
+      "key": "trials",
+      "passed": true,
+      "message": "workbench.lab.trials",
+      "params": {
+       "n": 3
+      }
+     },
+     {
+      "key": "fair",
+      "passed": true,
+      "message": "workbench.lab.fair",
+      "params": {}
+     },
+     {
+      "key": "answer",
+      "passed": false,
+      "message": "workbench.lab.answer.wrong",
+      "params": {}
+     }
+    ],
+    "stats": {
+     "trials": 3,
+     "results": [
+      {
+       "length": 50,
+       "mass": 100,
+       "period": 1.42
+      },
+      {
+       "length": 150,
+       "mass": 100,
+       "period": 2.46
+      },
+      {
+       "length": 150,
+       "mass": 400,
+       "period": 2.46
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "no answer and an out-of-range trial",
+   "design": {
+    "trials": [
+     {
+      "inputs": {
+       "length": 50,
+       "mass": 100
+      }
+     },
+     {
+      "inputs": {
+       "length": 155,
+       "mass": 100
+      }
+     },
+     {
+      "inputs": {
+       "length": 900,
+       "mass": 100
+      }
+     }
+    ],
+    "answer": null
+   },
+   "scene": {
+    "model": "pendulum",
+    "variables": [
+     {
+      "key": "length",
+      "min": 10,
+      "max": 200,
+      "step": 10,
+      "unit": "cm",
+      "start": 50
+     },
+     {
+      "key": "mass",
+      "min": 50,
+      "max": 500,
+      "step": 50,
+      "unit": "g",
+      "start": 100
+     }
+    ]
+   },
+   "tests": [
+    {
+     "key": "trials",
+     "min": 3,
+     "one_change": true
+    },
+    {
+     "key": "answer",
+     "correct": 0
+    }
+   ],
+   "expected": {
+    "passed": false,
+    "checks": [
+     {
+      "key": "range",
+      "passed": false,
+      "message": "workbench.lab.range",
+      "params": {}
+     },
+     {
+      "key": "trials",
+      "passed": false,
+      "message": "workbench.lab.trials.few",
+      "params": {
+       "n": 1,
+       "min": 3
+      }
+     },
+     {
+      "key": "fair",
+      "passed": false,
+      "message": "workbench.lab.fair.not",
+      "params": {}
+     },
+     {
+      "key": "answer",
+      "passed": false,
+      "message": "workbench.lab.answer.none",
+      "params": {}
+     }
+    ],
+    "stats": {
+     "trials": 1,
+     "results": [
+      {
+       "length": 50,
+       "mass": 100,
+       "period": 1.42
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

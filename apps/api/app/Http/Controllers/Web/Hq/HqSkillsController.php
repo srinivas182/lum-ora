@@ -37,7 +37,7 @@ final class HqSkillsController extends Controller
         if (is_string($request->query('challenge')) && Str::isUuid($request->query('challenge'))) {
             $c = Challenge::query()->where('uuid', $request->query('challenge'))->first();
             if ($c !== null) {
-                $selected = ['uuid' => $c->uuid, 'level_id' => $c->skill_level_id, 'title' => $c->title, 'brief' => $c->brief, 'minutes' => $c->minutes, 'status' => $c->status, 'version' => $c->version, 'source' => $c->source,
+                $selected = ['uuid' => $c->uuid, 'engine' => $c->engine, 'level_id' => $c->skill_level_id, 'title' => $c->title, 'brief' => $c->brief, 'minutes' => $c->minutes, 'status' => $c->status, 'version' => $c->version, 'source' => $c->source,
                     'scene' => $c->scene, 'parts' => $c->parts, 'tests' => $c->tests, 'steps' => $c->steps, 'start' => $c->start ?? [], 'solution' => $c->solution ?? [], 'model_ids' => $c->model_ids ?? []];
             }
         }
@@ -54,7 +54,7 @@ final class HqSkillsController extends Controller
                     'challenges' => $l->challenges->map(function (Challenge $c) use ($stats): array {
                         $st = $stats->get($c->id);
 
-                        return ['uuid' => $c->uuid, 'title' => $c->title['en'] ?? '', 'status' => $c->status, 'version' => $c->version, 'source' => $c->source,
+                        return ['uuid' => $c->uuid, 'engine' => $c->engine, 'title' => $c->title['en'] ?? '', 'status' => $c->status, 'version' => $c->version, 'source' => $c->source,
                             'learners' => (int) ($st->learners ?? 0), 'passed' => (int) ($st->passed ?? 0), 'tests' => round((float) ($st->tests ?? 0), 1)];
                     })->values()])->values(),
             ])->values(),

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Database\Seeders;
 
+use App\Domain\Workbench\LabEngine;
 use App\Domain\Workbench\WorkbenchEngine;
 use App\Models\Challenge;
 use App\Models\Skill;
@@ -19,8 +20,9 @@ use RuntimeException;
  */
 class WorkbenchSeeder extends Seeder
 {
-    public function run(WorkbenchEngine $engine): void
+    public function run(WorkbenchEngine $engine, LabEngine $labs): void
     {
+        $this->labs($labs);
         $skill = Skill::query()->firstOrCreate(['key' => 'engineering'], [
             'name' => ['en' => 'Engineering & Building', 'zu' => 'Ubunjiniyela Nokwakha'],
             'description' => ['en' => 'Design, build and test bridges and towers.', 'zu' => 'Klama, wakhe futhi uhlole amabhuloho nemibhoshongo.'],
@@ -87,6 +89,78 @@ class WorkbenchSeeder extends Seeder
                 Challenge::query()->updateOrCreate(['skill_level_id' => $level->id, 'title->en' => $en], [
                     'skill_level_id' => $level->id, 'position' => $i + 1, 'title' => $t($en, $zu), 'brief' => $t($briefEn, $briefZu), 'scene' => $scene, 'parts' => $parts, 'tests' => $tests,
                     'steps' => array_map(fn (array $s): array => ['text' => $s[0], 'hint' => $s[1], 'check' => $s[2]], $steps), 'start' => [], 'solution' => $solution, 'minutes' => $minutes, 'status' => 'published',
+                ]);
+            }
+        }
+    }
+
+    /**
+     * Sprint 10A: Science & Nature with five launch labs. Each reference
+     * solution (fair trials and the right answer) must pass the lab engine.
+     */
+    private function labs(LabEngine $engine): void
+    {
+        $t = fn (string $en, string $zu): array => ['en' => $en, 'zu' => $zu];
+        $skill = Skill::query()->firstOrCreate(['key' => 'science'], [
+            'name' => $t('Science & Nature', 'Isayensi Nemvelo'),
+            'description' => $t('Run experiments, measure and explain what you see.', 'Yenza izivivinyo, ukale futhi uchaze okubonayo.'),
+            'icon' => '🔬', 'colour' => '#3FA36B', 'areas' => ['nature' => 1.0, 'thinking' => 0.6], 'age_from' => 8, 'age_to' => 18, 'status' => 'published', 'sort' => 2,
+        ]);
+        $var = fn (string $key, int|float $min, int|float $max, int|float $step, string $unit, int|float $start): array => compact('key', 'min', 'max', 'step', 'unit', 'start');
+        $trial = fn (array $inputs): array => ['inputs' => $inputs];
+        $steps = fn (array $first, array $second, array $third): array => [
+            ['text' => $first[0], 'hint' => $first[1], 'check' => ['key' => 'trials', 'min' => 1]],
+            ['text' => $second[0], 'hint' => $second[1], 'check' => ['key' => 'trials', 'min' => 3]],
+            ['text' => $third[0], 'hint' => $third[1], 'check' => null],
+        ];
+        $fair = $t('Change one thing at a time, so you know what made the difference.', 'Shintsha into eyodwa ngesikhathi, ukuze wazi ukuthi yini eyenze umehluko.');
+        $levels = [
+            1 => [$t('Experiments', 'Izivivinyo'), [
+                ['What makes a swing slower?', 'Yini eyenza ijika lihambe kancane?', 'Test a pendulum. Change the string length or the weight and time one swing.', 'Hlola i-pendulum. Shintsha ubude bentambo noma isisindo bese ubala isikhathi sokujika okukodwa.',
+                    ['model' => 'pendulum', 'variables' => [$var('length', 10, 200, 10, 'cm', 50), $var('mass', 50, 500, 50, 'g', 100)]], 3,
+                    [$t('Which change makes the pendulum swing more slowly?', 'Yiluphi ushintsho olwenza i-pendulum ijike kancane?'), [$t('A longer string', 'Intambo ende'), $t('A heavier weight', 'Isisindo esisindayo'), $t('Neither changes it', 'Akukho okuyishintshayo')], 0],
+                    $steps([$t('Run your first swing.', 'Qala ukujikisa kokuqala.'), $t('Move a slider, then press Run.', 'Hambisa isilayida, bese ucindezela u-Run.')], [$t('Run at least 3 fair tests.', 'Yenza okungenani izivivinyo ezi-3 ezinobulungiswa.'), $fair], [$t('Answer the question from your results.', 'Phendula umbuzo usebenzisa imiphumela yakho.'), $t('Compare two rows where only one thing changed.', 'Qhathanisa imigqa emibili lapho kushintshe khona into eyodwa kuphela.')]),
+                    [$trial(['length' => 50, 'mass' => 100]), $trial(['length' => 150, 'mass' => 100]), $trial(['length' => 150, 'mass' => 400])], 0],
+                ['Help the bean plant grow', 'Siza isitshalo sikabhontshisi sikhule', 'Grow a bean plant for 10 days. Change its light and water and measure how much it grows.', 'Tshala ubhontshisi izinsuku eziyi-10. Shintsha ukukhanya namanzi bese ukala ukuthi ukhula kangakanani.',
+                    ['model' => 'plant', 'variables' => [$var('light', 0, 16, 2, 'h', 8), $var('water', 0, 200, 25, 'ml', 50)]], 4,
+                    [$t('How much water grows the tallest plant?', 'Mangakanani amanzi akhulisa isitshalo eside kakhulu?'), [$t('Very little', 'Amancane kakhulu'), $t('A medium amount', 'Ngokulinganayo'), $t('As much as possible', 'Amaningi ngangokunokwenzeka')], 1],
+                    $steps([$t('Grow your first plant.', 'Khulisa isitshalo sakho sokuqala.'), $t('Pick light and water, then press Run.', 'Khetha ukukhanya namanzi, bese ucindezela u-Run.')], [$t('Keep the light the same and try different amounts of water.', 'Gcina ukukhanya kufana bese uzama amanzi ahlukene.'), $fair], [$t('Answer the question from your results.', 'Phendula umbuzo usebenzisa imiphumela yakho.'), $t('Look for the water amount with the biggest growth.', 'Bheka inani lamanzi elinokukhula okukhulu kakhulu.')]),
+                    [$trial(['light' => 8, 'water' => 25]), $trial(['light' => 8, 'water' => 100]), $trial(['light' => 8, 'water' => 175]), $trial(['light' => 8, 'water' => 200])], 1],
+                ['Sugar race', 'Umjaho kashukela', 'Find the fastest way to dissolve a spoon of sugar.', 'Thola indlela esheshayo yokuncibilikisa isipuni sikashukela.',
+                    ['model' => 'dissolve', 'variables' => [$var('temperature', 10, 90, 10, '°C', 20), $var('stirs', 0, 60, 10, '/min', 0)]], 3,
+                    [$t('Which dissolves sugar fastest?', 'Yini encibilikisa ushukela ngokushesha?'), [$t('Cold water, no stirring', 'Amanzi abandayo, ungavuseli'), $t('Hot water and stirring', 'Amanzi ashisayo nokuvuselela'), $t('Cold water and stirring', 'Amanzi abandayo nokuvuselela')], 1],
+                    $steps([$t('Time your first spoon of sugar.', 'Bala isikhathi sesipuni sokuqala sikashukela.'), $t('Choose a temperature and stirring, then press Run.', 'Khetha ukushisa nokuvuselela, bese ucindezela u-Run.')], [$t('Run 3 fair tests.', 'Yenza izivivinyo ezi-3 ezinobulungiswa.'), $fair], [$t('Answer the question from your results.', 'Phendula umbuzo usebenzisa imiphumela yakho.'), $t('A shorter time means faster.', 'Isikhathi esifushane sisho ukushesha.')]),
+                    [$trial(['temperature' => 20, 'stirs' => 0]), $trial(['temperature' => 80, 'stirs' => 0]), $trial(['temperature' => 80, 'stirs' => 40])], 1],
+            ]],
+            2 => [$t('Measure it', 'Kukale'), [
+                ['Shadow detective', 'Umseshi wesithunzi', 'Measure a stick’s shadow as the sun moves across the sky.', 'Kala isithunzi sentonga njengoba ilanga lihamba esibhakabhakeni.',
+                    ['model' => 'shadow', 'variables' => [$var('height', 20, 200, 20, 'cm', 100), $var('angle', 10, 80, 10, '°', 40)]], 3,
+                    [$t('When is a shadow longest?', 'Sinini isithunzi side kakhulu?'), [$t('When the sun is low in the sky', 'Uma ilanga liphansi esibhakabhakeni'), $t('When the sun is high in the sky', 'Uma ilanga liphezulu esibhakabhakeni'), $t('Shadows never change', 'Izithunzi azishintshi')], 0],
+                    $steps([$t('Measure your first shadow.', 'Kala isithunzi sakho sokuqala.'), $t('Set the stick and the sun, then press Run.', 'Setha intonga nelanga, bese ucindezela u-Run.')], [$t('Keep the stick the same and move the sun.', 'Gcina intonga ifana bese uhambisa ilanga.'), $fair], [$t('Answer the question from your results.', 'Phendula umbuzo usebenzisa imiphumela yakho.'), $t('A low sun has a small angle.', 'Ilanga eliphansi linekhona elincane.')]),
+                    [$trial(['height' => 100, 'angle' => 20]), $trial(['height' => 100, 'angle' => 50]), $trial(['height' => 100, 'angle' => 80])], 0],
+                ['Sink or float', 'Iyacwila noma iyantanta', 'Find out why some things float and others sink.', 'Thola ukuthi kungani ezinye izinto zintanta kanti ezinye ziyacwila.',
+                    ['model' => 'float', 'variables' => [$var('mass', 20, 400, 20, 'g', 100), $var('volume', 20, 400, 20, 'cm³', 200)]], 4,
+                    [$t('What makes something float?', 'Yini eyenza into intante?'), [$t('Being light', 'Ukuba lula'), $t('Being big', 'Ukuba kukhulu'), $t('Little mass for its size (density under 1 g/cm³)', 'Isisindo esincane ngokwesayizi yayo (ukuminyana okungaphansi kuka-1 g/cm³)')], 2],
+                    $steps([$t('Test your first object.', 'Hlola into yakho yokuqala.'), $t('Set the mass and size, then press Run.', 'Setha isisindo nesayizi, bese ucindezela u-Run.')], [$t('Find a light object that sinks and a heavy one that floats.', 'Thola into elula ecwilayo nenzima entantayo.'), $t('Try a small, heavy object, then a big, light one.', 'Zama into encane esindayo, bese kuba enkulu elula.')], [$t('Answer the question from your results.', 'Phendula umbuzo usebenzisa imiphumela yakho.'), $t('Look at the density column.', 'Bheka ikholomu yokuminyana.')]),
+                    [$trial(['mass' => 40, 'volume' => 20]), $trial(['mass' => 300, 'volume' => 400]), $trial(['mass' => 100, 'volume' => 200]), $trial(['mass' => 100, 'volume' => 60])], 2],
+            ]],
+        ];
+
+        foreach ($levels as $number => [$name, $labs]) {
+            $level = SkillLevel::query()->firstOrCreate(['skill_id' => $skill->id, 'number' => $number], ['name' => $name]);
+            foreach ($labs as $i => [$en, $zu, $briefEn, $briefZu, $scene, $min, [$question, $options, $correct], $labSteps, $trials, $answer]) {
+                $tests = [['key' => 'trials', 'min' => $min, 'one_change' => $min === 3], ['key' => 'answer', 'question' => $question, 'options' => $options, 'correct' => $correct]];
+                $solution = ['trials' => $trials, 'answer' => $answer];
+                if (! $engine->check($scene, $solution, $tests)['passed']) {
+                    throw new RuntimeException("Lab seed “{$en}”: the reference solution does not pass.");
+                }
+                $existing = Challenge::query()->where('skill_level_id', $level->id)->where('title->en', $en)->first();
+                if ($existing !== null && $existing->source === 'hq') {
+                    continue;
+                }
+                Challenge::query()->updateOrCreate(['skill_level_id' => $level->id, 'title->en' => $en], [
+                    'skill_level_id' => $level->id, 'engine' => 'lab', 'position' => $i + 1, 'title' => $t($en, $zu), 'brief' => $t($briefEn, $briefZu), 'scene' => $scene, 'parts' => [], 'tests' => $tests,
+                    'steps' => $labSteps, 'start' => [], 'solution' => $solution, 'minutes' => 8, 'status' => 'published',
                 ]);
             }
         }

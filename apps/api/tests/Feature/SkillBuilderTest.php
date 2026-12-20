@@ -60,7 +60,7 @@ it('creates a skill and level, and publishes a challenge only when the reference
     $this->put("/hq/skills/challenges/{$c->uuid}", ['challenge' => $changed])->assertRedirect();
     expect($c->refresh()->version)->toBe(2); // new rules start learners afresh
 
-    $this->get("/hq/skills?challenge={$c->uuid}")->assertOk()->assertInertia(fn ($p) => $p->component('hq/Skills')->where('selected.version', 2)->has('skills', 2));
+    $this->get("/hq/skills?challenge={$c->uuid}")->assertOk()->assertInertia(fn ($p) => $p->component('hq/Skills')->where('selected.version', 2)->has('skills', 3));
 });
 
 it('refuses impossible scenes and bridge tests without a river', function () {
@@ -109,4 +109,22 @@ it('lets reviewers look but not change anything', function () {
     signInHq($reviewer, $secret);
     $this->get('/hq/skills')->assertOk()->assertInertia(fn ($p) => $p->where('canEdit', false));
     $this->post('/hq/skills/challenges', ['level_id' => SkillLevel::query()->value('id'), 'challenge' => towerChallenge(blocks(4))])->assertForbidden();
+});
+
+it('builds a lab without code and publishes it only when the reference trials and answer pass (Sprint 10A)', function () {
+    $level = SkillLevel::query()->whereHas('skill', fn ($q) => $q->where('key', 'science'))->where('number', 1)->sole();
+    $lab = ['engine' => 'lab', 'title' => ['en' => 'Longer shadows', 'zu' => 'Izithunzi ezinde'], 'brief' => ['en' => 'Move the sun.', 'zu' => 'Hambisa ilanga.'], 'minutes' => 6, 'status' => 'published',
+        'scene' => ['model' => 'shadow', 'variables' => [['key' => 'angle', 'min' => 10, 'max' => 80, 'step' => 10, 'unit' => '°', 'start' => 40]]],
+        'trials_min' => 3, 'one_change' => false, 'question' => ['en' => 'When is the shadow longest?', 'zu' => 'Sinini isithunzi side kakhulu?'],
+        'options' => [['en' => 'Low sun', 'zu' => 'Ilanga eliphansi'], ['en' => 'High sun', 'zu' => 'Ilanga eliphezulu']], 'correct' => 0,
+        'steps' => [['text' => ['en' => 'Run 3 trials.', 'zu' => 'Yenza izivivinyo ezi-3.'], 'hint' => ['en' => '', 'zu' => ''], 'check' => ['key' => 'trials', 'min' => 3]]],
+        'solution' => ['trials' => [['inputs' => ['angle' => 20]], ['inputs' => ['angle' => 50]]], 'answer' => 0]];
+    $this->post('/hq/skills/challenges', ['level_id' => $level->id, 'challenge' => $lab])->assertSessionHasErrors('solution'); // only 2 trials
+    $lab['scene']['variables'][0]['key'] = 'length';
+    $this->post('/hq/skills/challenges', ['level_id' => $level->id, 'challenge' => $lab])->assertSessionHasErrors('scene.variables.0'); // not a shadow variable
+    $lab['scene']['variables'][0]['key'] = 'angle';
+    $lab['solution']['trials'][] = ['inputs' => ['angle' => 80]];
+    $this->post('/hq/skills/challenges', ['level_id' => $level->id, 'challenge' => $lab])->assertRedirect();
+    $c = Challenge::query()->where('title->en', 'Longer shadows')->sole();
+    expect($c->engine)->toBe('lab')->and($c->status)->toBe('published')->and($c->tests[1]['correct'])->toBe(0)->and($c->scene['variables'][0]['step'])->toBe(10);
 });

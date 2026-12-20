@@ -49,7 +49,7 @@ final class WorkbenchController extends Controller
     public function save(Request $request, LearnerProfile $learner, ChallengeAttempt $attempt): JsonResponse
     {
         $this->own($request, $learner, $attempt);
-        $this->workbench->save($attempt, $this->design($request));
+        $this->workbench->save($attempt, $this->design($request, $attempt->challenge));
 
         return response()->json(['data' => ['saved' => true]]);
     }
@@ -58,7 +58,7 @@ final class WorkbenchController extends Controller
     {
         $this->own($request, $learner, $attempt);
 
-        return response()->json(['data' => $this->workbench->test($learner, $attempt, $this->design($request))]);
+        return response()->json(['data' => $this->workbench->test($learner, $attempt, $this->design($request, $attempt->challenge))]);
     }
 
     public function hint(Request $request, LearnerProfile $learner, ChallengeAttempt $attempt): JsonResponse
@@ -69,9 +69,28 @@ final class WorkbenchController extends Controller
         return response()->json(['data' => ['hints_used' => $attempt->hints_used]]);
     }
 
-    /** @return list<array<string, mixed>> */
-    private function design(Request $request): array
+    /**
+     * The learner's design, validated for the challenge's engine.
+     *
+     * @return array<array-key, mixed>
+     */
+    private function design(Request $request, Challenge $challenge): array
     {
+        if ($challenge->engine === 'lab') {
+            $data = $request->validate([
+                'design' => ['required', 'array:trials,answer'],
+                'design.trials' => ['present', 'array', 'list', 'max:50'],
+                'design.trials.*.inputs' => ['required', 'array', 'max:4'],
+                'design.trials.*.inputs.*' => ['numeric', 'between:-100000,100000'],
+                'design.answer' => ['nullable', 'integer', 'between:0,9'],
+            ]);
+            $trials = [];
+            foreach ($data['design']['trials'] as $t) {
+                $trials[] = ['inputs' => array_map(fn ($x): int|float => (float) $x == (int) $x ? (int) $x : (float) $x, (array) $t['inputs'])];
+            }
+
+            return ['trials' => $trials, 'answer' => isset($data['design']['answer']) ? (int) $data['design']['answer'] : null];
+        }
         $data = $request->validate([
             'design' => ['present', 'array', 'list', 'max:200'],
             'design.*.kind' => ['required', 'string', 'max:12'],

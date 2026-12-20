@@ -27,7 +27,7 @@ use Illuminate\Validation\ValidationException;
  */
 final class SkillBuilder
 {
-    public function __construct(private readonly WorkbenchEngine $engine) {}
+    public function __construct(private readonly WorkbenchEngine $engine, private readonly LabEngine $labs) {}
 
     /**
      * @param  array<string, mixed>  $input
@@ -35,6 +35,9 @@ final class SkillBuilder
      */
     public function validate(array $input): array
     {
+        if (($input['engine'] ?? 'build') === 'lab') {
+            return $this->validateLab($input);
+        }
         $text = fn (int $max): array => ['required', 'string', 'max:'.$max];
         $data = Validator::make($input, [
             'title' => ['required', 'array'], 'title.en' => $text(80), 'title.zu' => $text(100),
@@ -117,8 +120,67 @@ final class SkillBuilder
             throw ValidationException::withMessages(['model_ids' => 'Only approved, licensed 3D models can be used.']);
         }
         $data['model_ids'] = $ids;
+        $data['engine'] = 'build';
 
         return $data;
+    }
+
+    /**
+     * Sprint 10A: a lab challenge. The variables must belong to the model,
+     * the question needs 2–4 options with one correct, and the reference
+     * solution is a set of trials and the right answer.
+     *
+     * @param  array<string, mixed>  $input
+     * @return array<string, mixed>
+     */
+    private function validateLab(array $input): array
+    {
+        $text = fn (int $max): array => ['required', 'string', 'max:'.$max];
+        $data = Validator::make($input, [
+            'title' => ['required', 'array'], 'title.en' => $text(80), 'title.zu' => $text(100),
+            'brief' => ['required', 'array'], 'brief.en' => $text(300), 'brief.zu' => $text(400),
+            'minutes' => ['required', 'integer', 'between:2,30'],
+            'status' => ['required', Rule::in(['draft', 'published', 'withdrawn'])],
+            'scene' => ['required', 'array'], 'scene.model' => ['required', Rule::in(array_keys(LabEngine::MODELS))],
+            'scene.variables' => ['required', 'array', 'list', 'min:1', 'max:3'],
+            'scene.variables.*.key' => ['required', 'string'], 'scene.variables.*.unit' => ['nullable', 'string', 'max:8'],
+            'scene.variables.*.min' => ['required', 'numeric'], 'scene.variables.*.max' => ['required', 'numeric'],
+            'scene.variables.*.step' => ['required', 'numeric', 'gt:0'], 'scene.variables.*.start' => ['required', 'numeric'],
+            'trials_min' => ['required', 'integer', 'between:1,10'], 'one_change' => ['required', 'boolean'],
+            'question' => ['required', 'array'], 'question.en' => $text(200), 'question.zu' => $text(260),
+            'options' => ['required', 'array', 'list', 'min:2', 'max:4'], 'options.*.en' => $text(120), 'options.*.zu' => $text(160),
+            'correct' => ['required', 'integer', 'min:0'],
+            'steps' => ['required', 'array', 'list', 'min:1', 'max:6'],
+            'steps.*.text' => ['required', 'array'], 'steps.*.text.en' => $text(160), 'steps.*.text.zu' => $text(220),
+            'steps.*.hint' => ['nullable', 'array'], 'steps.*.hint.en' => ['nullable', 'string', 'max:240'], 'steps.*.hint.zu' => ['nullable', 'string', 'max:320'],
+            'steps.*.check' => ['nullable', 'array'], 'steps.*.check.key' => ['required_with:steps.*.check', Rule::in(['trials'])], 'steps.*.check.min' => ['nullable', 'integer', 'between:1,10'],
+            'solution' => ['required', 'array'], 'solution.trials' => ['present', 'array', 'list', 'max:20'], 'solution.trials.*.inputs' => ['required', 'array'], 'solution.trials.*.inputs.*' => ['numeric'],
+            'solution.answer' => ['nullable', 'integer'],
+        ])->validate();
+        $model = $data['scene']['model'];
+        $variables = [];
+        foreach ($data['scene']['variables'] as $i => $v) {
+            if (! in_array($v['key'], LabEngine::MODELS[$model], true) || $v['min'] >= $v['max'] || $v['start'] < $v['min'] || $v['start'] > $v['max']) {
+                throw ValidationException::withMessages(["scene.variables.{$i}" => 'Each variable must belong to the model, with min below max and the start inside the range.']);
+            }
+            $variables[] = ['key' => $v['key'], 'min' => $this->n($v['min']), 'max' => $this->n($v['max']), 'step' => $this->n($v['step']), 'unit' => (string) ($v['unit'] ?? ''), 'start' => $this->n($v['start'])];
+        }
+        if ($data['correct'] >= count($data['options'])) {
+            throw ValidationException::withMessages(['correct' => 'Choose which option is correct.']);
+        }
+        $trials = array_map(fn (array $t): array => ['inputs' => array_map(fn ($x): int|float => $this->n($x), $t['inputs'])], $data['solution']['trials']);
+
+        return [
+            'engine' => 'lab', 'title' => $data['title'], 'brief' => $data['brief'], 'minutes' => $data['minutes'], 'status' => $data['status'],
+            'scene' => ['model' => $model, 'variables' => $variables], 'parts' => [],
+            'tests' => [['key' => 'trials', 'min' => $data['trials_min'], 'one_change' => $data['one_change']], ['key' => 'answer', 'question' => $data['question'], 'options' => $data['options'], 'correct' => $data['correct']]],
+            'steps' => $data['steps'], 'start' => [], 'solution' => ['trials' => $trials, 'answer' => isset($data['solution']['answer']) ? (int) $data['solution']['answer'] : null], 'model_ids' => [],
+        ];
+    }
+
+    private function n(mixed $x): int|float
+    {
+        return (float) $x == (int) $x ? (int) $x : (float) $x;
     }
 
     /**
@@ -128,15 +190,16 @@ final class SkillBuilder
     public function save(SkillLevel $level, ?Challenge $challenge, array $input, User $by): array
     {
         $data = $this->validate($input);
-        $result = $this->engine->run($data['scene'], $data['solution'], $data['tests'], $data['parts']);
+        $result = $data['engine'] === 'lab' ? $this->labs->check($data['scene'], $data['solution'], $data['tests']) : $this->engine->run($data['scene'], $data['solution'], $data['tests'], $data['parts']);
         if ($data['status'] === 'published' && ! $result['passed']) {
             throw ValidationException::withMessages(['solution' => 'Publish needs a reference solution that passes every test. Run the tests and fix it first.']);
         }
 
         $challenge = DB::transaction(function () use ($level, $challenge, $data): Challenge {
             $challenge ??= new Challenge(['skill_level_id' => $level->id, 'position' => (int) Challenge::query()->where('skill_level_id', $level->id)->max('position') + 1]);
-            $rulesChanged = $challenge->exists && ($challenge->scene != $data['scene'] || $challenge->parts != $data['parts'] || $challenge->tests != $data['tests']);
+            $rulesChanged = $challenge->exists && ($challenge->scene != $data['scene'] || $challenge->parts != $data['parts'] || $challenge->tests != $data['tests'] || $challenge->engine !== $data['engine']);
             $challenge->fill([
+                'engine' => $data['engine'],
                 'title' => $data['title'], 'brief' => $data['brief'], 'minutes' => $data['minutes'], 'status' => $data['status'], 'scene' => $data['scene'], 'parts' => $data['parts'],
                 'tests' => $data['tests'], 'steps' => array_map(fn (array $s): array => ['text' => $s['text'], 'hint' => ['en' => (string) ($s['hint']['en'] ?? ''), 'zu' => (string) ($s['hint']['zu'] ?? '')], 'check' => isset($s['check']) ? array_filter($s['check'], fn ($v): bool => $v !== null) : null], $data['steps']),
                 'start' => $data['start'], 'solution' => $data['solution'], 'model_ids' => $data['model_ids'],

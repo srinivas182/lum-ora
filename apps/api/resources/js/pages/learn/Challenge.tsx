@@ -3,6 +3,7 @@ import { partAt, placeAt, removeAt, stepDone, toolsFor, weakSpans, type AllowedP
 import { worlds } from '@lumora/tokens';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import LearnLayout, { type LearnPageProps } from '../../components/LearnLayout';
+import { LabPlayer } from '../../components/workbench/LabPlayer';
 import View2D from '../../components/workbench/View2D';
 import { canUse3d, MATERIAL_COLOUR } from '../../components/workbench/shared';
 import { api, type ChallengeTestReply, type ChallengeView, type WorkbenchResult } from '../../lib/api';
@@ -50,7 +51,7 @@ export default function Challenge({ learner, challengeUuid }: LearnPageProps & {
     useEffect(() => {
         void api<{ data: ChallengeView }>('GET', `/api/v1/learners/${learner.uuid}/challenges/${challengeUuid}?lang=${locale}`).then((r) => {
             setC(r.data);
-            setDesign((r.data.attempt?.design ?? r.data.start) as Placement[]);
+            setDesign(r.data.engine === 'build' ? ((r.data.attempt?.design ?? r.data.start) as Placement[]) : []);
             setResult(r.data.attempt?.result ?? null);
             setAttempt(r.data.attempt?.uuid ?? null);
             const all = toolsFor(r.data.parts as AllowedPart[]);
@@ -168,6 +169,19 @@ export default function Challenge({ learner, challengeUuid }: LearnPageProps & {
     if (missing) return <LearnLayout title={t('workbench.title')} active="build"><p className="font-bold">{t('workbench.locked')}</p><Link href="/learn/build" className="font-bold underline">← {t('workbench.title')}</Link></LearnLayout>;
     if (!c || !scene) return <LearnLayout title={t('workbench.title')} active="build"><p>…</p></LearnLayout>;
 
+    if (c.engine === 'lab') {
+        return (
+            <LearnLayout title={c.title} active="build">
+                <Link href="/learn/build" className="font-bold underline" style={{ color: w.colors.accentText }}>← {c.skill.icon} {c.skill.name}</Link>
+                <header className="flex flex-wrap items-start gap-3">
+                    <div className="flex-1"><h1 className="font-display text-3xl font-extrabold">{c.title}</h1><p className="font-semibold" style={{ color: w.colors.textMuted }}>{c.brief}</p></div>
+                    <button type="button" onClick={() => speak(`${c.title}. ${c.brief}`, locale)} className="rounded-full border px-4 py-2 font-bold" style={{ borderColor: w.colors.border, minHeight: w.touchTarget }}>🔊 {t('careers.listen')}</button>
+                </header>
+                {!c.can_build && <p className="rounded-2xl border p-3 font-bold" style={{ borderColor: w.colors.border }}>{t('workbench.lookonly', { name: learner.first_name })}</p>}
+                <LabPlayer c={c} learnerUuid={learner.uuid} world={learner.world.key} />
+            </LearnLayout>
+        );
+    }
     const box = { background: w.colors.surface, borderColor: w.colors.border, borderRadius: w.radius.lg };
     const viewProps = { scene, design, cursor, tool, weak, testing, onCell, label: c.title };
     return (
