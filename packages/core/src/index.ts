@@ -11,3 +11,4 @@ export * from './workbench-edit';
 export * from './labs';
 export * from './school';
 export * from './games';
+export * from './breaks';

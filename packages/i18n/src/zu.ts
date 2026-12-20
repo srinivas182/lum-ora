@@ -715,4 +715,17 @@ export const zu: Partial<Strings> = {
   'games.sing': "Cula noLumi",
   'games.grownups': "Abadala: izinga {level} kwangu-{max}",
   'games.pickSong': "Khetha ingoma",
+  // Sprint 11B: gentle breaks and accessibility
+  'break.title': "Isikhathi sokuphumula kancane!",
+  'break.body': "Kade ufunda isikhathi eside. Khetha ikhefu lomzuzu owodwa.",
+  'break.carryOn': "Qhubeka ufunde",
+  'break.grownUp': "Umuntu omdala: bambelela ukuze uqhubeke",
+  'break.done': "Wamukelekile futhi!",
+  'break.back': "Buyela ekufundeni",
+  'parent.break': "Isikhumbuzo sekhefu",
+  'parent.break.default': "Okujwayelekile (imizuzu engu-{n})",
+  'parent.break.off': "Kuvaliwe",
+  'parent.break.help': "ULumi uphakamisa ikhefu elifushane ngemva kokufunda isikhathi esingaka. Akuvali lutho.",
+  'a11y.textSize': "Usayizi wombhalo",
+  'a11y.skip': "Yeqa uye kokuqukethwe",
 };

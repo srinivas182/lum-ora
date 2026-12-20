@@ -4,8 +4,10 @@ import { Stack, router, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
+import { BreakHost, noteInteraction } from '@/components/break-host';
 import { CelebrationHost } from '@/components/celebration';
 import { listenForTaps, registerPush } from '@/lib/push';
+import { View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { SessionProvider, useSession } from '@/session/session';
@@ -41,10 +43,11 @@ function Guard() {
   }, [status, first, needsOnboarding]);
 
   return (
-    <>
+    <View style={{ flex: 1 }} onTouchStart={noteInteraction}>
       <Stack screenOptions={{ headerShown: false, animation: 'fade' }} />
       <CelebrationHost />
-    </>
+      <BreakHost />
+    </View>
   );
 }
 

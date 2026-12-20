@@ -5,6 +5,7 @@ import { useState, type ReactNode } from 'react';
 import type { Learner } from '../lib/api';
 import { useLowData } from '../lib/low-data';
 import { AvatarBadge } from './avatar';
+import BreakHost from './BreakHost';
 import CelebrationHost from './Celebration';
 import ForgotPin from './ForgotPin';
 import { Alert, Button, OtpInput } from './ui';
@@ -14,6 +15,17 @@ export interface LearnPageProps {
     learner: Learner;
     ownLogin: boolean;
     pinSet: boolean;
+}
+
+/** Sprint 11B: the learner's text size choice on this browser (Me → Text size). */
+export const TEXT_SIZES = [1, 1.15, 1.3] as const;
+export function textScale(): number {
+    try {
+        const v = Number(localStorage.getItem('lumora.textScale'));
+        return (TEXT_SIZES as readonly number[]).includes(v) ? v : 1;
+    } catch {
+        return 1;
+    }
 }
 
 const NAV = () => [
@@ -39,8 +51,9 @@ export default function LearnLayout({ title, children, active, bare = false }: {
     const [gate, setGate] = useState(false);
 
     return (
-        <div data-world={world} style={{ ...(worldCssVariables(world) as React.CSSProperties), background: w.colors.background, color: w.colors.text, fontSize: `${w.typeScale}rem` }} className="min-h-screen">
+        <div data-world={world} style={{ ...(worldCssVariables(world) as React.CSSProperties), background: w.colors.background, color: w.colors.text, fontSize: `${w.typeScale * textScale()}rem` }} className="min-h-screen">
             <Head title={`${title} · Lumora`} />
+            <a href="#lm-main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-xl focus:bg-white focus:px-4 focus:py-2 focus:font-bold">{tr('a11y.skip')}</a>
             <header className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 pt-5">
                 <Link href="/learn/me" className="flex items-center gap-3" aria-label="Me">
                     <AvatarBadge choice={learner.avatar ?? DEFAULT_CHOICE} world={world} size={world === 'little' ? 64 : 52} />
@@ -60,7 +73,7 @@ export default function LearnLayout({ title, children, active, bare = false }: {
                 </div>
             </header>
 
-            <main className={`mx-auto max-w-5xl space-y-5 px-4 py-6 ${world === 'rising' ? 'pb-28 lg:pb-6' : 'pb-28'}`}>{children}</main>
+            <main id="lm-main" tabIndex={-1} className={`mx-auto max-w-5xl space-y-5 px-4 py-6 ${world === 'rising' ? 'pb-28 lg:pb-6' : 'pb-28'}`}>{children}</main>
 
             {bare ? null : world === 'little' ? (
                 active !== 'home' && (
@@ -83,6 +96,7 @@ export default function LearnLayout({ title, children, active, bare = false }: {
             )}
 
             {active !== 'onboarding' && <CelebrationHost learnerUuid={learner.uuid} world={world} />}
+            {active !== 'onboarding' && <BreakHost learnerUuid={learner.uuid} world={world} every={learner.break_every ?? 0} language={learner.home_language} />}
             {gate && <ParentGate pinSet={pinSet} onClose={() => setGate(false)} />}
         </div>
     );

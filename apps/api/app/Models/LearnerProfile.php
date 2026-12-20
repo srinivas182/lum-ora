@@ -26,6 +26,7 @@ use Illuminate\Support\Carbon;
  * @property array<string, mixed>|null $onboarding
  * @property Carbon|null $onboarded_at
  * @property string $home_language
+ * @property int|null $break_minutes
  * @property array<string, mixed>|null $avatar
  * @property string|null $avatar_world
  * @property Carbon|null $avatar_updated_at
@@ -46,7 +47,7 @@ class LearnerProfile extends Model
     /** A closed profile can be restored for this many days, then it is purged. */
     public const RESTORE_DAYS = 30;
 
-    protected $fillable = ['guardian_user_id', 'user_id', 'first_name', 'display_name', 'date_of_birth', 'grade_id', 'home_language', 'province', 'avatar', 'status', 'onboarded_at', 'onboarding', 'daily_target', 'weekly_goal', 'daily_minutes', 'bedtime', 'lum_enabled'];
+    protected $fillable = ['guardian_user_id', 'user_id', 'first_name', 'display_name', 'date_of_birth', 'grade_id', 'home_language', 'province', 'avatar', 'status', 'onboarded_at', 'onboarding', 'daily_target', 'weekly_goal', 'daily_minutes', 'bedtime', 'lum_enabled', 'break_minutes'];
 
     /**
      * Only the public uuid column is a UUID; the primary key stays an integer.

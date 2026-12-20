@@ -711,6 +711,19 @@ export const en = {
   'games.sing': "Sing with Lumi",
   'games.grownups': "For grown-ups: level {level} of {max}",
   'games.pickSong': "Pick a song",
+  // Sprint 11B: gentle breaks and accessibility
+  'break.title': "Time for a little break!",
+  'break.body': "You have been learning for a while. Pick a one-minute break.",
+  'break.carryOn': "Carry on learning",
+  'break.grownUp': "Grown-up: hold to carry on",
+  'break.done': "Welcome back!",
+  'break.back': "Back to learning",
+  'parent.break': "Break reminder",
+  'parent.break.default': "Usual ({n} min)",
+  'parent.break.off': "Off",
+  'parent.break.help': "Lumi suggests a short break after this much learning. It is never a lock.",
+  'a11y.textSize': "Text size",
+  'a11y.skip': "Skip to content",
 } as const;
 
 export type Strings = { [K in keyof typeof en]: string };
