@@ -14,12 +14,13 @@ import { markGatePassed } from '@/session/gate-pass';
 import { useSession } from '@/session/session';
 import { useLowData } from '@/theme/low-data';
 import { fontFamily, useWorld } from '@/theme/world';
+import { SchoolLinkCard } from '@/components/school-link';
 import { tr } from '@/i18n/tr';
 
 /** Me: profile, world, low-data mode; switch learner or sign out (behind the parent gate for child sessions). */
 export default function Me() {
   const { world } = useWorld();
-  const { learner, ownLogin, leaveLearner, signOut } = useSession();
+  const { learner, ownLogin, leaveLearner, signOut, learnerToken, guardianToken } = useSession();
   const { preference, setPreference, enabled } = useLowData();
   const t = useT();
   const [gate, setGate] = useState<null | 'switch' | 'signOut'>(null);
@@ -55,6 +56,7 @@ export default function Me() {
       <MyProgress />
       <MonthCalendar />
       <MySubjects />
+      {ownLogin && learner && <SchoolLinkCard learnerUuid={learner.uuid} name={learner.first_name} token={learnerToken ?? guardianToken} />}
 
       <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border, borderRadius: world.radius.lg, flexDirection: 'column', alignItems: 'stretch' }]}>
         <Text style={[styles.section, { color: c.text }]}>{t('me.lowData')}{enabled ? ' · on' : ''}</Text>

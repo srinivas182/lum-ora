@@ -1,6 +1,6 @@
 # Sprint 10 · Labs, skills, badges and portfolio
 
-Phase 1 (Launch) · Weeks 21–22 · Teams A and B · **Status: plan approved 19 Dec 2026 (Sprints 7–14 review); spec written 20 Dec 2026; in build**
+Phase 1 (Launch) · Weeks 21–22 · Teams A and B · **Status: complete 20 Dec 2026 (10A–10D merged). Earlier: plan approved 19 Dec 2026 (Sprints 7–14 review); spec written 20 Dec 2026; in build**
 
 ---
 
@@ -117,6 +117,29 @@ Phase 1 (Launch) · Weeks 21–22 · Teams A and B · **Status: plan approved 19
   - Parents see the same portfolio on the child's page (web and app), with a summary that opens to the full view.
 - **HQ → Badges**: edit wording (English and isiZulu), icon, order, rule, avatar item and active; add badges on any rule event; see how many learners hold each. Badges HQ has edited are never overwritten by a re-seed.
 - **Tests**: new `BadgesPortfolioTest` (5: seeded bilingual badges; first pass celebrated once with its avatar item and notification, guardian sees no celebrations, seen clears them; counts for labs, levels and skills tried; portfolio for learner and family with lab results, stranger forbidden; HQ edit, fixed rules kept, add, rule validated, re-seed keeps HQ wording). Checks: Pest passed 446 of 446, Larastan reported 0 errors, typecheck and all JS tests passed, and the Vite build and Expo Android export both completed.
+
+## 3d. What 10D delivered (20 Dec 2026)
+
+- **HQ → Schools** (S10-7): create a school (name, optional EMIS number, province, district), set the **number of places** and the **licence end date**, pause or renew it, and invite the first school admin. HQ sees places used, classes and school staff, never learner names. Places can't be set below the number already used.
+- **School Hub sign-in**: school staff accept an emailed invitation (valid for 72 hours) and set a password. A parent who also teaches joins with their existing Lumora account by entering its password, so they keep one account. HQ email addresses are refused. School staff sign in on the normal sign-in page and land in `/school`, with the same idle sign-out as the parent portal. With no email provider connected, the invitation link is shown to whoever sent it.
+- **School Hub** (website only):
+  - School admins create and edit **classes** (name, grade, educator). Each class gets a **6-character code** that is easy to read aloud (no 0/O or 1/I/L). The admin can copy the code or make a new one; learners already linked stay in the class.
+  - School admins invite educators and other admins, cancel invitations and remove staff. Removing an educator un-assigns their classes.
+  - **Educators see only their own classes.**
+  - Header shows places used of the total and the licence date. Warnings appear when places are full or the licence has ended.
+- **Linking a learner** (S10-6), the same on the website and in the app:
+  - The parent (on the child's page) or a teen on their own login (on Me) enters the code, sees **school, class and grade**, reads what the school will see, agrees, and joins.
+  - This records the `school_sharing` consent in the consent ledger and notifies the parent (`school_linked`).
+  - A child session can never link or leave.
+  - **No duplicates**: one active school per learner, enforced by a database index. Joining another class in the same school is a move and uses no new place. A learner linked elsewhere is asked to leave that school first.
+  - Places are checked inside a lock, so two families can't take the last place at once.
+  - **Leaving** keeps all the learner's own learning. Withdrawing the school-sharing consent in the Privacy Centre **ends the link straight away**.
+  - An ended or paused licence stops new links.
+- **Isolation**: every School Hub action resolves the school from the signed-in user's own membership, never from the client. A second school's admin gets "not found" for another school's classes, codes, staff and switch, and can't read the learner's portfolio.
+- **Shared code**: `normaliseClassCode` and `isClassCode` in `@lumora/core` (accepts lower case and spaces), used by both codebases.
+- **Tests**: new `SchoolHubTest` (7: HQ create, invite, accept and sign in to `/school`, places floor; admin invites and classes, educator sees own class only and can't manage, new code, remove staff ends access; link by code with consent, notification, duplicates, places, move and leave; cross-school isolation and one school at a time; teen can link, child session can't; consent withdrawal ends the link, ended licence stops links; existing account joins by password, HQ emails refused) and `@lumora/core` class-code tests. Checks: Pest passed 453 of 453, Larastan reported 0 errors, typecheck and all JS tests passed, and the Vite build and Expo Android export both completed.
+
+**Sprint 10 is complete.** The demo works end to end: a learner passes a build, a lab and a make, earns badges and avatar items, sees them in the portfolio (as does the parent), and a parent links the child to a pilot school class with a code.
 
 ## 4. Specification
 

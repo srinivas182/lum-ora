@@ -37,6 +37,7 @@ use App\Http\Controllers\Api\V1\NotificationsController;
 use App\Http\Controllers\Api\V1\ParentController;
 use App\Http\Controllers\Api\V1\PlanController;
 use App\Http\Controllers\Api\V1\PublicController;
+use App\Http\Controllers\Api\V1\SchoolLinkController;
 use App\Http\Controllers\Api\V1\WhatsAppWebhookController;
 use Illuminate\Support\Facades\Route;
 
@@ -122,6 +123,10 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         Route::get('learners/{learner}/mastery', [MasteryController::class, 'show'])->name('learners.mastery');
         Route::post('learners/{learner}/badges/seen', [MasteryController::class, 'badgesSeen'])->name('learners.badges.seen');
         Route::get('learners/{learner}/portfolio', [PortfolioController::class, 'show'])->name('learners.portfolio');
+        Route::get('learners/{learner}/school', [SchoolLinkController::class, 'show'])->name('learners.school');
+        Route::post('learners/{learner}/school/lookup', [SchoolLinkController::class, 'lookup'])->middleware('throttle:10,1')->name('learners.school.lookup');
+        Route::post('learners/{learner}/school', [SchoolLinkController::class, 'link'])->middleware('throttle:10,1')->name('learners.school.link');
+        Route::delete('learners/{learner}/school', [SchoolLinkController::class, 'leave'])->name('learners.school.leave');
         Route::get('learners/{learner}/celebrations', [PortfolioController::class, 'celebrations'])->name('learners.celebrations');
         Route::get('learners/{learner}/plan', [LearningPlanController::class, 'show'])->name('learners.plan.show');
         Route::get('learners/{learner}/home', [HomeController::class, 'show'])->name('learners.home.show');

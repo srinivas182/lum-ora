@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domain\Consent;
 
 use App\Domain\Platform\PlatformSettings;
+use App\Domain\Schools\SchoolHub;
 use App\Models\Consent;
 use App\Models\ConsentText;
 use App\Models\LearnerProfile;
@@ -52,6 +53,11 @@ final class ConsentLedger
         activity('consent')->performedOn($learner)->causedBy($changedBy ?? $guardian)
             ->withProperties(['purpose' => $purpose->value, 'granted' => $granted, 'source' => $source->value, 'policy_version' => self::POLICY_VERSION])
             ->event('consent_changed')->log(($granted ? 'Consent given: ' : 'Consent withdrawn: ').$purpose->value);
+
+        // Sprint 10D: withdrawing school sharing ends the School Hub link straight away.
+        if ($purpose === ConsentPurpose::SchoolSharing && ! $granted) {
+            app(SchoolHub::class)->leave($learner, $changedBy ?? $guardian, 'consent_withdrawn');
+        }
 
         return $consent;
     }

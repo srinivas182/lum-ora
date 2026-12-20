@@ -692,3 +692,11 @@ export interface PortfolioView {
   avatar_items: { key: string; name: string }[];
   milestones: { topics_mastered: number; challenges: number; labs: number; makes: number; skills_complete: number; learning_days: number };
 }
+
+/** School Hub link for a learner (Sprint 10D). */
+export interface SchoolLinkView {
+  school: { school: string; class: string; grade: string | null; joined_at: string } | null;
+  can_change: boolean;
+  consent: { description: string; explanation: string };
+}
+export interface SchoolLookup { school: string; class: string; grade: string | null; learner_grade: string | null }

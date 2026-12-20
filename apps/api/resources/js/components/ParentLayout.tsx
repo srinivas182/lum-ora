@@ -5,7 +5,7 @@ import { Alert, Logo } from './ui';
 import { tr } from '../lib/i18n';
 
 interface Shared {
-    auth: { name: string } | null;
+    auth: { name: string; roles?: string[] } | null;
     flash: { status?: string | null; error?: string | null };
     [key: string]: unknown;
 }
@@ -34,6 +34,7 @@ export default function ParentLayout({ title, children }: { title: string; child
                             ))}
                         </nav>
                         <div className="flex items-center gap-3">
+                            {auth?.roles?.some((r) => r === 'school_admin' || r === 'school_educator') && <Link href="/school" className="hidden text-sm font-bold underline sm:inline">School Hub</Link>}
                             <Bell />
                             <span className="hidden text-sm font-bold md:inline">{auth?.name}</span>
                             <button type="button" onClick={() => router.post('/sign-out')} className="rounded-full px-3 py-2 text-sm font-bold text-lumora-muted ring-1 ring-lumora-line hover:text-lumora-charcoal">
