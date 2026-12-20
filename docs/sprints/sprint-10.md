@@ -78,6 +78,30 @@ Phase 1 (Launch) · Weeks 21–22 · Teams A and B · **Status: plan approved 19
   - **Reference trials** run on the same model, with the answer. Publishing needs them to pass on the server.
 - **Tests**: new `LabTest` (4) and `LabEngineTest` (23 fixture cases); `SkillBuilderTest` +1 (lab); core vitest lab fixtures and helpers. Checks: Pest passed 436 of 436, Larastan reported 0 errors, typecheck and all JS tests passed, and the Vite build and Expo Android export both completed. Visual check: pendulum lab passed in Chrome.
 
+## 3b. What 10B delivered (20 Dec 2026)
+
+- **Make & show** (S10-3, S10-4), the third challenge engine (`make`):
+  - **Photo**: up to 3, each up to 10 MB. **Video**: 1, up to 20 MB and **30 s by its real length** (ffprobe). **Voice note**: 1, up to 60 s.
+  - Everything is kept on **private storage**. Photos are **re-encoded** to JPEG at up to 1600 px, which removes EXIF and location data.
+  - **Automatic checks** run in a background job (`CheckMakeEvidence`), and the player polls until they finish:
+    - **Photos and one video frame** (ffmpeg) go to a vision model, which checks that the picture matches the task, is safe, and shows **no faces and no personal details**.
+    - **Voice notes** are transcribed (speech provider) and moderated.
+  - Failed evidence gets a kind, fixed reason in English or isiZulu (never the model's own words) and is **never shown to the family**; only the learner sees their own upload.
+  - With no AI or speech provider connected, evidence fails safely with "try again later" (photos) or "try a photo instead" (video or voice).
+  - **Test**: enough *passed* evidence of the kinds the make allows, plus a reflection of at least N words that passes moderation. Evidence that failed can never be counted.
+  - **Files**: `GET learners/{uuid}/evidence/{uuid}` streams with `private` caching and `nosniff`. The family sees only passed evidence; the learner can remove their own.
+- **Creative Making skill** (creating and making) in English and isiZulu:
+  - Make it: Paper bridge, Recycled robot, Clean-up poster.
+  - Show it: Musical shaker (photo or voice), Stop-motion story (video or photo).
+  - Each has materials (everyday, free or cheap), a safety note, steps and hints.
+- **Players**:
+  - **Website**: photo upload (camera on phones), a video with its length checked before upload, and voice recording with MediaRecorder (stops at 60 s).
+  - **App**: camera or gallery (`expo-image-picker`, `videoMaxDuration: 30`, no EXIF) and voice recording (`expo-audio`, `forDuration: 60`). Evidence is shown with the learner's token (image, video). The app's permission texts now explain each use.
+  - Both: status for each item (Checking…, Checked, Not shared with the reason), Remove, a reflection with a word count, steps that tick (`makeStepDone`), and Share my make.
+- **HQ**: "New make" in the Skill Builder (the brief, materials, safety note, evidence kinds, minimum, reflection words, steps). There is no reference solution: each learner's evidence is checked.
+- **Deployment**: the API image now installs `ffmpeg` for the video and voice checks.
+- **Tests**: new `MakeAndShowTest` (4: re-encode and size, face check, family visibility, failed evidence never counted, reflection; kinds, limits, wrong files, removal; real video length and frame, voice without speech; no AI fails safely) and `SkillBuilderTest` +1. Checks: Pest passed 441 of 441, Larastan reported 0 errors, typecheck and all JS tests passed, and the Vite build and Expo Android export both completed.
+
 ## 4. Specification
 
 ### 4.1 Lab engine (10A)

@@ -23,6 +23,7 @@ class WorkbenchSeeder extends Seeder
     public function run(WorkbenchEngine $engine, LabEngine $labs): void
     {
         $this->labs($labs);
+        $this->makes();
         $skill = Skill::query()->firstOrCreate(['key' => 'engineering'], [
             'name' => ['en' => 'Engineering & Building', 'zu' => 'Ubunjiniyela Nokwakha'],
             'description' => ['en' => 'Design, build and test bridges and towers.', 'zu' => 'Klama, wakhe futhi uhlole amabhuloho nemibhoshongo.'],
@@ -161,6 +162,56 @@ class WorkbenchSeeder extends Seeder
                 Challenge::query()->updateOrCreate(['skill_level_id' => $level->id, 'title->en' => $en], [
                     'skill_level_id' => $level->id, 'engine' => 'lab', 'position' => $i + 1, 'title' => $t($en, $zu), 'brief' => $t($briefEn, $briefZu), 'scene' => $scene, 'parts' => [], 'tests' => $tests,
                     'steps' => $labSteps, 'start' => [], 'solution' => $solution, 'minutes' => 8, 'status' => 'published',
+                ]);
+            }
+        }
+    }
+
+    /** Sprint 10B: Creative Making with five Make & show challenges (no reference solution: the learner's own evidence is checked). */
+    private function makes(): void
+    {
+        $t = fn (string $en, string $zu): array => ['en' => $en, 'zu' => $zu];
+        $skill = Skill::query()->firstOrCreate(['key' => 'creative'], [
+            'name' => $t('Creative Making', 'Ukwakha Ngobuciko'),
+            'description' => $t('Make real things at home and show what you made.', 'Yenza izinto zangempela ekhaya bese ubonisa okwenzile.'),
+            'icon' => '🎨', 'colour' => '#E86A92', 'areas' => ['creating' => 1.0, 'making' => 0.6], 'age_from' => 8, 'age_to' => 18, 'status' => 'published', 'sort' => 3,
+        ]);
+        $photoStep = [$t('Take a clear photo of what you made.', 'Thatha isithombe esicacile sento oyenzile.'), $t('Show only your make: no faces, names or school badges.', 'Bonisa into oyenzile kuphela: ungabonisi ubuso, amagama noma izimpawu zesikole.')];
+        $reflectStep = [$t('Say what you made and what you would change next time.', 'Chaza ukuthi wenzeni nokuthi yini ongayishintsha ngokuzayo.'), $t('A few sentences is perfect. What was hard? What worked?', 'Imisho embalwa yanele. Yini ebinzima? Yini esebenzile?')];
+        $levels = [
+            1 => [$t('Make it', 'Kwenze'), [
+                ['Paper bridge', 'Ibhuloho lephepha', 'Fold one sheet of paper into a bridge between two books. How many coins can it hold?', 'Goqa iphepha elilodwa libe yibhuloho phakathi kwezincwadi ezimbili. Lingathwala izinhlamvu zemali ezingaki?',
+                    [$t('One sheet of paper', 'Iphepha elilodwa'), $t('Two books', 'Izincwadi ezimbili'), $t('A few coins', 'Izinhlamvu zemali ezimbalwa')], $t('No sharp tools needed.', 'Azidingeki amathuluzi abukhali.'), ['photo'],
+                    [$t('Fold your paper: try pleats, a tube or a U shape.', 'Goqa iphepha lakho: zama ukugoqa kabili, ishubhu noma isimo esingu-U.'), $t('Folds make paper stiffer, just like the deep beam in the Workbench.', 'Ukugoqa kwenza iphepha liqine, njengomshayo ojulile e-Workbench.')]],
+                ['Recycled robot', 'Irobhothi lezinto ezisetshenzisiwe', 'Build a robot sculpture from boxes, bottle tops and other things you would throw away.', 'Yakha umfanekiso werobhothi ngamabhokisi, iziqongo zamabhodlela nezinye izinto obungazilahla.',
+                    [$t('Empty boxes', 'Amabhokisi angenalutho'), $t('Bottle tops', 'Iziqongo zamabhodlela'), $t('Glue or tape', 'Iglue noma itheyiphu')], $t('Ask an adult before you use scissors.', 'Cela umuntu omdala ngaphambi kokusebenzisa isikele.'), ['photo'],
+                    [$t('Plan your robot: what is it for?', 'Hlela irobhothi lakho: lenzelweni?'), $t('A robot that sorts rubbish? Waters plants? You decide.', 'Irobhothi elihlunga udoti? Elinisela izitshalo? Nguwe onquma.')]],
+                ['Clean-up poster', 'Iphosta yokuhlanza', 'Design a poster that invites your street to a clean-up day.', 'Klama iphosta emema umgwaqo wakho osukwini lokuhlanza.',
+                    [$t('Paper', 'Iphepha'), $t('Pens, pencils or crayons', 'Amapeni, amapensela noma amakhrayoni')], $t('Leave out real names, addresses and phone numbers.', 'Ungafaki amagama angempela, amakheli nezinombolo zocingo.'), ['photo'],
+                    [$t('Choose a big, clear message.', 'Khetha umlayezo omkhulu, ocacile.'), $t('Few words, big letters and one strong picture work best.', 'Amagama ambalwa, izinhlamvu ezinkulu nesithombe esisodwa esinamandla kusebenza kahle.')]],
+            ]],
+            2 => [$t('Show it', 'Kubonise'), [
+                ['Musical shaker', 'Isinkenqe somculo', 'Make a shaker and share a photo of it, or a short voice note of how it sounds.', 'Yenza isinkenqe bese wabelana ngesithombe saso, noma ngenothi lezwi elifushane lomsindo waso.',
+                    [$t('An empty bottle or tin with a lid', 'Ibhodlela elingenalutho noma ithini elinesivalo'), $t('Dry beans, rice or small stones', 'Ubhontshisi owomile, irayisi noma amatshe amancane')], $t('Close the lid tightly so nothing spills.', 'Vala isivalo siqine ukuze kungachitheki lutho.'), ['photo', 'voice'],
+                    [$t('Try different fillings: which sounds best?', 'Zama okokugcwalisa okuhlukene: yikuphi okuzwakala kangcono?'), $t('Big beans sound deeper than rice.', 'Ubhontshisi omkhulu uzwakala ujulile kunerayisi.')]],
+                ['Stop-motion story', 'Indaba ye-stop-motion', 'Make a 30-second stop-motion story with toys or clay: move them a little, take a photo, repeat.', 'Yenza indaba ye-stop-motion yemizuzwana engama-30 ngamathoyizi noma ngobumba: wahambise kancane, uthathe isithombe, uphinde.',
+                    [$t('Toys, clay or paper cut-outs', 'Amathoyizi, ubumba noma amaphepha asikiwe'), $t('A phone that takes video', 'Ifoni ethatha ividiyo')], $t('Keep people’s faces out of the video.', 'Gcina ubuso babantu bungabonakali kuvidiyo.'), ['video', 'photo'],
+                    [$t('Plan three scenes: a start, a problem and an ending.', 'Hlela izigcawu ezintathu: ukuqala, inkinga nokuphela.'), $t('Small moves between frames look smoother.', 'Ukunyakaza okuncane phakathi kwezithombe kubukeka kushelela.')]],
+            ]],
+        ];
+        foreach ($levels as $number => [$name, $makes]) {
+            $level = SkillLevel::query()->firstOrCreate(['skill_id' => $skill->id, 'number' => $number], ['name' => $name]);
+            foreach ($makes as $i => [$en, $zu, $briefEn, $briefZu, $materials, $safety, $kinds, $plan]) {
+                $existing = Challenge::query()->where('skill_level_id', $level->id)->where('title->en', $en)->first();
+                if ($existing !== null && $existing->source === 'hq') {
+                    continue;
+                }
+                Challenge::query()->updateOrCreate(['skill_level_id' => $level->id, 'title->en' => $en], [
+                    'skill_level_id' => $level->id, 'engine' => 'make', 'position' => $i + 1, 'title' => $t($en, $zu), 'brief' => $t($briefEn, $briefZu),
+                    'scene' => ['make' => $t($briefEn, $briefZu), 'materials' => $materials, 'safety' => $safety, 'evidence' => ['kinds' => $kinds]], 'parts' => [],
+                    'tests' => [['key' => 'evidence', 'min' => 1], ['key' => 'reflection', 'min_words' => 8]],
+                    'steps' => [['text' => $plan[0], 'hint' => $plan[1], 'check' => null], ['text' => $photoStep[0], 'hint' => $photoStep[1], 'check' => ['key' => 'evidence', 'min' => 1]], ['text' => $reflectStep[0], 'hint' => $reflectStep[1], 'check' => ['key' => 'reflection', 'min_words' => 8]]],
+                    'start' => [], 'solution' => null, 'minutes' => 30, 'status' => 'published',
                 ]);
             }
         }

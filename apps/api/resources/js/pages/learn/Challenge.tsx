@@ -4,6 +4,7 @@ import { worlds } from '@lumora/tokens';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import LearnLayout, { type LearnPageProps } from '../../components/LearnLayout';
 import { LabPlayer } from '../../components/workbench/LabPlayer';
+import { MakePlayer } from '../../components/workbench/MakePlayer';
 import View2D from '../../components/workbench/View2D';
 import { canUse3d, MATERIAL_COLOUR } from '../../components/workbench/shared';
 import { api, type ChallengeTestReply, type ChallengeView, type WorkbenchResult } from '../../lib/api';
@@ -169,7 +170,7 @@ export default function Challenge({ learner, challengeUuid }: LearnPageProps & {
     if (missing) return <LearnLayout title={t('workbench.title')} active="build"><p className="font-bold">{t('workbench.locked')}</p><Link href="/learn/build" className="font-bold underline">← {t('workbench.title')}</Link></LearnLayout>;
     if (!c || !scene) return <LearnLayout title={t('workbench.title')} active="build"><p>…</p></LearnLayout>;
 
-    if (c.engine === 'lab') {
+    if (c.engine === 'lab' || c.engine === 'make') {
         return (
             <LearnLayout title={c.title} active="build">
                 <Link href="/learn/build" className="font-bold underline" style={{ color: w.colors.accentText }}>← {c.skill.icon} {c.skill.name}</Link>
@@ -178,7 +179,7 @@ export default function Challenge({ learner, challengeUuid }: LearnPageProps & {
                     <button type="button" onClick={() => speak(`${c.title}. ${c.brief}`, locale)} className="rounded-full border px-4 py-2 font-bold" style={{ borderColor: w.colors.border, minHeight: w.touchTarget }}>🔊 {t('careers.listen')}</button>
                 </header>
                 {!c.can_build && <p className="rounded-2xl border p-3 font-bold" style={{ borderColor: w.colors.border }}>{t('workbench.lookonly', { name: learner.first_name })}</p>}
-                <LabPlayer c={c} learnerUuid={learner.uuid} world={learner.world.key} />
+                {c.engine === 'lab' ? <LabPlayer c={c} learnerUuid={learner.uuid} world={learner.world.key} /> : <MakePlayer c={c} learnerUuid={learner.uuid} world={learner.world.key} />}
             </LearnLayout>
         );
     }

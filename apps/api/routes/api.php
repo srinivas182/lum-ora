@@ -133,6 +133,10 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         Route::put('learners/{learner}/challenge-attempts/{attempt:uuid}', [WorkbenchController::class, 'save'])->withoutScopedBindings()->middleware(['throttle:120,1', 'learning.time'])->name('learners.challenges.save');
         Route::post('learners/{learner}/challenge-attempts/{attempt:uuid}/test', [WorkbenchController::class, 'test'])->withoutScopedBindings()->middleware(['throttle:60,1', 'learning.time'])->name('learners.challenges.test');
         Route::post('learners/{learner}/challenge-attempts/{attempt:uuid}/hint', [WorkbenchController::class, 'hint'])->withoutScopedBindings()->name('learners.challenges.hint');
+        Route::post('learners/{learner}/challenge-attempts/{attempt:uuid}/evidence', [WorkbenchController::class, 'upload'])->withoutScopedBindings()->middleware(['throttle:20,1', 'learning.time'])->name('learners.challenges.evidence.store');
+        Route::get('learners/{learner}/challenge-attempts/{attempt:uuid}/evidence', [WorkbenchController::class, 'evidence'])->withoutScopedBindings()->name('learners.challenges.evidence.index');
+        Route::delete('learners/{learner}/evidence/{evidence:uuid}', [WorkbenchController::class, 'removeEvidence'])->withoutScopedBindings()->name('learners.evidence.destroy');
+        Route::get('learners/{learner}/evidence/{evidence:uuid}', [WorkbenchController::class, 'file'])->withoutScopedBindings()->name('learners.evidence.show');
         Route::get('learners/{learner}/careers', [CareersController::class, 'index'])->name('learners.careers.index');
         Route::get('learners/{learner}/careers/{career:slug}', [CareersController::class, 'show'])->withoutScopedBindings()->name('learners.careers.show');
         Route::match(['post', 'delete'], 'learners/{learner}/careers/{career:slug}/save', [CareersController::class, 'save'])->withoutScopedBindings()->name('learners.careers.save');

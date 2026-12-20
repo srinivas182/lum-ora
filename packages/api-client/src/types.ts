@@ -656,10 +656,14 @@ export interface ChallengeView {
   /** build: the grid scene; lab: {model, variables}. */
   scene: { width: number; height: number; depth?: number; ground: number[]; road?: number } & Record<string, unknown>;
   parts: { kind: WorkbenchPart['kind']; materials: WorkbenchPart['material'][]; lengths?: number[]; depths?: number[] }[];
-  tests: Record<string, unknown>[]; steps: WorkbenchStepView[]; start: WorkbenchPart[] | LabDesignView;
-  attempt: { uuid: string; design: WorkbenchPart[] | LabDesignView; result: WorkbenchResult | null; passed: boolean } | null;
+  tests: Record<string, unknown>[]; steps: WorkbenchStepView[]; start: WorkbenchPart[] | LabDesignView | MakeDesignView;
+  attempt: { uuid: string; design: WorkbenchPart[] | LabDesignView | MakeDesignView; result: WorkbenchResult | null; passed: boolean } | null;
   passed: boolean; next: string | null; can_build: boolean;
+  /** Sprint 10B: the learner's Make & show evidence and its check status. */
+  evidence: MakeEvidence[];
 }
+export interface MakeEvidence { uuid: string; kind: 'photo' | 'video' | 'voice'; status: 'checking' | 'passed' | 'failed'; reason: string | null; url: string; poster: string | null; duration: number | null; transcript: string | null }
+export interface MakeDesignView { evidence: string[]; reflection: string }
 /** Sprint 10A: a lab attempt (outputs are always recomputed by the server). */
 export interface LabDesignView { trials: { inputs: Record<string, number> }[]; answer: number | null }
 export interface ChallengeTestReply { result: WorkbenchResult; passed: boolean; first_pass: boolean; next: string | null }

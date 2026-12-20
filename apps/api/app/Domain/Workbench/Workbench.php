@@ -7,6 +7,7 @@ namespace App\Domain\Workbench;
 use App\Domain\Strengths\StrengthMap;
 use App\Models\Challenge;
 use App\Models\ChallengeAttempt;
+use App\Models\ChallengeEvidence;
 use App\Models\LearnerProfile;
 use App\Models\PortfolioItem;
 use App\Models\Skill;
@@ -25,7 +26,7 @@ use Illuminate\Support\Facades\DB;
  */
 final class Workbench
 {
-    public function __construct(private readonly WorkbenchEngine $engine, private readonly LabEngine $labs, private readonly StrengthMap $map) {}
+    public function __construct(private readonly WorkbenchEngine $engine, private readonly LabEngine $labs, private readonly MakeAndShow $make, private readonly StrengthMap $map) {}
 
     /** @return list<array<string, mixed>> */
     public function skills(LearnerProfile $learner, string $lang): array
@@ -85,6 +86,8 @@ final class Workbench
             'attempt' => $last === null ? null : ['uuid' => $last->uuid, 'design' => $last->version === $challenge->version ? $last->design : $this->blank($challenge), 'result' => $last->result, 'passed' => $last->passed_at !== null],
             'passed' => in_array($challenge->id, $passed, true),
             'next' => $this->next($challenge, $order, $passed),
+            // Sprint 10B: the learner's own Make & show evidence with its check status.
+            'evidence' => $challenge->engine === 'make' && $last !== null ? $this->evidence($learner, $last, $lang) : [],
         ];
     }
 
@@ -110,7 +113,7 @@ final class Workbench
     public function test(LearnerProfile $learner, ChallengeAttempt $attempt, array $design): array
     {
         $challenge = $attempt->challenge;
-        $result = $this->evaluate($challenge, $design);
+        $result = $this->evaluate($challenge, $design, $attempt);
         $firstPass = false;
         DB::transaction(function () use ($attempt, $design, $result, $learner, $challenge, &$firstPass): void {
             $alreadyPassed = ChallengeAttempt::query()->where('learner_profile_id', $learner->id)->where('challenge_id', $challenge->id)->whereNotNull('passed_at')->exists();
@@ -136,10 +139,11 @@ final class Workbench
      * @param  array<array-key, mixed>  $design
      * @return array<string, mixed>
      */
-    public function evaluate(Challenge $challenge, array $design): array
+    public function evaluate(Challenge $challenge, array $design, ?ChallengeAttempt $attempt = null): array
     {
         return match ($challenge->engine) {
             'lab' => $this->labs->check($challenge->scene, $design, $challenge->tests),
+            'make' => $attempt !== null ? $this->make->evaluate($challenge, $attempt, $design) : ['passed' => true, 'checks' => [], 'stats' => []],
             default => $this->engine->run($challenge->scene, array_values(array_filter($design, 'is_array')), $challenge->tests, $challenge->parts),
         };
     }
@@ -149,6 +153,7 @@ final class Workbench
     {
         return match ($challenge->engine) {
             'lab' => ['trials' => [], 'answer' => null],
+            'make' => ['evidence' => [], 'reflection' => ''],
             default => $challenge->start ?? [],
         };
     }
@@ -171,6 +176,16 @@ final class Workbench
         }
 
         return $out;
+    }
+
+    /** @return list<array<string, mixed>> */
+    public function evidence(LearnerProfile $learner, ChallengeAttempt $attempt, string $lang): array
+    {
+        return ChallengeEvidence::query()->where('challenge_attempt_id', $attempt->id)->orderBy('id')->get()->map(fn (ChallengeEvidence $e): array => [
+            'uuid' => $e->uuid, 'kind' => $e->kind, 'status' => $e->status, 'reason' => $e->reason === null ? null : ($e->reason[$lang] ?? $e->reason['en'] ?? null),
+            'url' => "/api/v1/learners/{$learner->uuid}/evidence/{$e->uuid}", 'poster' => $e->poster_path !== null ? "/api/v1/learners/{$learner->uuid}/evidence/{$e->uuid}?poster=1" : null,
+            'duration' => $e->duration !== null ? (float) $e->duration : null, 'transcript' => $e->transcript,
+        ])->values()->all();
     }
 
     /** @param  array<string, mixed>  $result */

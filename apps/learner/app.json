@@ -38,14 +38,15 @@
         "expo-audio",
         {
           "enableBackgroundPlayback": false,
-          "microphonePermission": "Lumora uses the microphone only when you tap the mic to ask Lumi a question."
+          "microphonePermission": "Lumora uses the microphone only when you tap the mic: to ask Lumi a question, or to record a voice note of something you made."
         }
       ],
       [
         "expo-image-picker",
         {
-          "photosPermission": "Lumora opens your photos only when you choose a picture of a school question for Lumi.",
-          "cameraPermission": "Lumora uses the camera only when you take a photo of a school question for Lumi."
+          "photosPermission": "Lumora opens your photos only when you choose a picture: of a school question for Lumi, or of something you made.",
+          "cameraPermission": "Lumora uses the camera only when you take a photo or short video: of a school question for Lumi, or of something you made.",
+          "microphonePermission": "Lumora records sound only when you take a short video of something you made."
         }
       ],
       [

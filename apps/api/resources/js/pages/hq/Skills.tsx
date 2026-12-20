@@ -7,7 +7,7 @@ import View2D from '../../components/workbench/View2D';
 import { tr } from '../../lib/i18n';
 
 type T = { en: string; zu: string };
-type Check = { key: string; kind?: string; min?: number; load?: number; height?: number; parts?: number; budget?: number } | null;
+type Check = { key: string; kind?: string; min?: number; min_words?: number; load?: number; height?: number; parts?: number; budget?: number } | null;
 type Step = { text: T; hint: T; check: Check };
 interface ChallengeBody { title: T; brief: T; minutes: number; status: string; scene: Scene & { depth?: number }; parts: AllowedPart[]; tests: TestSpec[]; steps: Step[]; start: Placement[]; solution: Placement[]; model_ids: string[] }
 interface Level { id: number; number: number; name: T; challenges: { uuid: string; engine: string; title: string; status: string; version: number; source: string; learners: number; passed: number; tests: number }[] }
@@ -59,7 +59,7 @@ export default function Skills({ canEdit, areas, skills, selected, models }: Pro
                                                 <li key={c.uuid}>
                                                     <Link href={`/hq/skills?challenge=${c.uuid}`} preserveScroll onClick={() => setMode({ type: 'challenge', levelId: l.id, engine: c.engine })}
                                                         className={`block rounded-lg px-2 py-1 text-sm hover:bg-white ${selected?.uuid === c.uuid ? 'bg-white font-bold' : ''}`}>
-                                                        <span className="flex items-center justify-between gap-2"><span>{c.engine === 'lab' ? '🔬 ' : '🏗️ '}{c.title}</span><span className={`rounded-full px-2 text-[11px] font-bold ${tone(c.status)}`}>{c.status}</span></span>
+                                                        <span className="flex items-center justify-between gap-2"><span>{c.engine === 'lab' ? '🔬 ' : c.engine === 'make' ? '🎨 ' : '🏗️ '}{c.title}</span><span className={`rounded-full px-2 text-[11px] font-bold ${tone(c.status)}`}>{c.status}</span></span>
                                                         <span className="text-[11px] text-lumora-muted">v{c.version} · {c.source === 'hq' ? 'edited in HQ' : 'built-in'} · {c.passed}/{c.learners} passed · {c.tests} tests per try</span>
                                                     </Link>
                                                 </li>
@@ -68,6 +68,7 @@ export default function Skills({ canEdit, areas, skills, selected, models }: Pro
                                         {canEdit && <span className="flex gap-3">
                                             <button type="button" className="text-xs font-bold underline" onClick={() => { router.get('/hq/skills', {}, { preserveScroll: true, preserveState: true }); setMode({ type: 'challenge', levelId: l.id, engine: 'build' }); }}>New build challenge</button>
                                             <button type="button" className="text-xs font-bold underline" onClick={() => { router.get('/hq/skills', {}, { preserveScroll: true, preserveState: true }); setMode({ type: 'challenge', levelId: l.id, engine: 'lab' }); }}>New lab</button>
+                                            <button type="button" className="text-xs font-bold underline" onClick={() => { router.get('/hq/skills', {}, { preserveScroll: true, preserveState: true }); setMode({ type: 'challenge', levelId: l.id, engine: 'make' }); }}>New make</button>
                                         </span>}
                                     </div>
                                 ))}
@@ -78,7 +79,8 @@ export default function Skills({ canEdit, areas, skills, selected, models }: Pro
                     <div>
                         {mode?.type === 'skill' && <SkillForm key={mode.skill?.id ?? 'new'} skill={mode.skill} areas={areas} />}
                         {mode?.type === 'challenge' && (selected?.engine ?? mode.engine) === 'lab' && <LabEditor key={selected?.uuid ?? `new-lab-${mode.levelId}`} levelId={mode.levelId} initial={selected} canEdit={canEdit} />}
-                        {mode?.type === 'challenge' && (selected?.engine ?? mode.engine) !== 'lab' && <ChallengeEditor key={selected?.uuid ?? `new-${mode.levelId}`} levelId={mode.levelId} initial={selected as never} canEdit={canEdit} models={models.filter((m) => m.status === 'approved')} />}
+                        {mode?.type === 'challenge' && (selected?.engine ?? mode.engine) === 'make' && <MakeEditor key={selected?.uuid ?? `new-make-${mode.levelId}`} levelId={mode.levelId} initial={selected} canEdit={canEdit} />}
+                        {mode?.type === 'challenge' && !['lab', 'make'].includes(selected?.engine ?? mode.engine) && <ChallengeEditor key={selected?.uuid ?? `new-${mode.levelId}`} levelId={mode.levelId} initial={selected as never} canEdit={canEdit} models={models.filter((m) => m.status === 'approved')} />}
                         {!mode && <Card><p className="text-sm text-lumora-muted">Choose a challenge to edit, or create a skill.</p></Card>}
                     </div>
                 </div>
@@ -468,6 +470,67 @@ function LabEditor({ levelId, initial, canEdit }: { levelId: number; initial: Pr
                     <p className="font-bold">{result.passed ? 'Reference trials and answer pass ✓' : 'Reference does not pass yet'}</p>
                     <ul>{result.checks.map((c, i) => <li key={i}>{c.passed ? '✅' : '⚠️'} {tr(c.message as 'workbench.lab.trials', c.params)}</li>)}</ul>
                 </div>
+            </section>
+        </Card>
+    );
+}
+
+/** HQ Make & show editor (Sprint 10B): the brief, materials, safety note, evidence kinds and steps. No reference solution: each learner's evidence is checked automatically. */
+function MakeEditor({ levelId, initial, canEdit }: { levelId: number; initial: Props['selected']; canEdit: boolean }) {
+    type Brief = { materials?: T[]; safety?: T; evidence?: { kinds?: string[] } };
+    const scene = (initial?.engine === 'make' ? initial.scene : {}) as Brief;
+    const tests = (initial?.engine === 'make' ? initial.tests : []) as { key: string; min?: number; min_words?: number }[];
+    const [f, setF] = useState(() => ({
+        title: initial?.title ?? { en: '', zu: '' }, brief: initial?.brief ?? { en: '', zu: '' }, minutes: initial?.minutes ?? 30, status: initial?.status ?? 'draft',
+        materials: scene.materials ?? [{ en: '', zu: '' }], safety: scene.safety ?? { en: '', zu: '' }, kinds: scene.evidence?.kinds ?? ['photo'],
+        evidence_min: tests.find((x) => x.key === 'evidence')?.min ?? 1, reflection_words: tests.find((x) => x.key === 'reflection')?.min_words ?? 8,
+        steps: (initial?.steps ?? [{ text: { en: '', zu: '' }, hint: { en: '', zu: '' }, check: { key: 'evidence', min: 1 } }]).map((s) => ({ ...s, hint: s.hint ?? { en: '', zu: '' } })) as Step[],
+    }));
+    const [errors, setErrors] = useState<Record<string, string>>({});
+    const set = (patch: Partial<typeof f>) => setF({ ...f, ...patch });
+    const ro = !canEdit;
+    const save = () => router.visit(initial ? `/hq/skills/challenges/${initial.uuid}` : '/hq/skills/challenges', {
+        method: initial ? 'put' : 'post', preserveScroll: true, onError: (e) => setErrors(e as Record<string, string>),
+        data: { level_id: levelId, challenge: { engine: 'make', ...f } } as never,
+    });
+    return (
+        <Card className="space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="font-display text-xl font-extrabold">🎨 {initial ? `${initial.title.en} · v${initial.version}` : 'New make'}</h2>
+                {canEdit && <div className="flex items-center gap-2">
+                    <Select aria-label="Status" value={f.status} onChange={(e) => set({ status: e.target.value })}><option>draft</option><option>published</option><option>withdrawn</option></Select>
+                    <Button onClick={save}>Save</Button>
+                </div>}
+            </div>
+            <p className="text-sm text-lumora-muted">Learners make this at home and share evidence. Every photo, video frame and voice note is checked automatically (it matches the task, it is safe, no faces or personal details); nothing that fails is shown to anyone.</p>
+            {Object.keys(errors).length > 0 && <Alert tone="error">{Object.entries(errors)[0]!.join(': ')}</Alert>}
+            <Pair label="Title" value={f.title} onChange={(v) => set({ title: v })} disabled={ro} />
+            <Pair label="What to make (read aloud)" value={f.brief} onChange={(v) => set({ brief: v })} long disabled={ro} />
+            <section className="space-y-2">
+                <h3 className="font-bold">Materials (everyday, free or cheap)</h3>
+                {f.materials.map((m, i) => <Pair key={i} label={`Material ${i + 1}`} value={m} onChange={(v) => set({ materials: f.materials.map((x, j) => (j === i ? v : x)) })} disabled={ro} />)}
+                {canEdit && f.materials.length < 8 && <button type="button" className="text-sm font-bold underline" onClick={() => set({ materials: [...f.materials, { en: '', zu: '' }] })}>Add material</button>}
+                <Pair label="Safety note" value={f.safety} onChange={(v) => set({ safety: v })} disabled={ro} />
+            </section>
+            <section className="flex flex-wrap items-center gap-4 text-sm">
+                <span className="font-bold">Evidence</span>
+                {['photo', 'video', 'voice'].map((k) => <label key={k} className="flex items-center gap-1"><input type="checkbox" disabled={ro} checked={f.kinds.includes(k)} onChange={(e) => set({ kinds: e.target.checked ? [...f.kinds, k] : f.kinds.filter((x) => x !== k) })} />{k}</label>)}
+                <label className="flex items-center gap-1">at least <input type="number" min={1} max={5} className="w-14 rounded border px-1" disabled={ro} value={f.evidence_min} onChange={(e) => set({ evidence_min: Number(e.target.value) })} /> checked</label>
+                <label className="flex items-center gap-1">reflection words <input type="number" min={0} max={80} className="w-14 rounded border px-1" disabled={ro} value={f.reflection_words} onChange={(e) => set({ reflection_words: Number(e.target.value) })} /></label>
+                <label className="flex items-center gap-1">minutes <input type="number" min={5} max={120} className="w-16 rounded border px-1" disabled={ro} value={f.minutes} onChange={(e) => set({ minutes: Number(e.target.value) })} /></label>
+            </section>
+            <section className="space-y-2">
+                <h3 className="font-bold">Steps</h3>
+                {f.steps.map((s, i) => (
+                    <div key={i} className="space-y-2 rounded-xl border p-2">
+                        <Pair label={`Step ${i + 1}`} value={s.text} onChange={(v) => set({ steps: f.steps.map((x, k) => (k === i ? { ...x, text: v } : x)) })} disabled={ro} />
+                        <Pair label={`Hint ${i + 1}`} value={s.hint} onChange={(v) => set({ steps: f.steps.map((x, k) => (k === i ? { ...x, hint: v } : x)) })} disabled={ro} />
+                        <Select aria-label="Ticks when" className="!w-auto" disabled={ro} value={s.check?.key ?? ''} onChange={(e) => set({ steps: f.steps.map((x, k) => (k === i ? { ...x, check: e.target.value === 'evidence' ? { key: 'evidence', min: 1 } : e.target.value === 'reflection' ? { key: 'reflection', min_words: f.reflection_words || 8 } as Check : null } : x)) })}>
+                            <option value="">no live check</option><option value="evidence">evidence is checked</option><option value="reflection">reflection is written</option>
+                        </Select>
+                    </div>
+                ))}
+                {canEdit && f.steps.length < 6 && <button type="button" className="text-sm font-bold underline" onClick={() => set({ steps: [...f.steps, { text: { en: '', zu: '' }, hint: { en: '', zu: '' }, check: null }] })}>Add a step</button>}
             </section>
         </Card>
     );

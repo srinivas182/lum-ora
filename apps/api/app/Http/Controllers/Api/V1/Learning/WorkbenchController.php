@@ -5,14 +5,20 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\V1\Learning;
 
 use App\Domain\Learners\LearnerSession;
+use App\Domain\Workbench\MakeAndShow;
 use App\Domain\Workbench\Workbench;
 use App\Http\Controllers\Controller;
 use App\Models\Challenge;
 use App\Models\ChallengeAttempt;
+use App\Models\ChallengeEvidence;
 use App\Models\LearnerProfile;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Skills Workbench (Sprint 9A, spec §4.2). Anyone who may see the learner can
@@ -76,6 +82,15 @@ final class WorkbenchController extends Controller
      */
     private function design(Request $request, Challenge $challenge): array
     {
+        if ($challenge->engine === 'make') {
+            $data = $request->validate([
+                'design' => ['required', 'array:evidence,reflection'],
+                'design.evidence' => ['present', 'array', 'list', 'max:5'], 'design.evidence.*' => ['uuid'],
+                'design.reflection' => ['nullable', 'string', 'max:600'],
+            ]);
+
+            return ['evidence' => array_values($data['design']['evidence']), 'reflection' => trim((string) ($data['design']['reflection'] ?? ''))];
+        }
         if ($challenge->engine === 'lab') {
             $data = $request->validate([
                 'design' => ['required', 'array:trials,answer'],
@@ -107,6 +122,53 @@ final class WorkbenchController extends Controller
         }
 
         return $out;
+    }
+
+    /** Sprint 10B: upload one piece of Make & show evidence; checks run in the background. */
+    public function upload(Request $request, LearnerProfile $learner, ChallengeAttempt $attempt, MakeAndShow $make): JsonResponse
+    {
+        $this->own($request, $learner, $attempt);
+        abort_unless($attempt->challenge->engine === 'make', 404);
+        $data = $request->validate(['kind' => ['required', Rule::in(ChallengeEvidence::KINDS)], 'file' => ['required', 'file', 'max:20480']]);
+        /** @var UploadedFile $file */
+        $file = $request->file('file');
+        $evidence = $make->upload($attempt, $learner, $data['kind'], $file);
+        $lang = $learner->home_language === 'zu' ? 'zu' : 'en';
+        $row = collect($this->workbench->evidence($learner, $attempt, $lang))->firstWhere('uuid', $evidence->uuid);
+
+        return response()->json(['data' => $row], 201);
+    }
+
+    public function evidence(Request $request, LearnerProfile $learner, ChallengeAttempt $attempt): JsonResponse
+    {
+        $this->own($request, $learner, $attempt);
+        $lang = $request->validate(['lang' => ['nullable', 'in:en,zu']])['lang'] ?? ($learner->home_language === 'zu' ? 'zu' : 'en');
+
+        return response()->json(['data' => $this->workbench->evidence($learner, $attempt, (string) $lang)]);
+    }
+
+    public function removeEvidence(Request $request, LearnerProfile $learner, ChallengeEvidence $evidence, MakeAndShow $make): JsonResponse
+    {
+        abort_unless(LearnerSession::isLearner($request->user(), $learner) && $evidence->learner_profile_id === $learner->id, 404);
+        $make->remove($evidence);
+
+        return response()->json(['data' => ['removed' => true]]);
+    }
+
+    /**
+     * Streams evidence from private storage. Until it passes its checks, only
+     * the learner themselves can see it (S10-4); afterwards their family can too.
+     */
+    public function file(Request $request, LearnerProfile $learner, ChallengeEvidence $evidence): StreamedResponse
+    {
+        Gate::authorize('view', $learner);
+        abort_unless($evidence->learner_profile_id === $learner->id, 404);
+        abort_unless($evidence->status === 'passed' || LearnerSession::isLearner($request->user(), $learner), 404);
+        $poster = $request->boolean('poster');
+        $path = $poster ? $evidence->poster_path : $evidence->path;
+        abort_if($path === null || ! Storage::disk('local')->exists($path), 404);
+
+        return Storage::disk('local')->response($path, null, ['Content-Type' => $poster ? 'image/jpeg' : $evidence->mime, 'Cache-Control' => 'private, max-age=300', 'X-Content-Type-Options' => 'nosniff']);
     }
 
     private function builder(Request $request, LearnerProfile $learner): void

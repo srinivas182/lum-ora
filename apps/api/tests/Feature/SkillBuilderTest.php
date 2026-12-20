@@ -37,11 +37,11 @@ function blocks(int $n): array
 }
 
 it('creates a skill and level, and publishes a challenge only when the reference solution passes', function () {
-    $this->post('/hq/skills', ['key' => 'creative', 'name' => ['en' => 'Creative Making', 'zu' => 'Ukwakha Ngobuciko'], 'description' => ['en' => 'Make things.', 'zu' => 'Yenza izinto.'],
+    $this->post('/hq/skills', ['key' => 'crafts', 'name' => ['en' => 'Crafts', 'zu' => 'Ukwakha Ngobuciko'], 'description' => ['en' => 'Make things.', 'zu' => 'Yenza izinto.'],
         'icon' => '🎨', 'colour' => '#E86A92', 'areas' => ['creating' => 1, 'magic' => 1], 'age_from' => 8, 'age_to' => 18, 'status' => 'published'])->assertSessionHasErrors('areas');
-    $this->post('/hq/skills', ['key' => 'creative', 'name' => ['en' => 'Creative Making', 'zu' => 'Ukwakha Ngobuciko'], 'description' => ['en' => 'Make things.', 'zu' => 'Yenza izinto.'],
+    $this->post('/hq/skills', ['key' => 'crafts', 'name' => ['en' => 'Crafts', 'zu' => 'Ukwakha Ngobuciko'], 'description' => ['en' => 'Make things.', 'zu' => 'Yenza izinto.'],
         'icon' => '🎨', 'colour' => '#E86A92', 'areas' => ['creating' => 1, 'making' => 0.5], 'age_from' => 8, 'age_to' => 18, 'status' => 'published'])->assertRedirect();
-    $skill = Skill::query()->where('key', 'creative')->sole();
+    $skill = Skill::query()->where('key', 'crafts')->sole();
     expect($skill->source)->toBe('hq')->and($skill->areas)->toEqual(['creating' => 1.0, 'making' => 0.5]);
     $this->post("/hq/skills/{$skill->id}/levels", ['name' => ['en' => 'Towers', 'zu' => 'Imibhoshongo']])->assertRedirect();
     $level = SkillLevel::query()->where('skill_id', $skill->id)->sole();
@@ -60,7 +60,7 @@ it('creates a skill and level, and publishes a challenge only when the reference
     $this->put("/hq/skills/challenges/{$c->uuid}", ['challenge' => $changed])->assertRedirect();
     expect($c->refresh()->version)->toBe(2); // new rules start learners afresh
 
-    $this->get("/hq/skills?challenge={$c->uuid}")->assertOk()->assertInertia(fn ($p) => $p->component('hq/Skills')->where('selected.version', 2)->has('skills', 3));
+    $this->get("/hq/skills?challenge={$c->uuid}")->assertOk()->assertInertia(fn ($p) => $p->component('hq/Skills')->where('selected.version', 2)->has('skills', 4));
 });
 
 it('refuses impossible scenes and bridge tests without a river', function () {
@@ -127,4 +127,18 @@ it('builds a lab without code and publishes it only when the reference trials an
     $this->post('/hq/skills/challenges', ['level_id' => $level->id, 'challenge' => $lab])->assertRedirect();
     $c = Challenge::query()->where('title->en', 'Longer shadows')->sole();
     expect($c->engine)->toBe('lab')->and($c->status)->toBe('published')->and($c->tests[1]['correct'])->toBe(0)->and($c->scene['variables'][0]['step'])->toBe(10);
+});
+
+it('builds a Make & show challenge without code (Sprint 10B)', function () {
+    $level = SkillLevel::query()->whereHas('skill', fn ($q) => $q->where('key', 'creative'))->where('number', 1)->sole();
+    $make = ['engine' => 'make', 'title' => ['en' => 'Kite', 'zu' => 'Ikhayithi'], 'brief' => ['en' => 'Make a kite from a plastic bag.', 'zu' => 'Yenza ikhayithi ngesikhwama sepulasitiki.'], 'minutes' => 40, 'status' => 'published',
+        'materials' => [['en' => 'A plastic bag', 'zu' => 'Isikhwama sepulasitiki']], 'safety' => ['en' => 'Fly it far from power lines.', 'zu' => 'Yindizise kude nezintambo zikagesi.'],
+        'kinds' => ['photo', 'rocket'], 'evidence_min' => 1, 'reflection_words' => 8,
+        'steps' => [['text' => ['en' => 'Show your kite.', 'zu' => 'Bonisa ikhayithi lakho.'], 'hint' => ['en' => '', 'zu' => ''], 'check' => ['key' => 'evidence', 'min' => 1]]]];
+    $this->post('/hq/skills/challenges', ['level_id' => $level->id, 'challenge' => $make])->assertSessionHasErrors('kinds.1');
+    $make['kinds'] = ['photo', 'video'];
+    $this->post('/hq/skills/challenges', ['level_id' => $level->id, 'challenge' => $make])->assertRedirect();
+    $c = Challenge::query()->where('title->en', 'Kite')->sole();
+    expect($c->engine)->toBe('make')->and($c->status)->toBe('published')->and($c->scene['evidence']['kinds'])->toBe(['photo', 'video'])
+        ->and($c->tests)->toEqual([['key' => 'evidence', 'min' => 1], ['key' => 'reflection', 'min_words' => 8]]);
 });
