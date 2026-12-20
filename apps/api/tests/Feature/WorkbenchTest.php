@@ -30,7 +30,7 @@ function part(string $kind, string $m, int $x, int $y, int $l = 1, int $d = 1): 
 
 it('lists the skill for the learner’s age, with challenges opening one after another', function () {
     $skills = $this->getJson("{$this->base}/skills", $this->child)->assertOk()->json('data');
-    expect($skills['can_build'])->toBeTrue()->and($skills['skills'])->toHaveCount(1);
+    expect($skills['can_build'])->toBeTrue()->and($skills['skills'])->toHaveCount(2); // engineering and science (10A)
     $levels = $skills['skills'][0]['levels'];
     expect($levels[0]['challenges'][0]['state'])->toBe('open')->and($levels[0]['challenges'][1]['state'])->toBe('locked');
     $this->getJson("{$this->base}/challenges/{$this->river->uuid}", $this->child)->assertNotFound(); // still locked
@@ -87,9 +87,9 @@ it('lets the parent look but not build, keeps other families out, and saves the 
 });
 
 it('ships launch challenges whose reference solutions pass', function () {
-    expect(Challenge::query()->where('status', 'published')->count())->toBe(5);
+    expect(Challenge::query()->where('engine', 'build')->where('status', 'published')->count())->toBe(5);
     $engine = app(WorkbenchEngine::class);
-    foreach (Challenge::query()->get() as $c) {
+    foreach (Challenge::query()->where('engine', 'build')->get() as $c) {
         expect($engine->run($c->scene, $c->solution ?? [], $c->tests, $c->parts)['passed'])->toBeTrue();
     }
 });

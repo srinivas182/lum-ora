@@ -8,3 +8,4 @@ export * from './strengths';
 export * from './careers';
 export * from './workbench';
 export * from './workbench-edit';
+export * from './labs';

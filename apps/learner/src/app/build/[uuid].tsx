@@ -3,6 +3,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { Component, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, Pressable, StyleSheet, Text, View } from 'react-native';
 import { WorldScreen } from '@/components/ui';
+import { LabPlayer } from '@/components/workbench/lab-player';
 import { View2D } from '@/components/workbench/view-2d';
 import { canUse3d, MATERIAL_COLOUR } from '@/components/workbench/shared';
 import { useT } from '@/i18n/use-t';
@@ -63,7 +64,7 @@ export default function ChallengeScreen() {
     if (!learner || !uuid) return;
     request<{ data: ChallengeView }>('GET', `/learners/${learner.uuid}/challenges/${uuid}?lang=${locale}`, undefined, token).then((r) => {
       setCh(r.data);
-      setDesign((r.data.attempt?.design ?? r.data.start) as Placement[]);
+      setDesign(r.data.engine === 'build' ? ((r.data.attempt?.design ?? r.data.start) as Placement[]) : []);
       setResult(r.data.attempt?.result ?? null);
       setAttempt(r.data.attempt?.uuid ?? null);
       const all = toolsFor(r.data.parts as AllowedPart[]);
@@ -150,6 +151,19 @@ export default function ChallengeScreen() {
   const box = { backgroundColor: c.surface, borderColor: c.border, borderRadius: world.radius.lg };
   if (missing) return <WorldScreen><Text style={[styles.bold, { color: c.text }]}>{t('workbench.locked')}</Text></WorldScreen>;
   if (!ch || !scene) return <WorldScreen><Text style={{ color: c.text }}>…</Text></WorldScreen>;
+  if (ch.engine === 'lab' && learner) {
+    return (
+      <WorldScreen>
+        <Pressable accessibilityRole="link" onPress={() => (router.canGoBack() ? router.back() : router.replace('/build'))} style={{ minHeight: 40, justifyContent: 'center' }}>
+          <Text style={[styles.bold, { color: c.accentText }]}>← {ch.skill.icon} {ch.skill.name}</Text>
+        </Pressable>
+        <Text style={[styles.h1, { color: c.text }]} accessibilityRole="header">{ch.title}</Text>
+        <Text style={[styles.body, { color: c.textMuted }]}>{ch.brief}</Text>
+        {!ch.can_build && <Text style={[styles.card, box, styles.bold, { color: c.text }]}>{t('workbench.lookonly', { name: learner.first_name })}</Text>}
+        <LabPlayer c={ch} learnerUuid={learner.uuid} token={token} />
+      </WorldScreen>
+    );
+  }
   const viewProps = { scene, design, cursor, tool, weak, testing, onCell, label: ch.title };
   const pill = (on: boolean) => [styles.pill, { borderColor: on ? c.text : c.border, backgroundColor: on ? c.accentSoft : c.surface, borderRadius: world.radius.md, minHeight: world.touchTarget }];
 

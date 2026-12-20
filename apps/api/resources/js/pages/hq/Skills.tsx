@@ -1,5 +1,5 @@
 import { Link, router, useForm } from '@inertiajs/react';
-import { partAt, placeAt, removeAt, runTests, toolsFor, type AllowedPart, type Material, type PartKind, type Placement, type Scene, type TestSpec, type Tool } from '@lumora/core';
+import { checkLab, LAB_MODELS, partAt, placeAt, removeAt, runLab, runTests, toolsFor, type AllowedPart, type LabModel, type LabScene, type LabTest, type Material, type PartKind, type Placement, type Scene, type TestSpec, type Tool } from '@lumora/core';
 import { useMemo, useState } from 'react';
 import HqLayout from '../../components/HqLayout';
 import { Alert, Button, Card, Field, Select, TextInput } from '../../components/ui';
@@ -10,12 +10,12 @@ type T = { en: string; zu: string };
 type Check = { key: string; kind?: string; min?: number; load?: number; height?: number; parts?: number; budget?: number } | null;
 type Step = { text: T; hint: T; check: Check };
 interface ChallengeBody { title: T; brief: T; minutes: number; status: string; scene: Scene & { depth?: number }; parts: AllowedPart[]; tests: TestSpec[]; steps: Step[]; start: Placement[]; solution: Placement[]; model_ids: string[] }
-interface Level { id: number; number: number; name: T; challenges: { uuid: string; title: string; status: string; version: number; source: string; learners: number; passed: number; tests: number }[] }
+interface Level { id: number; number: number; name: T; challenges: { uuid: string; engine: string; title: string; status: string; version: number; source: string; learners: number; passed: number; tests: number }[] }
 interface SkillRow { id: number; key: string; name: T; description: T; icon: string; colour: string; areas: Record<string, number>; age_from: number; age_to: number; status: string; levels: Level[] }
 interface Model { uuid: string; name: string; bytes: number; licence: string; source_url: string | null; attribution: string | null; status: string; has_proof: boolean; url: string; approved_by: string | null }
 interface Props {
     canEdit: boolean; areas: { key: string; icon: string; name: string }[]; skills: SkillRow[];
-    selected: (ChallengeBody & { uuid: string; level_id: number; version: number; source: string }) | null; models: Model[];
+    selected: (Omit<ChallengeBody, 'solution' | 'scene' | 'tests'> & { uuid: string; engine: string; level_id: number; version: number; source: string; scene: Record<string, unknown>; tests: Record<string, unknown>[]; solution: unknown }) | null; models: Model[];
 }
 
 const KINDS: PartKind[] = ['pier', 'beam', 'block', 'brace'];
@@ -32,7 +32,7 @@ const blankChallenge = (): ChallengeBody => ({
 
 /** HQ → Skills (Sprint 9D): the no-code Skill Builder and licensed 3D models. */
 export default function Skills({ canEdit, areas, skills, selected, models }: Props) {
-    const [mode, setMode] = useState<{ type: 'skill'; skill: SkillRow | null } | { type: 'challenge'; levelId: number } | null>(selected ? { type: 'challenge', levelId: selected.level_id } : null);
+    const [mode, setMode] = useState<{ type: 'skill'; skill: SkillRow | null } | { type: 'challenge'; levelId: number; engine: string } | null>(selected ? { type: 'challenge', levelId: selected.level_id, engine: selected.engine } : null);
     return (
         <HqLayout title="Skills">
             <div className="max-w-7xl space-y-5">
@@ -57,15 +57,18 @@ export default function Skills({ canEdit, areas, skills, selected, models }: Pro
                                         <ul className="space-y-1">
                                             {l.challenges.map((c) => (
                                                 <li key={c.uuid}>
-                                                    <Link href={`/hq/skills?challenge=${c.uuid}`} preserveScroll onClick={() => setMode({ type: 'challenge', levelId: l.id })}
+                                                    <Link href={`/hq/skills?challenge=${c.uuid}`} preserveScroll onClick={() => setMode({ type: 'challenge', levelId: l.id, engine: c.engine })}
                                                         className={`block rounded-lg px-2 py-1 text-sm hover:bg-white ${selected?.uuid === c.uuid ? 'bg-white font-bold' : ''}`}>
-                                                        <span className="flex items-center justify-between gap-2"><span>{c.title}</span><span className={`rounded-full px-2 text-[11px] font-bold ${tone(c.status)}`}>{c.status}</span></span>
+                                                        <span className="flex items-center justify-between gap-2"><span>{c.engine === 'lab' ? '🔬 ' : '🏗️ '}{c.title}</span><span className={`rounded-full px-2 text-[11px] font-bold ${tone(c.status)}`}>{c.status}</span></span>
                                                         <span className="text-[11px] text-lumora-muted">v{c.version} · {c.source === 'hq' ? 'edited in HQ' : 'built-in'} · {c.passed}/{c.learners} passed · {c.tests} tests per try</span>
                                                     </Link>
                                                 </li>
                                             ))}
                                         </ul>
-                                        {canEdit && <button type="button" className="text-xs font-bold underline" onClick={() => { router.get('/hq/skills', {}, { preserveScroll: true, preserveState: true }); setMode({ type: 'challenge', levelId: l.id }); }}>New challenge</button>}
+                                        {canEdit && <span className="flex gap-3">
+                                            <button type="button" className="text-xs font-bold underline" onClick={() => { router.get('/hq/skills', {}, { preserveScroll: true, preserveState: true }); setMode({ type: 'challenge', levelId: l.id, engine: 'build' }); }}>New build challenge</button>
+                                            <button type="button" className="text-xs font-bold underline" onClick={() => { router.get('/hq/skills', {}, { preserveScroll: true, preserveState: true }); setMode({ type: 'challenge', levelId: l.id, engine: 'lab' }); }}>New lab</button>
+                                        </span>}
                                     </div>
                                 ))}
                                 {canEdit && <NewLevel skillId={s.id} />}
@@ -74,7 +77,8 @@ export default function Skills({ canEdit, areas, skills, selected, models }: Pro
                     </div>
                     <div>
                         {mode?.type === 'skill' && <SkillForm key={mode.skill?.id ?? 'new'} skill={mode.skill} areas={areas} />}
-                        {mode?.type === 'challenge' && <ChallengeEditor key={selected?.uuid ?? `new-${mode.levelId}`} levelId={mode.levelId} initial={selected} canEdit={canEdit} models={models.filter((m) => m.status === 'approved')} />}
+                        {mode?.type === 'challenge' && (selected?.engine ?? mode.engine) === 'lab' && <LabEditor key={selected?.uuid ?? `new-lab-${mode.levelId}`} levelId={mode.levelId} initial={selected} canEdit={canEdit} />}
+                        {mode?.type === 'challenge' && (selected?.engine ?? mode.engine) !== 'lab' && <ChallengeEditor key={selected?.uuid ?? `new-${mode.levelId}`} levelId={mode.levelId} initial={selected as never} canEdit={canEdit} models={models.filter((m) => m.status === 'approved')} />}
                         {!mode && <Card><p className="text-sm text-lumora-muted">Choose a challenge to edit, or create a skill.</p></Card>}
                     </div>
                 </div>
@@ -155,7 +159,7 @@ function SkillForm({ skill, areas }: { skill: SkillRow | null; areas: Props['are
     );
 }
 
-function ChallengeEditor({ levelId, initial, canEdit, models }: { levelId: number; initial: Props['selected']; canEdit: boolean; models: Model[] }) {
+function ChallengeEditor({ levelId, initial, canEdit, models }: { levelId: number; initial: (ChallengeBody & { uuid: string; version: number }) | null; canEdit: boolean; models: Model[] }) {
     const [b, setB] = useState<ChallengeBody>(() => (initial ? { ...initial, steps: initial.steps.map((s) => ({ ...s, hint: s.hint ?? { en: '', zu: '' } })) } : blankChallenge()));
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [target, setTarget] = useState<'solution' | 'start'>('solution');
@@ -352,6 +356,119 @@ function Models({ models, canEdit }: { models: Model[]; canEdit: boolean }) {
                     ))}</tbody>
                 </table>
             )}
+        </Card>
+    );
+}
+
+type Variable = LabScene['variables'][number];
+interface LabForm { title: T; brief: T; minutes: number; status: string; model: LabModel; variables: Variable[]; trials_min: number; one_change: boolean; question: T; options: T[]; correct: number; steps: Step[]; trials: { inputs: Record<string, number> }[]; answer: number | null }
+const DEFAULT_VARS: Record<LabModel, Variable[]> = {
+    pendulum: [{ key: 'length', min: 10, max: 200, step: 10, unit: 'cm', start: 50 }, { key: 'mass', min: 50, max: 500, step: 50, unit: 'g', start: 100 }],
+    plant: [{ key: 'light', min: 0, max: 16, step: 2, unit: 'h', start: 8 }, { key: 'water', min: 0, max: 200, step: 25, unit: 'ml', start: 50 }],
+    dissolve: [{ key: 'temperature', min: 10, max: 90, step: 10, unit: '°C', start: 20 }, { key: 'stirs', min: 0, max: 60, step: 10, unit: '/min', start: 0 }],
+    shadow: [{ key: 'height', min: 20, max: 200, step: 20, unit: 'cm', start: 100 }, { key: 'angle', min: 10, max: 80, step: 10, unit: '°', start: 40 }],
+    float: [{ key: 'mass', min: 20, max: 400, step: 20, unit: 'g', start: 100 }, { key: 'volume', min: 20, max: 400, step: 20, unit: 'cm³', start: 200 }],
+};
+
+/** HQ lab editor (Sprint 10A): model, variable ranges, question, steps, and reference trials run on the same model learners use. */
+function LabEditor({ levelId, initial, canEdit }: { levelId: number; initial: Props['selected']; canEdit: boolean }) {
+    const [f, setF] = useState<LabForm>(() => {
+        if (initial && initial.engine === 'lab') {
+            const scene = initial.scene as unknown as LabScene;
+            const tests = initial.tests as unknown as LabTest[];
+            const trialsTest = tests.find((t) => t.key === 'trials') as { min: number; one_change?: boolean } | undefined;
+            const answer = tests.find((t) => t.key === 'answer') as { question: T; options: T[]; correct: number } | undefined;
+            const sol = (initial.solution ?? { trials: [], answer: null }) as { trials: { inputs: Record<string, number> }[]; answer: number | null };
+            return { title: initial.title, brief: initial.brief, minutes: initial.minutes, status: initial.status, model: scene.model, variables: scene.variables, trials_min: trialsTest?.min ?? 3, one_change: !!trialsTest?.one_change,
+                question: answer?.question ?? { en: '', zu: '' }, options: answer?.options ?? [{ en: '', zu: '' }, { en: '', zu: '' }], correct: answer?.correct ?? 0,
+                steps: initial.steps.map((s) => ({ ...s, hint: s.hint ?? { en: '', zu: '' } })), trials: sol.trials, answer: sol.answer };
+        }
+        return { title: { en: '', zu: '' }, brief: { en: '', zu: '' }, minutes: 8, status: 'draft', model: 'pendulum', variables: DEFAULT_VARS.pendulum, trials_min: 3, one_change: true,
+            question: { en: '', zu: '' }, options: [{ en: '', zu: '' }, { en: '', zu: '' }, { en: '', zu: '' }], correct: 0,
+            steps: [{ text: { en: 'Run your first trial.', zu: 'Yenza isivivinyo sakho sokuqala.' }, hint: { en: '', zu: '' }, check: { key: 'trials', min: 1 } }], trials: [], answer: null };
+    });
+    const [errors, setErrors] = useState<Record<string, string>>({});
+    const [inputs, setInputs] = useState<Record<string, number>>(() => Object.fromEntries(f.variables.map((v) => [v.key, v.start])));
+    const set = (patch: Partial<LabForm>) => setF({ ...f, ...patch });
+    const scene: LabScene = { model: f.model, variables: f.variables };
+    const tests: LabTest[] = [{ key: 'trials', min: f.trials_min, one_change: f.one_change }, { key: 'answer', correct: f.correct }];
+    const result = checkLab(scene, { trials: f.trials, answer: f.answer }, tests);
+    const ro = !canEdit;
+    const save = () => router.visit(initial ? `/hq/skills/challenges/${initial.uuid}` : '/hq/skills/challenges', {
+        method: initial ? 'put' : 'post', preserveScroll: true, onError: (e) => setErrors(e as Record<string, string>),
+        data: { level_id: levelId, challenge: { engine: 'lab', title: f.title, brief: f.brief, minutes: f.minutes, status: f.status, scene, trials_min: f.trials_min, one_change: f.one_change,
+            question: f.question, options: f.options, correct: f.correct, steps: f.steps, solution: { trials: f.trials, answer: f.answer } } } as never,
+    });
+    return (
+        <Card className="space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="font-display text-xl font-extrabold">🔬 {initial ? `${initial.title.en} · v${initial.version}` : 'New lab'}</h2>
+                {canEdit && <div className="flex items-center gap-2">
+                    <Select aria-label="Status" value={f.status} onChange={(e) => set({ status: e.target.value })}><option>draft</option><option>published</option><option>withdrawn</option></Select>
+                    <Button onClick={save} disabled={f.status === 'published' && !result.passed}>Save</Button>
+                </div>}
+            </div>
+            {f.status === 'published' && !result.passed && <Alert tone="warning">The reference trials and answer must pass before this can be published.</Alert>}
+            {Object.keys(errors).length > 0 && <Alert tone="error">{Object.entries(errors)[0]!.join(': ')}</Alert>}
+            <Pair label="Title" value={f.title} onChange={(v) => set({ title: v })} disabled={ro} />
+            <Pair label="Brief (read aloud)" value={f.brief} onChange={(v) => set({ brief: v })} long disabled={ro} />
+            <section className="space-y-2">
+                <h3 className="font-bold">Model and variables</h3>
+                <Select aria-label="Model" className="!w-auto" value={f.model} disabled={ro} onChange={(e) => { const m = e.target.value as LabModel; setF({ ...f, model: m, variables: DEFAULT_VARS[m], trials: [] }); setInputs(Object.fromEntries(DEFAULT_VARS[m].map((v) => [v.key, v.start]))); }}>
+                    {(Object.keys(LAB_MODELS) as LabModel[]).map((m) => <option key={m} value={m}>{m}</option>)}
+                </Select>
+                {f.variables.map((v, i) => (
+                    <div key={v.key} className="flex flex-wrap items-center gap-2 text-sm">
+                        <span className="w-28 font-bold">{v.key} ({v.unit})</span>
+                        {(['min', 'max', 'step', 'start'] as const).map((k) => <label key={k} className="flex items-center gap-1">{k}<input type="number" className="w-20 rounded border px-1" disabled={ro} value={v[k]} onChange={(e) => set({ variables: f.variables.map((x, j) => (j === i ? { ...x, [k]: Number(e.target.value) } : x)), trials: [] })} /></label>)}
+                    </div>
+                ))}
+            </section>
+            <section className="space-y-2">
+                <h3 className="font-bold">Question</h3>
+                <Pair label="Question" value={f.question} onChange={(v) => set({ question: v })} disabled={ro} />
+                {f.options.map((o, i) => (
+                    <div key={i} className="flex items-start gap-2">
+                        <input type="radio" aria-label={`Option ${i + 1} is correct`} name="correct" className="mt-8" disabled={ro} checked={f.correct === i} onChange={() => set({ correct: i })} />
+                        <div className="flex-1"><Pair label={`Option ${i + 1}`} value={o} onChange={(v) => set({ options: f.options.map((x, j) => (j === i ? v : x)) })} disabled={ro} /></div>
+                    </div>
+                ))}
+                <div className="flex flex-wrap gap-4 text-sm">
+                    <label className="flex items-center gap-1">Fewest trials <input type="number" min={1} max={10} className="w-16 rounded border px-1" disabled={ro} value={f.trials_min} onChange={(e) => set({ trials_min: Number(e.target.value) })} /></label>
+                    <label className="flex items-center gap-1"><input type="checkbox" disabled={ro} checked={f.one_change} onChange={(e) => set({ one_change: e.target.checked })} /> Needs a fair test (two trials that differ in one thing)</label>
+                    {canEdit && f.options.length < 4 && <button type="button" className="underline" onClick={() => set({ options: [...f.options, { en: '', zu: '' }] })}>Add option</button>}
+                </div>
+            </section>
+            <section className="space-y-2">
+                <h3 className="font-bold">Steps</h3>
+                {f.steps.map((s, i) => (
+                    <div key={i} className="space-y-2 rounded-xl border p-2">
+                        <Pair label={`Step ${i + 1}`} value={s.text} onChange={(v) => set({ steps: f.steps.map((x, k) => (k === i ? { ...x, text: v } : x)) })} disabled={ro} />
+                        <Pair label={`Hint ${i + 1}`} value={s.hint} onChange={(v) => set({ steps: f.steps.map((x, k) => (k === i ? { ...x, hint: v } : x)) })} disabled={ro} />
+                        <label className="flex items-center gap-2 text-sm">Ticks after <input type="number" min={0} max={10} className="w-16 rounded border px-1" disabled={ro} value={s.check?.min ?? 0}
+                            onChange={(e) => set({ steps: f.steps.map((x, k) => (k === i ? { ...x, check: Number(e.target.value) > 0 ? { key: 'trials', min: Number(e.target.value) } : null } : x)) })} /> trials (0 = no live check)</label>
+                    </div>
+                ))}
+                {canEdit && f.steps.length < 6 && <button type="button" className="text-sm font-bold underline" onClick={() => set({ steps: [...f.steps, { text: { en: '', zu: '' }, hint: { en: '', zu: '' }, check: null }] })}>Add a step</button>}
+            </section>
+            <section className="space-y-2">
+                <h3 className="font-bold">Reference trials and answer</h3>
+                <div className="flex flex-wrap items-end gap-3 text-sm">
+                    {f.variables.map((v) => <label key={v.key} className="flex flex-col">{v.key}: {inputs[v.key]} {v.unit}<input type="range" min={v.min} max={v.max} step={v.step} value={inputs[v.key] ?? v.start} onChange={(e) => setInputs({ ...inputs, [v.key]: Number(e.target.value) })} /></label>)}
+                    {canEdit && <Button variant="ghost" onClick={() => set({ trials: [...f.trials, { inputs: { ...inputs } }] })}>Add trial</Button>}
+                    {canEdit && <Button variant="ghost" onClick={() => set({ trials: [] })}>Clear</Button>}
+                </div>
+                <table className="text-sm"><thead><tr>{f.variables.map((v) => <th key={v.key} className="px-2 text-left">{v.key}</th>)}{LAB_MODELS[f.model].outputs.map((o) => <th key={o.key} className="px-2 text-left">{o.key}</th>)}</tr></thead>
+                    <tbody>{f.trials.map((t, i) => { const out = runLab(f.model, t.inputs); return <tr key={i}>{f.variables.map((v) => <td key={v.key} className="px-2">{t.inputs[v.key]}</td>)}{LAB_MODELS[f.model].outputs.map((o) => <td key={o.key} className="px-2">{out[o.key]}</td>)}</tr>; })}</tbody></table>
+                <label className="flex items-center gap-2 text-sm">Reference answer
+                    <Select aria-label="Reference answer" className="!w-auto" value={f.answer ?? ''} disabled={ro} onChange={(e) => set({ answer: e.target.value === '' ? null : Number(e.target.value) })}>
+                        <option value="">none</option>{f.options.map((o, i) => <option key={i} value={i}>{i + 1}. {o.en}</option>)}
+                    </Select></label>
+                <div className={`rounded-xl p-3 text-sm ${result.passed ? 'bg-emerald-50' : 'bg-amber-50'}`}>
+                    <p className="font-bold">{result.passed ? 'Reference trials and answer pass ✓' : 'Reference does not pass yet'}</p>
+                    <ul>{result.checks.map((c, i) => <li key={i}>{c.passed ? '✅' : '⚠️'} {tr(c.message as 'workbench.lab.trials', c.params)}</li>)}</ul>
+                </div>
+            </section>
         </Card>
     );
 }

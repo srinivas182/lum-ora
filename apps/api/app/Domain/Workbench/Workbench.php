@@ -25,7 +25,7 @@ use Illuminate\Support\Facades\DB;
  */
 final class Workbench
 {
-    public function __construct(private readonly WorkbenchEngine $engine, private readonly StrengthMap $map) {}
+    public function __construct(private readonly WorkbenchEngine $engine, private readonly LabEngine $labs, private readonly StrengthMap $map) {}
 
     /** @return list<array<string, mixed>> */
     public function skills(LearnerProfile $learner, string $lang): array
@@ -77,12 +77,12 @@ final class Workbench
         $passed = $this->passedIds($learner, $order->pluck('id')->all());
 
         return [
-            'uuid' => $challenge->uuid, 'title' => $this->pick($challenge->title, $lang), 'brief' => $this->pick($challenge->brief, $lang), 'minutes' => $challenge->minutes,
+            'uuid' => $challenge->uuid, 'engine' => $challenge->engine, 'title' => $this->pick($challenge->title, $lang), 'brief' => $this->pick($challenge->brief, $lang), 'minutes' => $challenge->minutes,
             'skill' => ['key' => $skill->key, 'name' => $this->pick($skill->name, $lang), 'icon' => $skill->icon, 'colour' => $skill->colour], 'level' => ['number' => $level->number, 'name' => $this->pick($level->name, $lang)],
-            'scene' => $challenge->scene, 'parts' => $challenge->parts, 'tests' => $challenge->tests,
+            'scene' => $challenge->scene, 'parts' => $challenge->parts, 'tests' => $this->learnerTests($challenge, $lang),
             'steps' => array_map(fn (array $s): array => ['text' => $this->pick((array) ($s['text'] ?? []), $lang), 'hint' => $this->pick((array) ($s['hint'] ?? []), $lang), 'check' => $s['check'] ?? null], $challenge->steps),
-            'start' => $challenge->start ?? [],
-            'attempt' => $last === null ? null : ['uuid' => $last->uuid, 'design' => $last->version === $challenge->version ? $last->design : ($challenge->start ?? []), 'result' => $last->result, 'passed' => $last->passed_at !== null],
+            'start' => $this->blank($challenge),
+            'attempt' => $last === null ? null : ['uuid' => $last->uuid, 'design' => $last->version === $challenge->version ? $last->design : $this->blank($challenge), 'result' => $last->result, 'passed' => $last->passed_at !== null],
             'passed' => in_array($challenge->id, $passed, true),
             'next' => $this->next($challenge, $order, $passed),
         ];
@@ -92,10 +92,10 @@ final class Workbench
     {
         $open = ChallengeAttempt::query()->where('learner_profile_id', $learner->id)->where('challenge_id', $challenge->id)->where('version', $challenge->version)->whereNull('passed_at')->latest('id')->first();
 
-        return $open ?? ChallengeAttempt::create(['learner_profile_id' => $learner->id, 'challenge_id' => $challenge->id, 'version' => $challenge->version, 'design' => $challenge->start ?? []]);
+        return $open ?? ChallengeAttempt::create(['learner_profile_id' => $learner->id, 'challenge_id' => $challenge->id, 'version' => $challenge->version, 'design' => $this->blank($challenge)]);
     }
 
-    /** @param  list<array<string, mixed>>  $design */
+    /** @param  array<array-key, mixed>  $design */
     public function save(ChallengeAttempt $attempt, array $design): void
     {
         $attempt->forceFill(['design' => $design])->save();
@@ -104,13 +104,13 @@ final class Workbench
     /**
      * Runs the challenge's tests on the server and records the result.
      *
-     * @param  list<array<string, mixed>>  $design
+     * @param  array<array-key, mixed>  $design
      * @return array{result: array<string, mixed>, passed: bool, first_pass: bool, next: ?string}
      */
     public function test(LearnerProfile $learner, ChallengeAttempt $attempt, array $design): array
     {
         $challenge = $attempt->challenge;
-        $result = $this->engine->run($challenge->scene, $design, $challenge->tests, $challenge->parts);
+        $result = $this->evaluate($challenge, $design);
         $firstPass = false;
         DB::transaction(function () use ($attempt, $design, $result, $learner, $challenge, &$firstPass): void {
             $alreadyPassed = ChallengeAttempt::query()->where('learner_profile_id', $learner->id)->where('challenge_id', $challenge->id)->whereNotNull('passed_at')->exists();
@@ -128,6 +128,49 @@ final class Workbench
     public function hint(ChallengeAttempt $attempt): void
     {
         $attempt->forceFill(['hints_used' => min(255, $attempt->hints_used + 1)])->save();
+    }
+
+    /**
+     * Runs the right engine on the server (S9-1, S10-1).
+     *
+     * @param  array<array-key, mixed>  $design
+     * @return array<string, mixed>
+     */
+    public function evaluate(Challenge $challenge, array $design): array
+    {
+        return match ($challenge->engine) {
+            'lab' => $this->labs->check($challenge->scene, $design, $challenge->tests),
+            default => $this->engine->run($challenge->scene, array_values(array_filter($design, 'is_array')), $challenge->tests, $challenge->parts),
+        };
+    }
+
+    /** @return array<array-key, mixed> */
+    public function blank(Challenge $challenge): array
+    {
+        return match ($challenge->engine) {
+            'lab' => ['trials' => [], 'answer' => null],
+            default => $challenge->start ?? [],
+        };
+    }
+
+    /**
+     * Tests as the learner sees them: a lab's question and options in their
+     * language, never the correct answer.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function learnerTests(Challenge $challenge, string $lang): array
+    {
+        $out = [];
+        foreach ($challenge->tests as $t) {
+            if (($t['key'] ?? '') === 'answer') {
+                $out[] = ['key' => 'answer', 'question' => $this->pick((array) ($t['question'] ?? []), $lang), 'options' => array_map(fn ($o): string => $this->pick((array) $o, $lang), (array) ($t['options'] ?? []))];
+            } else {
+                $out[] = $t;
+            }
+        }
+
+        return $out;
     }
 
     /** @param  array<string, mixed>  $result */

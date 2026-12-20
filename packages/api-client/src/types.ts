@@ -649,14 +649,17 @@ export interface WorkbenchSkill {
 export interface WorkbenchStepView { text: string; hint: string; check: Record<string, unknown> | null }
 export interface WorkbenchPart { kind: 'pier' | 'beam' | 'block' | 'brace'; material: 'wood' | 'steel' | 'concrete' | 'stone'; length: number; depth: number; x: number; y: number; z?: number }
 export interface WorkbenchCheck { key: string; passed: boolean; message: string; params: Record<string, string | number> }
-export interface WorkbenchResult { passed: boolean; checks: WorkbenchCheck[]; stats: { parts: number; cost: number; height: number; spans: { from: number; to: number; carries: number }[] } }
+export interface WorkbenchResult { passed: boolean; checks: WorkbenchCheck[]; stats: { parts: number; cost: number; height: number; spans: { from: number; to: number; carries: number }[]; trials?: number; results?: Record<string, number>[] } }
 export interface ChallengeView {
-  uuid: string; title: string; brief: string; minutes: number;
+  uuid: string; engine: 'build' | 'lab' | 'make'; title: string; brief: string; minutes: number;
   skill: { key: string; name: string; icon: string; colour: string }; level: { number: number; name: string };
-  scene: { width: number; height: number; depth?: number; ground: number[]; road?: number };
+  /** build: the grid scene; lab: {model, variables}. */
+  scene: { width: number; height: number; depth?: number; ground: number[]; road?: number } & Record<string, unknown>;
   parts: { kind: WorkbenchPart['kind']; materials: WorkbenchPart['material'][]; lengths?: number[]; depths?: number[] }[];
-  tests: Record<string, unknown>[]; steps: WorkbenchStepView[]; start: WorkbenchPart[];
-  attempt: { uuid: string; design: WorkbenchPart[]; result: WorkbenchResult | null; passed: boolean } | null;
+  tests: Record<string, unknown>[]; steps: WorkbenchStepView[]; start: WorkbenchPart[] | LabDesignView;
+  attempt: { uuid: string; design: WorkbenchPart[] | LabDesignView; result: WorkbenchResult | null; passed: boolean } | null;
   passed: boolean; next: string | null; can_build: boolean;
 }
+/** Sprint 10A: a lab attempt (outputs are always recomputed by the server). */
+export interface LabDesignView { trials: { inputs: Record<string, number> }[]; answer: number | null }
 export interface ChallengeTestReply { result: WorkbenchResult; passed: boolean; first_pass: boolean; next: string | null }
