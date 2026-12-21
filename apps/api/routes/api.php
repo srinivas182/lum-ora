@@ -44,6 +44,7 @@ use App\Http\Controllers\Api\V1\ParentController;
 use App\Http\Controllers\Api\V1\PlanController;
 use App\Http\Controllers\Api\V1\PublicController;
 use App\Http\Controllers\Api\V1\SchoolLinkController;
+use App\Http\Controllers\Api\V1\TeacherController;
 use App\Http\Controllers\Api\V1\WhatsAppWebhookController;
 use Illuminate\Support\Facades\Route;
 
@@ -156,6 +157,11 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         Route::get('learners/{learner}/careers', [CareersController::class, 'index'])->name('learners.careers.index');
         Route::get('learners/{learner}/careers/{career:slug}', [CareersController::class, 'show'])->withoutScopedBindings()->name('learners.careers.show');
         Route::get('learners/{learner}/aps', [ApsController::class, 'show'])->name('learners.aps');
+        // Sprint 16B: a teacher's own application.
+        Route::get('teacher/profile', [TeacherController::class, 'show'])->name('teacher.profile');
+        Route::put('teacher/profile', [TeacherController::class, 'save'])->middleware('throttle:30,1')->name('teacher.profile.save');
+        Route::post('teacher/documents/{kind}', [TeacherController::class, 'upload'])->where('kind', '[a-z_]+')->middleware('throttle:20,1')->name('teacher.documents');
+        Route::post('teacher/submit', [TeacherController::class, 'submit'])->name('teacher.submit');
         Route::get('learners/{learner}/bursaries', [BursariesController::class, 'index'])->name('learners.bursaries');
         Route::get('learners/{learner}/cv', [CvController::class, 'show'])->name('learners.cv');
         Route::put('learners/{learner}/cv', [CvController::class, 'save'])->middleware('throttle:30,1')->name('learners.cv.save');

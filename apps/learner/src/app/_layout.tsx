@@ -38,6 +38,7 @@ function Guard() {
     SplashScreen.hideAsync();
     if (status === 'signedOut' && !authRoutes.has(first)) router.replace('/welcome');
     else if (status === 'picker' && !pickerRoutes.has(first)) router.replace('/who');
+    else if (status === 'teacher' && first !== 'teach') router.replace('/teach');
     else if (needsOnboarding && first !== 'onboarding' && first !== 'avatar') router.replace('/onboarding');
     else if (status === 'learner' && (authRoutes.has(first) || pickerRoutes.has(first))) router.replace('/');
   }, [status, first, needsOnboarding]);

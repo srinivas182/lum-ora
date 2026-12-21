@@ -42,9 +42,12 @@ export default function SignUp({ languages, uiLocales, grades, consents, invitat
     const [error, setError] = useState<string>();
     const [busy, setBusy] = useState(false);
     const [waitRole, setWaitRole] = useState<'school' | 'teacher'>('school');
+    // Sprint 16B: teachers sign up here too, then apply in the teacher portal.
+    const [joinAs, setJoinAs] = useState<'parent' | 'teacher'>('parent');
     const { links } = usePage<{ links: { learner_app: string } }>().props;
 
-    const stepNumber = numbered.indexOf(step) + 1;
+    const flow = joinAs === 'teacher' ? numbered.slice(0, 3) : numbered;
+    const stepNumber = flow.indexOf(step) + 1;
     const title = useMemo(() => ({ role: 'Join Lumora', teen: 'Ask a parent', waitlist: 'Join the waitlist', done: 'All set' } as Record<string, string>)[step] ?? 'Create your family account', [step]);
 
     async function run(task: () => Promise<void>) {
@@ -83,7 +86,12 @@ export default function SignUp({ languages, uiLocales, grades, consents, invitat
             email: method === 'phone' && about.other ? about.other : null,
             phone: method === 'email' && about.other ? about.other : null,
             accept_terms: about.accept,
+            role: joinAs,
         });
+        if (joinAs === 'teacher') {
+            window.location.href = '/teach';
+            return;
+        }
         setStep('pin');
     });
 
@@ -136,23 +144,23 @@ export default function SignUp({ languages, uiLocales, grades, consents, invitat
 
     const heading = (h: string, p?: ReactNode) => (
         <div className="mb-6">
-            {stepNumber > 0 && <div className="mb-6"><Steps current={stepNumber} total={numbered.length} label={`Step ${stepNumber} of ${numbered.length}`} /></div>}
+            {stepNumber > 0 && <div className="mb-6"><Steps current={stepNumber} total={flow.length} label={`Step ${stepNumber} of ${flow.length}`} /></div>}
             <h1 className="font-display text-3xl font-extrabold tracking-tight sm:text-4xl">{h}</h1>
             {p && <p className="mt-2 text-lumora-muted">{p}</p>}
         </div>
     );
 
     return (
-        <AuthLayout title={title}>
+        <AuthLayout title={joinAs === 'teacher' && step !== 'role' ? 'Apply to teach' : title}>
             {step === 'role' && (
                 <div>
                     {heading('Who’s joining?', 'Pick the one that fits you best.')}
                     <div className="grid gap-3">
-                        <RoleCard icon={<Users />} title="Parent or guardian" text="Set up your family, add your children and choose what they can use." onClick={() => setStep('contact')} highlight />
+                        <RoleCard icon={<Users />} title="Parent or guardian" text="Set up your family, add your children and choose what they can use." onClick={() => { setJoinAs('parent'); setStep('contact'); }} highlight />
                         <RoleCard icon={<Spark />} title={`I’m ${OWN_LOGIN_MIN_AGE} or older`} text="Ask a parent to set up your account. Only they can give consent." onClick={() => setStep('teen')} />
                         <div className="grid grid-cols-2 gap-3">
                             <RoleCard icon={<School />} title="School" text="School Hub · coming soon" onClick={() => { setWaitRole('school'); setStep('waitlist'); }} muted />
-                            <RoleCard icon={<Teacher />} title="Teacher" text="Experts · coming soon" onClick={() => { setWaitRole('teacher'); setStep('waitlist'); }} muted />
+                            <RoleCard icon={<Teacher />} title="Teacher" text="Apply to teach on Lumora" onClick={() => { setJoinAs('teacher'); setStep('contact'); }} />
                         </div>
                     </div>
                     <p className="mt-6 text-center text-sm text-lumora-muted">
@@ -200,7 +208,7 @@ export default function SignUp({ languages, uiLocales, grades, consents, invitat
                     </Field>
                     <label className="flex items-start gap-3 rounded-2xl bg-white p-4 text-sm ring-1 ring-inset ring-lumora-line">
                         <input type="checkbox" className="mt-0.5 h-5 w-5 accent-lumora-charcoal" checked={about.accept} onChange={(e) => setAbout({ ...about, accept: e.target.checked })} />
-                        <span>I agree to the Lumora <a href="/terms" className="font-bold underline">terms</a> and <a href="/privacy" className="font-bold underline">privacy policy</a>, and I am the parent or legal guardian of the children I add.</span>
+                        <span>I agree to the Lumora <a href="/terms" className="font-bold underline">terms</a> and <a href="/privacy" className="font-bold underline">privacy policy</a>{joinAs === 'teacher' ? ', and that Lumora will check my ID, qualifications, SACE registration and police clearance before I can teach.' : ', and I am the parent or legal guardian of the children I add.'}</span>
                     </label>
                     {error && <Alert tone="error">{error}</Alert>}
                     <Button type="submit" block loading={busy}>Continue</Button>

@@ -1,6 +1,6 @@
 # Sprint 16 · Digital CV and teacher onboarding
 
-Phase 2 (Guide) · Weeks 33–34 · Teams A and B · **Status: in build (16A merged)**
+Phase 2 (Guide) · Weeks 33–34 · Teams A and B · **Status: complete (16A PR #55, 16B PR #57)**
 
 ---
 
@@ -55,3 +55,15 @@ Phase 2 (Guide) · Weeks 33–34 · Teams A and B · **Status: in build (16A mer
 | PDF | Server-made A4 PDF (`DigitalCv::pdf`, one Blade template shared with the share page); website download in the learner's own session, app download with the learner token and the share sheet |
 | Share link | `cv_share_links` (hashed token, 7/30/90 days, revoke, views), public `/cv/{token}` and `/cv/{token}/pdf` with `noindex`, parent notified (`cv_shared`) |
 | Privacy | No age, birthday, phone or address; contact e-mail from 16; parents read-only; under 13s don't have a CV |
+
+## 3b. What 16B delivered (PR #57)
+
+| Spec item | Delivered |
+|---|---|
+| Teacher sign-up | "Teacher" on the sign-up role choice (website and app) creates a teacher account (own role; app token ability `teacher`); teachers sign in to the teacher portal (`/teach` on the website, the Teach screen in the app) |
+| Onboarding | Four steps on both: about you and SACE number; subjects, grades, languages and hourly rate inside HQ's range (HQ → Settings, default R150–R600); documents (ID, qualification, SACE certificate, SAPS police clearance; PDF/JPG/PNG up to 10 MB, encrypted at rest); demo lesson (unlisted video link); send. Locked once sent, except bio, languages and rate |
+| Vetting | HQ → Teachers (admin and support only): applications by status, each document opened decrypted with `no-store` and every view logged, accept or reject with a reason, demo scored 1–5 on knowledge, clarity, warmth and safety, and language; approve only when all documents are accepted and every demo score is 3+; ask for changes or reject with a note; suspend |
+| Notifications | `teacher_application` (in-app, e-mail; WhatsApp once the template is approved): received, changes needed, approved, not approved, paused |
+| Fix | Selected tabs in HQ → Universities, Bursaries and Teachers were invisible (an unknown colour class); fixed |
+
+The demo lesson is a link rather than an upload, so no large videos are stored; HQ watches it on the teacher's chosen platform. Teachers' public profiles and bookings come with Sprint 17.

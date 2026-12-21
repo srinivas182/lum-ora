@@ -23,12 +23,14 @@ use App\Http\Controllers\Web\Hq\HqSimulationsController;
 use App\Http\Controllers\Web\Hq\HqSkillsController;
 use App\Http\Controllers\Web\Hq\HqStaffController;
 use App\Http\Controllers\Web\Hq\HqStrengthsController;
+use App\Http\Controllers\Web\Hq\HqTeachersController;
 use App\Http\Controllers\Web\Hq\HqUniversitiesController;
 use App\Http\Controllers\Web\LearnController;
 use App\Http\Controllers\Web\ParentPortalController;
 use App\Http\Controllers\Web\PeachPaymentController;
 use App\Http\Controllers\Web\PortalAuthController;
 use App\Http\Controllers\Web\SchoolPortalController;
+use App\Http\Controllers\Web\TeachPortalController;
 use Illuminate\Support\Facades\Route;
 
 // Families can preview the three worlds (Design D: "Families can preview"). Replaced by the public website later.
@@ -193,6 +195,11 @@ Route::prefix('hq')->name('hq.')->group(function (): void {
         Route::get('/badges', [HqBadgesController::class, 'index'])->name('badges');
         Route::post('/badges', [HqBadgesController::class, 'save'])->name('badges.store');
         Route::put('/badges/{badge}', [HqBadgesController::class, 'save'])->whereNumber('badge')->name('badges.update');
+        Route::get('/teachers', [HqTeachersController::class, 'index'])->name('teachers');
+        Route::get('/teachers/documents/{document}', [HqTeachersController::class, 'document'])->whereNumber('document')->name('teachers.document');
+        Route::put('/teachers/documents/{document}', [HqTeachersController::class, 'reviewDocument'])->whereNumber('document')->name('teachers.document.review');
+        Route::put('/teachers/{teacher}/demo', [HqTeachersController::class, 'demo'])->whereNumber('teacher')->name('teachers.demo');
+        Route::put('/teachers/{teacher}/decision', [HqTeachersController::class, 'decide'])->whereNumber('teacher')->name('teachers.decide');
         Route::get('/bursaries', [HqBursariesController::class, 'index'])->name('bursaries');
         Route::post('/bursaries', [HqBursariesController::class, 'save'])->name('bursaries.store');
         Route::post('/bursaries/import', [HqBursariesController::class, 'import'])->name('bursaries.import');
@@ -250,3 +257,6 @@ Route::middleware('throttle:60,1')->group(function (): void {
     Route::get('/cv/{token}', [CvShareController::class, 'show'])->where('token', '[A-Za-z0-9]{32}')->name('cv.share');
     Route::get('/cv/{token}/pdf', [CvShareController::class, 'pdf'])->where('token', '[A-Za-z0-9]{32}')->name('cv.share.pdf');
 });
+
+// Sprint 16B: the teacher portal.
+Route::middleware('auth')->get('/teach', [TeachPortalController::class, 'index'])->name('teach');
