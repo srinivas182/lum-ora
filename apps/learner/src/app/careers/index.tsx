@@ -56,6 +56,11 @@ export default function CareersScreen() {
   return (
     <WorldScreen footer={<WorldNav />}>
       <Text style={[styles.h1, { color: c.text }]} accessibilityRole="header">{t('careers.all')}</Text>
+      {(learner?.age ?? 0) >= 13 && (
+        <Pressable accessibilityRole="link" onPress={() => router.push('/bursaries')} style={[styles.chip, { borderColor: c.border, backgroundColor: c.accentSoft, alignSelf: 'flex-start', minHeight: world.touchTarget, justifyContent: 'center' }]}>
+          <Text style={[styles.chipText, { color: c.text }]}>💰 {t('bur.open')}</Text>
+        </Pressable>
+      )}
       <Pressable accessibilityRole="link" onPress={() => router.push('/subject-guide')} style={[styles.chip, { borderColor: c.border, backgroundColor: c.accentSoft, alignSelf: 'flex-start', minHeight: world.touchTarget, justifyContent: 'center' }]}>
         <Text style={[styles.chipText, { color: c.text }]}>🧭 {t('sg.open')}</Text>
       </Pressable>

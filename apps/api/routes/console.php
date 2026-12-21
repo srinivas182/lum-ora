@@ -2,6 +2,7 @@
 
 use App\Domain\Access\Role;
 use App\Domain\Billing\BillingService;
+use App\Domain\Bursaries\Bursaries;
 use App\Domain\Content\ContentCoverage;
 use App\Domain\Identity\TokenIssuer;
 use App\Domain\Mastery\MasteryService;
@@ -107,6 +108,7 @@ Schedule::call(fn () => app(Notifier::class)->releaseHeld())->name('notification
 Schedule::command('notifications:daily reminders')->dailyAt('16:00')->timezone('Africa/Johannesburg')->name('lesson-reminders')->withoutOverlapping();
 Schedule::command('notifications:daily birthdays')->dailyAt('06:30')->timezone('Africa/Johannesburg')->name('turning-14')->withoutOverlapping();
 Schedule::command('notifications:weekly-summary')->hourly()->sundays()->timezone('Africa/Johannesburg')->name('weekly-summary')->withoutOverlapping();
+Schedule::call(fn () => app(Bursaries::class)->sendReminders())->name('bursary-reminders')->dailyAt('08:00')->timezone('Africa/Johannesburg')->withoutOverlapping();
 Schedule::command('careers:top-up --limit=25')->dailyAt('04:10')->name('careers-top-up')->withoutOverlapping();
 Schedule::command('careers:recheck --limit=25')->weeklyOn(2, '04:20')->name('careers-recheck')->withoutOverlapping();
 Schedule::command('career-videos:run')->everyTenMinutes()->name('career-videos')->withoutOverlapping();

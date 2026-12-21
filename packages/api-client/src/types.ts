@@ -659,6 +659,18 @@ export interface ApsCheck { status: 'meets' | 'close' | 'not_yet'; aps_needed: n
 export interface ApsProgramme extends StudyProgramme { now: ApsCheck; target: ApsCheck | null }
 export interface ApsReport { marks: ApsMark[]; has_target: boolean; universities: ApsUniversity[]; programmes: ApsProgramme[]; subjects: { code: string; name: string }[] }
 
+/** Sprint 15: bursaries. */
+export interface BursaryItem {
+  slug: string; name: string; provider: string; description: string | null; requirements: string | null;
+  fields: string[]; provinces: string[] | null; levels: string[]; covers: string[];
+  opens_on: string | null; closes_on: string | null; rolling: boolean; open: boolean; days_left: number | null;
+  url: string | null; verified_at: string | null; stale: boolean; saved: boolean; for_you: boolean;
+}
+export interface BursarySearch {
+  bursaries: BursaryItem[]; career_fields: string[];
+  options: { fields: string[]; covers: string[]; provinces: Record<string, string>; deadlines: string[] };
+}
+
 /** Sprint 14B: the Grade 9 subject-choice guide. */
 export interface SubjectGuideOptions { maths: { code: string; name: string }[]; electives: { code: string; name: string }[]; careers: { slug: string; name: string; icon: string; why: 'saved' | 'match' }[] }
 export interface SubjectCombo { maths: string; electives: string[] }

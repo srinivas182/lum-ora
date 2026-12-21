@@ -6,6 +6,7 @@ use App\Http\Controllers\NotificationStopController;
 use App\Http\Controllers\Web\Hq\HqAiController;
 use App\Http\Controllers\Web\Hq\HqAuthController;
 use App\Http\Controllers\Web\Hq\HqBadgesController;
+use App\Http\Controllers\Web\Hq\HqBursariesController;
 use App\Http\Controllers\Web\Hq\HqCareersController;
 use App\Http\Controllers\Web\Hq\HqConsoleController;
 use App\Http\Controllers\Web\Hq\HqContentController;
@@ -73,6 +74,7 @@ Route::middleware(['auth', 'role:parent|learner'])->prefix('learn')->name('learn
     Route::get('/careers/{slug}', [LearnController::class, 'career'])->name('career');
     Route::get('/simulations/{key}', [LearnController::class, 'simulation'])->name('simulation');
     Route::get('/aps', [LearnController::class, 'aps'])->name('aps');
+    Route::get('/bursaries', [LearnController::class, 'bursaries'])->name('bursaries');
     Route::get('/subject-guide', [LearnController::class, 'subjectGuide'])->name('subject-guide');
     Route::get('/{door}', [LearnController::class, 'door'])->whereIn('door', ['explore', 'learn', 'build'])->name('door');
 });
@@ -188,6 +190,11 @@ Route::prefix('hq')->name('hq.')->group(function (): void {
         Route::get('/badges', [HqBadgesController::class, 'index'])->name('badges');
         Route::post('/badges', [HqBadgesController::class, 'save'])->name('badges.store');
         Route::put('/badges/{badge}', [HqBadgesController::class, 'save'])->whereNumber('badge')->name('badges.update');
+        Route::get('/bursaries', [HqBursariesController::class, 'index'])->name('bursaries');
+        Route::post('/bursaries', [HqBursariesController::class, 'save'])->name('bursaries.store');
+        Route::post('/bursaries/import', [HqBursariesController::class, 'import'])->name('bursaries.import');
+        Route::put('/bursaries/{bursary:id}', [HqBursariesController::class, 'save'])->whereNumber('bursary')->name('bursaries.update');
+        Route::put('/bursaries/{bursary:id}/verify', [HqBursariesController::class, 'verify'])->whereNumber('bursary')->name('bursaries.verify');
         Route::get('/simulations', [HqSimulationsController::class, 'index'])->name('simulations');
         Route::put('/simulations/{simulation:key}', [HqSimulationsController::class, 'update'])->name('simulations.update');
         Route::get('/universities', [HqUniversitiesController::class, 'index'])->name('universities');

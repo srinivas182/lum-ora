@@ -230,6 +230,12 @@ All third-party providers are configured in **HQ → Integrations**, never in se
 - `Domain\Careers\SubjectGuide`: options (Maths choices, FET electives, saved careers then Strength Map matches) and `compare(combos, careers)` using `career_subjects` (required/helpful; Technical Maths gives "partly" for a Mathematics requirement; languages always met); warnings `maths_lit`, `tech_maths`, `no_science`. API `GET learners/{l}/subject-guide`, `POST …/compare`.
 - `CareerSimulationSeeder` now seeds the nurse and software developer simulations; the `laptop` avatar item (held, future, `career_explored`) was added to the shared catalogue and drawn in `@lumora/avatar`.
 
+## 4af. Bursaries (Sprint 15)
+
+- `bursaries` (Sprint 1) gains `slug`, `description`, `provinces` (null = national), `levels`, `covers`, `rolling`, `source_url`, `verified_at`, `verified_by_user_id`, `notes`; `bursary_saves` and `bursary_reminders` (unique learner, bursary, stage `opens`/`14d`/`3d`).
+- `Domain\Bursaries\Bursaries`: `save` (fingerprint; a change returns to draft), `verify`, `unpublish`, `importCsv`, `search` (published, verified, not closed; JSON filters; "for you" via `fieldForOfo` on saved careers' OFO codes), `setSaved`, `sendReminders` (scheduled 08:00 SAST, `Notifier` type `bursary_deadline`, params `[name, date]`).
+- API `GET learners/{l}/bursaries`, `POST|DELETE learners/{l}/bursaries/{slug}/save` (age 13+). HQ → Bursaries under `hq.content`.
+
 ## 5. API
 
 Versioned under `/api/v1`, JSON, rate-limited to 120 requests per minute per user or IP.
