@@ -153,8 +153,10 @@ final class SchoolDashboard
     {
         $ids = DB::table('school_learners')->where('school_class_id', $class->id)->whereNull('left_at')->pluck('learner_profile_id');
 
-        return LearnerProfile::query()->with('grade')->whereIn('id', $ids)->orderBy('first_name')->get()
-            ->filter(fn (LearnerProfile $l): bool => $this->consents->isGranted($l, ConsentPurpose::SchoolSharing))->values();
+        // Sorted in PHP so the order is the same whatever the database collation.
+        return LearnerProfile::query()->with('grade')->whereIn('id', $ids)->get()
+            ->filter(fn (LearnerProfile $l): bool => $this->consents->isGranted($l, ConsentPurpose::SchoolSharing))
+            ->sortBy(fn (LearnerProfile $l): string => mb_strtolower($l->first_name).'|'.$l->uuid, SORT_STRING)->values();
     }
 
     /**
