@@ -87,6 +87,26 @@ Phase 1 (Launch) · Weeks 23–24 · Teams A and B · **Status: spec written 20 
   - **Text size** (A, A+, A++) on Me on the website. The app follows the phone's own text size.
 - **Tests**: `GentleBreaksTest` covers the world defaults, HQ changes, the parent override and off, validation, and that a child session can't change it. Core `breaks.test.ts` (4). Checks: Pest passed 482 of 482, Larastan reported 0 errors, typecheck and all JS tests passed, and the Vite build and Expo export both completed.
 
+## 3c. What 11C delivered (21 Dec 2026)
+
+- **Class dashboard** (`/school/classes/{class}/view`), opened with "Open progress" from School Hub:
+  - Summary: learners, how many learned this week, minutes this week, topics mastered, and how many need attention.
+  - **Weak topics in this class**: topics where learners got less than 60% right over the last 30 days (at least 3 answers, not yet mastered), with how many learners and what share of the class.
+  - **Learners table**:
+    - learning days and minutes for the last 7 and 30 days;
+    - last active;
+    - practising, confident and mastered counts;
+    - weak topics;
+    - flags: *No learning in 7 days* and *3+ weak topics*.
+  - The table can be sorted and filtered to learners who need attention.
+- **Learner view** for the educator: the week, progress by subject, weak skills and this week's changes. It is the family's learning view **without** Lum AI chats or topics, controls, approvals or home tips.
+- **CSV export** of the class view. Names are protected against spreadsheet formulas (CSV injection), and the file is never cached.
+- **Privacy and access** (S11-5):
+  - Educators see only their own classes; admins see all classes in their school; everyone else gets "not found".
+  - A learner whose family turned school sharing off disappears from the class at once (on top of the link ending).
+  - Every class view, learner view and export is written to the audit log.
+- **Tests**: `SchoolDashboardTest` (3) covers engagement, weak topics and flags; the learner view without private sections; the CSV and formula escaping; educator and school isolation; and consent withdrawal. Checks: Pest passed 485 of 485, Larastan reported 0 errors, typecheck passed, and the Vite build completed.
+
 ## 4. Specification
 
 ### 4.1 Early learning games (11A)

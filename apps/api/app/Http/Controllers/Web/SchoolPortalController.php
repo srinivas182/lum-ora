@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Web;
 
 use App\Domain\Access\Role;
+use App\Domain\Schools\SchoolDashboard;
 use App\Domain\Schools\SchoolHub;
 use App\Http\Controllers\Controller;
 use App\Models\Grade;
@@ -14,6 +15,7 @@ use App\Models\SchoolInvitation;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response as HttpResponse;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -115,6 +117,36 @@ final class SchoolPortalController extends Controller
         $this->hub->removeStaff($school, $member, $this->user($request));
 
         return back()->with('status', "{$member->name} no longer has access to {$school->name}.");
+    }
+
+    /** Sprint 11C: a class's progress, weak topics, engagement and flags. */
+    public function classView(Request $request, string $class, SchoolDashboard $dashboard): Response
+    {
+        $school = $this->school($request);
+        $found = $dashboard->classFor($this->user($request), $school, $class) ?? abort(404);
+        activity('schools')->performedOn($school)->causedBy($request->user())->withProperties(['class' => $found->uuid])->event('school_class_viewed')->log('Class dashboard viewed');
+
+        return Inertia::render('school/ClassView', ['school' => ['name' => $school->name], 'view' => $dashboard->classView($found)]);
+    }
+
+    public function learnerView(Request $request, string $class, string $learner, SchoolDashboard $dashboard): Response
+    {
+        $school = $this->school($request);
+        $found = $dashboard->classFor($this->user($request), $school, $class) ?? abort(404);
+        $view = $dashboard->learnerView($found, $learner) ?? abort(404);
+        activity('schools')->performedOn($school)->causedBy($request->user())->withProperties(['class' => $found->uuid, 'learner' => $learner])->event('school_learner_viewed')->log('Learner progress viewed');
+
+        return Inertia::render('school/LearnerView', ['school' => ['name' => $school->name], 'class' => ['uuid' => $found->uuid, 'name' => $found->name], 'view' => $view]);
+    }
+
+    public function export(Request $request, string $class, SchoolDashboard $dashboard): HttpResponse
+    {
+        $school = $this->school($request);
+        $found = $dashboard->classFor($this->user($request), $school, $class) ?? abort(404);
+        activity('schools')->performedOn($school)->causedBy($request->user())->withProperties(['class' => $found->uuid])->event('school_class_exported')->log('Class CSV exported');
+        $name = preg_replace('/[^A-Za-z0-9]+/', '-', $found->name).'-'.now()->format('Y-m-d').'.csv';
+
+        return response($dashboard->csv($found), 200, ['Content-Type' => 'text/csv; charset=UTF-8', 'Content-Disposition' => 'attachment; filename="'.$name.'"', 'Cache-Control' => 'no-store']);
     }
 
     /** Invitation page: new account or join with an existing Lumora account. */
