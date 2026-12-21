@@ -157,6 +157,14 @@ final class LearnController extends Controller
         return $this->page($request, 'learn/Career', ['slug' => $slug]);
     }
 
+    /** A career simulation (Sprint 13B). */
+    public function simulation(Request $request, string $key): Response|RedirectResponse
+    {
+        abort_unless(preg_match('/^[a-z0-9-]{1,60}$/', $key) === 1, 404);
+
+        return $this->page($request, 'learn/Simulation', ['simKey' => $key]);
+    }
+
     /** A topic check or test (Sprint 4C). */
     public function test(Request $request, string $topic): Response|RedirectResponse
     {

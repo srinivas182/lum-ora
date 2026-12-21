@@ -23,7 +23,7 @@ use Illuminate\Validation\ValidationException;
  */
 final class SafetyQueue
 {
-    public const SOURCES = ['content_report', 'lum_flag', 'lum_wording', 'evidence'];
+    public const SOURCES = ['content_report', 'lum_flag', 'lum_wording', 'evidence', 'sim_flag'];
 
     public const STATUSES = ['open', 'in_review', 'resolved', 'dismissed'];
 
@@ -47,6 +47,11 @@ final class SafetyQueue
         foreach (DB::table('challenge_evidence')->where('status', 'failed')->whereIn('checks->why', self::EVIDENCE_REASONS)->limit(500)->get(['id', 'learner_profile_id', 'kind', 'checks', 'created_at']) as $e) {
             $why = (string) (json_decode((string) $e->checks, true)['why'] ?? 'unsafe');
             $rows[] = $this->row('evidence', (int) $e->id, 'evidence:'.$why, "A Make & show {$e->kind} was blocked automatically ({$why}). It was never shown to anyone.", $e->learner_profile_id, $why === 'unsafe' ? 'urgent' : 'normal', (string) $e->created_at);
+        }
+
+        foreach (DB::table('simulation_runs')->join('career_simulations', 'career_simulations.id', '=', 'simulation_runs.career_simulation_id')->where('simulation_runs.flagged', true)->whereNull('simulation_runs.reviewed_at')->limit(500)
+            ->get(['simulation_runs.id', 'simulation_runs.learner_profile_id', 'simulation_runs.created_at', 'career_simulations.key']) as $r) {
+            $rows[] = $this->row('sim_flag', (int) $r->id, 'simulation:safety', "The safety check flagged a career simulation role-play ({$r->key}). The message was blocked or answered with the caring reply.", $r->learner_profile_id, 'urgent', (string) $r->created_at);
         }
 
         return $rows === [] ? 0 : DB::table('safety_cases')->insertOrIgnore($rows);
@@ -91,6 +96,7 @@ final class SafetyQueue
         match ($source) {
             'content_report' => DB::table('content_reports')->where('id', $id)->whereNull('resolved_at')->update(['resolved_at' => now(), 'resolution' => $status === 'dismissed' ? 'kept' : 'reviewed', 'updated_at' => now()]),
             'lum_flag' => DB::table('ai_conversations')->where('id', $id)->whereNull('reviewed_at')->update(['reviewed_at' => now(), 'reviewed_by' => $by->id]),
+            'sim_flag' => DB::table('simulation_runs')->where('id', $id)->whereNull('reviewed_at')->update(['reviewed_at' => now()]),
             default => null,
         };
     }

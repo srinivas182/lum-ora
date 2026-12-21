@@ -206,6 +206,20 @@ All third-party providers are configured in **HQ → Integrations**, never in se
 - Webhooks: `POST /api/v1/webhooks/{payfast|paystack|yoco|ozow|payu}`; Peach has no webhook and is read with `GET /v1/checkouts/{id}/payment` (`/pay/peach/{checkout}/done` and the sweep).
 - Messaging: `MessageRouter::SENDERS` adds `sendgrid`, `postmark`, `mailjet`, `everlytic`, `panacea`, `africastalking` and `vonage`.
 
+## 4ab. University requirements database (Sprint 13A)
+
+- `institutions` (26 public universities, `InstitutionSeeder` from the migration) carry `aps_rules` `{subjects, life_orientation: exclude|include|half, scale: levels|levels_with_90|percent, notes}` and `aps_rules_verified_at`; the Sprint 14 calculator reads them.
+- `programmes`: `status` draft/published, `verified_at`, `verified_by_user_id`, `aps_maths_lit`, `faculty`, `notes`; `programme_subject_requirements.alt_group` makes "one of" groups.
+- `Domain\Universities\UniversityData`: `saveProgramme` (a change to any fact returns it to draft), `verify`, `unpublish`, `importCsv` (requirements `MATH:5|TECH_MATH:5;PHYS_SCI:5`), `whereToStudy(Career)` (published and verified only; `stale` after 12 months). Audit log `universities`.
+- HQ → Universities (`hq.content`, edits `hq.content.edit`); the career page API adds `where_to_study` for ages 8–18.
+
+## 4ac. Career simulations (Sprint 13B)
+
+- `career_simulations` (key, career, worlds, outfit `{slot: item}`, scenes JSON: `narrate`, `decide` with options and feedback, `roleplay` with character, persona, goal, opening, scripted lines and a turn limit, `reflect`) seeded by `CareerSimulationSeeder`; `simulation_runs` (choices, turns, reflection, `flagged`, `finished_at`).
+- `Domain\Simulations\CareerSimulations`: personas, goals, scripted lines and "best" flags never leave the server; `say()` runs `Safety::atRisk` (caring reply plus `SafeguardingAlert`), `Moderation` on input and output, then `AiGateway` purpose `tutor_career_sim` (Lum AI route and budget) with the reply capped at 600 characters; the model ends a reply with `[GOAL]` when the learner meets the goal; scripted lines are the fallback. `finish()` grants the outfit items through `AvatarService::grant` and marks the learning day.
+- API: `learners/{l}/simulations`, `/simulations/{key}`, `/simulations/{key}/runs`, `/simulation-runs/{run}/scene|choices|say|finish`; play only in the learner's own session; voice uses the Lum AI voice permission (browser speech on the web, `lum/transcribe` in the app).
+- Flagged runs feed HQ → Safety as source `sim_flag`. HQ → Simulations shows scripts, goals and usage, with a publish switch.
+
 ## 5. API
 
 Versioned under `/api/v1`, JSON, rate-limited to 120 requests per minute per user or IP.

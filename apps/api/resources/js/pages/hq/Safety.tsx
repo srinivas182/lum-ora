@@ -6,7 +6,7 @@ import { Button, Card } from '../../components/ui';
 interface Case { uuid: string; source: string; category: string; summary: string; priority: 'urgent' | 'normal'; status: string; owner: string | null; learner: { name: string; uuid: string } | null; opened_at: string; notes: { by: string; at: string; text: string }[] }
 interface Props { status: string; counts: Record<string, number>; cases: Case[] }
 
-const SOURCE: Record<string, string> = { content_report: 'Content report', lum_flag: 'Lum AI safety flag', lum_wording: 'Lumi wording report', evidence: 'Blocked upload' };
+const SOURCE: Record<string, string> = { content_report: 'Content report', lum_flag: 'Lum AI safety flag', lum_wording: 'Lumi wording report', evidence: 'Blocked upload', sim_flag: 'Career simulation flag' };
 const FILTERS = [['active', 'Open and in review'], ['open', 'Open'], ['in_review', 'In review'], ['resolved', 'Resolved'], ['dismissed', 'Dismissed'], ['all', 'All']] as const;
 
 /** HQ → Safety (Sprint 11D): one queue for everything flagged, with owners, statuses, notes and an audit trail. */
