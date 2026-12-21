@@ -79,6 +79,7 @@ Route::middleware(['auth', 'role:parent|learner'])->prefix('learn')->name('learn
     Route::get('/aps', [LearnController::class, 'aps'])->name('aps');
     Route::get('/bursaries', [LearnController::class, 'bursaries'])->name('bursaries');
     Route::get('/cv', [LearnController::class, 'cv'])->name('cv');
+    Route::get('/teachers', [LearnController::class, 'teachers'])->name('teachers');
     Route::get('/cv/pdf', [LearnController::class, 'cvPdf'])->middleware('throttle:20,1')->name('cv.pdf');
     Route::get('/subject-guide', [LearnController::class, 'subjectGuide'])->name('subject-guide');
     Route::get('/{door}', [LearnController::class, 'door'])->whereIn('door', ['explore', 'learn', 'build'])->name('door');

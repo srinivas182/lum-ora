@@ -4,7 +4,7 @@ import { Button, Card, TextInput } from '../../components/ui';
 
 type Template = { name: string; code: string; status: string } | null;
 interface Type {
-    key: string; audience: 'parent' | 'learner'; label: string; description: string;
+    key: string; audience: 'parent' | 'learner' | 'teacher' | 'any'; label: string; description: string;
     channels: string[]; defaults: string[]; urgent: boolean; can_opt_out: boolean; active: boolean;
     templates: Record<string, Template>;
 }
@@ -57,9 +57,9 @@ export default function Notifications({ types, delivery, push, whatsapp }: Props
                     <p className="text-xs text-lumora-muted">Held messages wait for the family’s quiet hours to end (default 20:00–07:00). Learners get at most two outside messages a day; safety alerts are never held or capped.</p>
                 </Card>
 
-                {(['parent', 'learner'] as const).map((audience) => (
+                {(['parent', 'learner', 'teacher', 'any'] as const).filter((a) => types.some((t) => t.audience === a)).map((audience) => (
                     <section key={audience} className="space-y-3">
-                        <h2 className="text-lg font-semibold">{audience === 'parent' ? 'Parents' : 'Learners'}</h2>
+                        <h2 className="text-lg font-semibold">{{ parent: 'Parents', learner: 'Learners', teacher: 'Teachers', any: 'Everyone' }[audience]}</h2>
                         {types.filter((t) => t.audience === audience).map((t) => <TypeCard key={t.key} type={t} />)}
                     </section>
                 ))}

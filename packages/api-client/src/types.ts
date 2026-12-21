@@ -563,10 +563,12 @@ export interface AppConfig {
 
 /** Sprint 6D: parent dashboard. */
 export interface ChildWeek { days: number; goal: number; minutes: number; sessions: number; mastered: number }
-export interface Approval { uuid: string; kind: 'subjects' | 'plan'; learner: string; first_name: string; summary: string; created_at: string }
+export interface Approval { uuid: string; kind: 'subjects' | 'plan' | 'lesson'; learner: string; first_name: string; summary: string; created_at: string }
 export interface FamilyDashboard {
   children: (ChildWeek & { uuid: string; first_name: string; world: 'little' | 'rising' | 'future'; alerts: number })[];
   approvals: Approval[];
+  /** Sprint 17A: the family lesson wallet (top-ups from Sprint 17B). */
+  wallet_cents?: number;
 }
 export interface RestStatus { resting: boolean; reason: 'bedtime' | 'limit' | null; message: string | null; minutes_today: number; limit: number | null; bedtime: string | null; break_every?: number }
 export interface ChildDashboard {
@@ -658,6 +660,21 @@ export interface ApsUniversity { slug: string; name: string; short_name: string 
 export interface ApsCheck { status: 'meets' | 'close' | 'not_yet'; aps_needed: number | null; aps_short: number; aps: number; missing: { subjects: string[]; need: number; have: number | null }[] }
 export interface ApsProgramme extends StudyProgramme { now: ApsCheck; target: ApsCheck | null }
 export interface ApsReport { marks: ApsMark[]; has_target: boolean; universities: ApsUniversity[]; programmes: ApsProgramme[]; subjects: { code: string; name: string }[] }
+
+/** Sprint 17A: Ask a Teacher. */
+export interface TeacherCard {
+  id: number; name: string; bio: string | null; subjects: { code: string; name: string }[]; grades: string[]; languages: string[]; province: string | null;
+  hourly_rate: number; price_30: number; price_60: number; initials: string; lessons_taught?: number; next_free?: string | null;
+}
+export interface TeacherDetail extends TeacherCard { slots: { '30': string[]; '60': string[] } }
+export type LessonStatus = 'awaiting_parent' | 'confirmed' | 'completed' | 'released' | 'disputed' | 'refunded' | 'cancelled';
+export interface LessonView {
+  uuid: string; status: LessonStatus; starts_at: string; ends_at: string; minutes: number; subject: string; teacher: { id: number; name: string }; learner: { uuid: string; first_name: string };
+  price_cents: number; note: string | null; lum_summary: string | null; paid: boolean; can_cancel: boolean; free_cancel: boolean; joinable_from: string; recording_url: string | null;
+  dispute_until: string | null; disputed: boolean; cancel_reason: string | null;
+}
+export interface LessonLists { upcoming: LessonView[]; past: LessonView[] }
+export interface AskTeacherHome { teachers: TeacherCard[]; lessons: LessonLists; wallet_cents: number; needs_parent: boolean }
 
 /** Sprint 16A: the digital CV. */
 export interface CvActivity { title: string; where: string | null; year: string | null; detail: string | null }

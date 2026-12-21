@@ -4,6 +4,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Card, Row, Toggle } from '@/components/grown-up-ui';
 import { MASTERY_LABEL, messageOf, request, type Approval, type ChildDashboard, type FamilyDashboard } from '@/lib/api';
 import { tr } from '@/i18n/tr';
+import { fontFamily } from '@/theme/world';
 
 /** Requests waiting for the parent (Sprint 6D), the same as on the website. */
 export function Approvals({ items, token, onDone }: { items: Approval[]; token: string | null; onDone: () => void }) {
@@ -43,6 +44,10 @@ export function FamilyOverview({ token }: { token: string | null }) {
   return (
     <>
       <Approvals items={data.approvals} token={token} onDone={load} />
+      <Card title="Lesson wallet">
+        <Text style={styles.wallet}>R{((data.wallet_cents ?? 0) / 100).toFixed(2)}</Text>
+        <Text style={styles.walletNote}>Lessons with Lumora teachers are paid from here. The price is held when a lesson is booked and returned if it’s cancelled in time.</Text>
+      </Card>
       <Card title={tr('ui.this-week')}>
         {data.children.map((c) => (
           <Pressable key={c.uuid} accessibilityRole="button" onPress={() => router.push(`/family/${c.uuid}`)} style={styles.child}>
@@ -134,6 +139,8 @@ export function ChildOverview({ learnerUuid, name, token }: { learnerUuid: strin
 const BREAKS: (number | null)[] = [null, 10, 15, 20, 30, 45, 60, 0];
 
 const styles = StyleSheet.create({
+  wallet: { fontFamily: fontFamily.heading, fontSize: 26, color: '#17202D' },
+  walletNote: { fontFamily: fontFamily.body, fontSize: 13, color: '#647084' },
   body: { fontFamily: 'DMSans_400Regular', fontSize: 14, color: '#17202D' },
   bold: { fontFamily: 'Manrope_800ExtraBold', fontSize: 15, color: '#17202D' },
   muted: { fontFamily: 'DMSans_700Bold', fontSize: 12, color: '#647084' },

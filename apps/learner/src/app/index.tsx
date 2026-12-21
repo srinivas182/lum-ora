@@ -108,6 +108,15 @@ export default function Home() {
         </Pressable>
       )}
 
+      {world.key !== 'little' && !home?.rest?.resting && (
+        <Pressable accessibilityRole="link" onPress={() => router.push('/teachers')} style={[styles.discovery, { backgroundColor: c.surface, borderColor: c.border, borderRadius: world.radius.lg }]}>
+          <Text style={{ fontSize: 32 }}>🧑🏽‍🏫</Text>
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.restTitle, { color: c.text }]}>{t('tch.open')}</Text>
+          </View>
+        </Pressable>
+      )}
+
       <View style={world.key === 'little' ? styles.doorsRow : styles.doorsCol}>
         <DoorCard door="explore" />
         <DoorCard door="learn" />

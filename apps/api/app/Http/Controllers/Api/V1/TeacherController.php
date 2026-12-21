@@ -5,10 +5,13 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\V1;
 
 use App\Domain\Access\Role;
+use App\Domain\Lessons\LessonBooking;
 use App\Domain\Teachers\TeacherOnboarding;
 use App\Http\Controllers\Controller;
 use App\Models\Grade;
+use App\Models\Lesson;
 use App\Models\Subject;
+use App\Models\TeacherProfile;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -17,7 +20,7 @@ use Illuminate\Http\UploadedFile;
 /** A teacher's own application (Sprint 16B): the same on the website and the app. */
 final class TeacherController extends Controller
 {
-    public function __construct(private readonly TeacherOnboarding $onboarding) {}
+    public function __construct(private readonly TeacherOnboarding $onboarding, private readonly LessonBooking $booking) {}
 
     public function show(Request $request): JsonResponse
     {
@@ -50,6 +53,40 @@ final class TeacherController extends Controller
         $this->onboarding->submit($this->onboarding->profile($user));
 
         return response()->json(['data' => $this->payload($user)]);
+    }
+
+    public function availability(Request $request): JsonResponse
+    {
+        $profile = $this->approved($request);
+        if ($request->isMethod('put')) {
+            $this->booking->setAvailability($profile, (array) $request->input('windows', []));
+        }
+
+        return response()->json(['data' => ['windows' => $this->booking->availability($profile)]]);
+    }
+
+    public function lessons(Request $request): JsonResponse
+    {
+        $profile = $this->approved($request);
+
+        return response()->json(['data' => $this->booking->forTeacher($profile)]);
+    }
+
+    public function cancelLesson(Request $request, Lesson $lesson): JsonResponse
+    {
+        $profile = $this->approved($request);
+        abort_unless($lesson->teacher_profile_id === $profile->id, 404);
+        $this->booking->cancel($lesson, $this->teacher($request), 'teacher', $request->validate(['reason' => ['required', 'string', 'max:300']])['reason']);
+
+        return response()->json(['data' => $this->booking->view($lesson->refresh())]);
+    }
+
+    private function approved(Request $request): TeacherProfile
+    {
+        $profile = $this->onboarding->profile($this->teacher($request));
+        abort_unless(in_array($profile->status, ['approved', 'suspended'], true), 403, 'Available once Lumora approves your application.');
+
+        return $profile;
     }
 
     /** @return array<string, mixed> */

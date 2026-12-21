@@ -1,7 +1,8 @@
 import { Head, router } from '@inertiajs/react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Alert, Button, Card, Field, Logo, Select, Steps, TextInput } from '../../components/ui';
-import { api } from '../../lib/api';
+import { lessonTime, rands } from '@lumora/core';
+import { api, type LessonLists, type LessonView } from '../../lib/api';
 
 interface Doc { kind: string; label: string; uploaded: boolean; id?: number; name?: string; size?: number; status: string | null; note?: string | null }
 interface Profile {
@@ -17,7 +18,7 @@ const STATUS: Record<string, { tone: 'info' | 'success' | 'warning' | 'error'; t
     draft: { tone: 'info', text: 'Complete the four steps, then send your application.' },
     submitted: { tone: 'info', text: 'Application sent. The Lumora team is checking your documents and demo lesson, usually within 5 working days.' },
     changes_requested: { tone: 'warning', text: 'Lumora asked for changes. See the note below, update what’s needed and send again.' },
-    approved: { tone: 'success', text: 'You’re approved to teach on Lumora. Bookings open when Ask a Teacher launches.' },
+    approved: { tone: 'success', text: 'You’re approved to teach on Lumora. Set your hours below; learners can book you in them.' },
     rejected: { tone: 'error', text: 'Your application was not approved.' },
     suspended: { tone: 'error', text: 'Your teaching on Lumora is paused. Please contact support.' },
 };
@@ -81,6 +82,7 @@ export default function Apply({ name }: { name: string }) {
                     {data && form && (
                         <>
                             <Alert tone={STATUS[form.status]?.tone ?? 'info'}>{STATUS[form.status]?.text}</Alert>
+                            {form.status === 'approved' && <Teaching />}
                             {form.decision_note && ['changes_requested', 'rejected', 'suspended'].includes(form.status) && <Card><p className="font-bold">Note from Lumora</p><p>{form.decision_note}</p></Card>}
                             <Steps current={step + 1} total={STEPS.length} label={`Step ${step + 1} of ${STEPS.length}: ${STEPS[step]}`} />
                             <nav className="flex flex-wrap gap-2" aria-label="Application steps">
@@ -192,5 +194,77 @@ function DocRow({ doc, editable, busy, onFile }: { doc: Doc; editable: boolean; 
                 </>
             )}
         </li>
+    );
+}
+
+const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+interface Window { weekday: number; start: string; end: string }
+
+/** Sprint 17A: an approved teacher's weekly hours (South African time) and lessons. */
+function Teaching() {
+    const [windows, setWindows] = useState<Window[]>([]);
+    const [lessons, setLessons] = useState<LessonLists | null>(null);
+    const [note, setNote] = useState<string | null>(null);
+    const load = () => {
+        void api<{ data: { windows: Window[] } }>('GET', '/api/v1/teacher/availability').then((r) => setWindows(r.data.windows));
+        void api<{ data: LessonLists }>('GET', '/api/v1/teacher/lessons').then((r) => setLessons(r.data));
+    };
+    useEffect(load, []);
+    const save = async () => {
+        setNote(null);
+        try {
+            const r = await api<{ data: { windows: Window[] } }>('PUT', '/api/v1/teacher/availability', { windows });
+            setWindows(r.data.windows);
+            setNote('Hours saved.');
+        } catch (e) { setNote(e instanceof Error ? e.message : String(e)); }
+    };
+    const cancel = async (l: LessonView) => {
+        const reason = window.prompt('Why are you cancelling? The family gets their money back.');
+        if (!reason) return;
+        await api('POST', `/api/v1/teacher/lessons/${l.uuid}/cancel`, { reason });
+        load();
+    };
+    const times = Array.from({ length: 33 }, (_, i) => `${String(6 + Math.floor(i / 2)).padStart(2, '0')}:${i % 2 ? '30' : '00'}`);
+    return (
+        <div className="grid gap-6 md:grid-cols-2">
+            <Card>
+                <h2 className="font-display text-xl font-extrabold">Your weekly hours</h2>
+                <p className="text-sm text-lumora-muted">South African time. Learners book 30 or 60 minutes inside these hours, at least 12 hours ahead.</p>
+                <ul className="mt-3 space-y-2">
+                    {windows.map((w, i) => (
+                        <li key={i} className="flex flex-wrap items-center gap-2">
+                            <Select aria-label="Day" value={w.weekday} onChange={(e) => setWindows(windows.map((x, j) => (j === i ? { ...x, weekday: Number(e.target.value) } : x)))}>
+                                {DAYS.map((d, k) => <option key={d} value={k + 1}>{d}</option>)}
+                            </Select>
+                            <Select aria-label="From" value={w.start} onChange={(e) => setWindows(windows.map((x, j) => (j === i ? { ...x, start: e.target.value } : x)))}>{times.map((t) => <option key={t}>{t}</option>)}</Select>
+                            <span>to</span>
+                            <Select aria-label="To" value={w.end} onChange={(e) => setWindows(windows.map((x, j) => (j === i ? { ...x, end: e.target.value } : x)))}>{times.map((t) => <option key={t}>{t}</option>)}</Select>
+                            <button type="button" className="text-sm underline" onClick={() => setWindows(windows.filter((_, j) => j !== i))}>Remove</button>
+                        </li>
+                    ))}
+                </ul>
+                <div className="mt-3 flex flex-wrap items-center gap-3">
+                    <Button variant="ghost" onClick={() => setWindows([...windows, { weekday: 1, start: '16:00', end: '18:00' }])}>Add hours</Button>
+                    <Button onClick={() => void save()}>Save hours</Button>
+                    {note && <span role="status" className="text-sm font-bold">{note}</span>}
+                </div>
+            </Card>
+            <Card>
+                <h2 className="font-display text-xl font-extrabold">Lessons</h2>
+                {lessons && lessons.upcoming.length === 0 && <p className="text-sm text-lumora-muted">No lessons booked yet.</p>}
+                <ul className="mt-3 space-y-2">
+                    {lessons?.upcoming.map((l) => (
+                        <li key={l.uuid} className="rounded-2xl bg-lumora-canvas p-3">
+                            <p className="font-bold">{lessonTime(l.starts_at)} · {l.minutes} min</p>
+                            <p className="text-sm">{l.subject} with {l.learner.first_name} · R{rands(l.price_cents)}</p>
+                            {l.note && <p className="text-sm text-lumora-muted">“{l.note}”</p>}
+                            {l.lum_summary && <p className="text-sm text-lumora-muted">From Lum AI: {l.lum_summary}</p>}
+                            {l.can_cancel && <button type="button" className="mt-1 text-xs font-bold underline" onClick={() => void cancel(l)}>Cancel</button>}
+                        </li>
+                    ))}
+                </ul>
+                {lessons && lessons.past.length > 0 && <p className="mt-3 text-sm text-lumora-muted">{lessons.past.length} earlier lessons</p>}
+            </Card>
+        </div>
     );
 }

@@ -249,6 +249,13 @@ All third-party providers are configured in **HQ → Integrations**, never in se
 - `AccountService::registerTeacher`; web and API register take `role: teacher`; `TokenIssuer` gives teacher-only accounts the `teacher` ability; web sign-in sends teachers to `/teach`; the app session has a `teacher` status routed to `/teach`.
 - API `GET|PUT teacher/profile`, `POST teacher/documents/{kind}`, `POST teacher/submit`. HQ `/hq/teachers` (gate `hq.teachers`: admin, support), `/hq/teachers/documents/{id}` (GET opens, PUT reviews), `/hq/teachers/{id}/demo`, `/hq/teachers/{id}/decision`. App: `expo-document-picker`.
 
+## 4ai. Ask a Teacher booking and the lesson wallet (Sprint 17A)
+
+- `teacher_availability` (weekday 1–7, start/end minute, SAST), `lessons` (uuid, teacher, learner, booker, payer, subject, `starts_at` UTC, minutes, `price_cents`, `commission_percent`, status `awaiting_parent → confirmed → completed → released | disputed | refunded | cancelled`, note, `lum_summary`, approval link, hold expiry, join times, room, recording, dispute fields), `wallet_entries` (append-only: topup, hold, refund, adjust).
+- `Domain\Lessons\LessonBooking`: `setAvailability`, `slots` (30-minute grid inside windows, 12 h lead, 28 days, busy lessons excluded), `search`, `card`, `price`, `book` (lock on the teacher row; under 13 in the child's session → `Approvals` kind `lesson`), `parentDecided`, `cancel` (24 h rule), `sweep`, `view`, `forLearner`, `forTeacher`.
+- `Domain\Wallet\FamilyWallet`: `balance`, `hold` (locks the payer row, refuses if short), `refund` (once), `add`, `statement`. Setting `teacher_commission_percent` (default 20).
+- API `GET learners/{l}/teachers`, `GET learners/{l}/teachers/{id}` (slots), `POST learners/{l}/lessons`, `POST learners/{l}/lessons/{uuid}/cancel`, `GET|PUT teacher/availability`, `GET teacher/lessons`, `POST teacher/lessons/{uuid}/cancel`, `GET me/wallet`. Parent dashboard returns `wallet_cents`.
+
 ## 5. API
 
 Versioned under `/api/v1`, JSON, rate-limited to 120 requests per minute per user or IP.

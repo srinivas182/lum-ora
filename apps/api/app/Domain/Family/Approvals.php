@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace App\Domain\Family;
 
 use App\Domain\Curriculum\LearnerSubjects;
+use App\Domain\Lessons\LessonBooking;
 use App\Domain\Notifications\Notifier;
 use App\Domain\Plan\PlanGenerator;
 use App\Models\LearnerProfile;
 use App\Models\User;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -34,11 +36,17 @@ final class Approvals
                 DB::rollBack();
             }
         }
-        DB::table('approvals')->where('learner_profile_id', $learner->id)->where('kind', $kind)->where('status', 'pending')->update(['status' => 'cancelled', 'updated_at' => now()]);
+        if ($kind !== 'lesson') { // several lesson requests can wait at once (Sprint 17A)
+            DB::table('approvals')->where('learner_profile_id', $learner->id)->where('kind', $kind)->where('status', 'pending')->update(['status' => 'cancelled', 'updated_at' => now()]);
+        }
         $uuid = (string) Str::uuid();
         DB::table('approvals')->insert(['uuid' => $uuid, 'learner_profile_id' => $learner->id, 'requested_by' => $by->id, 'kind' => $kind, 'payload' => json_encode($payload), 'created_at' => now(), 'updated_at' => now()]);
         if ($learner->guardian !== null) {
-            $what = $kind === 'subjects' ? 'change their subjects' : 'move to the '.ucfirst((string) ($payload['plan'] ?? 'Premium')).' plan';
+            $what = match ($kind) {
+                'subjects' => 'change their subjects',
+                'lesson' => 'book a lesson with a teacher',
+                default => 'move to the '.ucfirst((string) ($payload['plan'] ?? 'Premium')).' plan',
+            };
             $this->notifier->send($learner->guardian, 'approval_request', ['title' => "{$learner->first_name} asked to {$what}", 'body' => 'Open Lumora to approve or decline.', 'url' => "/parent/children/{$learner->uuid}"]);
         }
 
@@ -64,6 +72,9 @@ final class Approvals
                 app(PlanGenerator::class)->generate($learner, 'subjects');
             }
         }
+        if ($approval->kind === 'lesson') {
+            app(LessonBooking::class)->parentDecided((string) ($payload['lesson'] ?? ''), $parent, $approve);
+        }
         if ($approve && $approval->kind === 'plan') {
             $next = "/parent/children/{$learner->uuid}?tab=plan"; // the parent pays; nothing is charged here
         }
@@ -72,7 +83,11 @@ final class Approvals
         activity('family')->causedBy($parent)->performedOn($learner)->event("approval_{$status}")->withProperties(['kind' => $approval->kind])->log("Request {$status}");
         $this->notifier->send($learner, 'approval_decided', [
             'title' => $approve ? 'Your grown-up said yes!' : 'Your grown-up said not now',
-            'body' => $approval->kind === 'subjects' ? ($approve ? 'Your new subjects are ready.' : 'Your subjects stay the same for now.') : ($approve ? 'Your grown-up will set up the new plan.' : 'Your plan stays the same for now.'),
+            'body' => match ($approval->kind) {
+                'subjects' => $approve ? 'Your new subjects are ready.' : 'Your subjects stay the same for now.',
+                'lesson' => $approve ? 'Your lesson is booked.' : 'That lesson won’t go ahead.',
+                default => $approve ? 'Your grown-up will set up the new plan.' : 'Your plan stays the same for now.',
+            },
             'url' => '/learn/me',
         ]);
 
@@ -92,6 +107,13 @@ final class Approvals
     /** @param  array<string, mixed>  $payload */
     private function summary(string $kind, array $payload): string
     {
+        if ($kind === 'lesson') {
+            $l = DB::table('lessons')->join('teacher_profiles', 'teacher_profiles.id', '=', 'lessons.teacher_profile_id')->join('subjects', 'subjects.id', '=', 'lessons.subject_id')
+                ->where('lessons.uuid', (string) ($payload['lesson'] ?? ''))->first(['lessons.starts_at', 'lessons.minutes', 'lessons.price_cents', 'subjects.name as subject', 'teacher_profiles.display_name']);
+
+            return $l === null ? 'A lesson with a teacher' : sprintf('%s lesson with %s, %s (%d min), R%s from the lesson wallet', $l->subject, $l->display_name,
+                Carbon::parse((string) $l->starts_at)->setTimezone('Africa/Johannesburg')->format('D j M H:i'), $l->minutes, number_format($l->price_cents / 100, 2, '.', ' '));
+        }
         if ($kind === 'plan') {
             return 'Move to '.ucfirst((string) ($payload['plan'] ?? 'Premium')).(isset($payload['note']) ? ': “'.mb_substr((string) $payload['note'], 0, 140).'”' : '');
         }

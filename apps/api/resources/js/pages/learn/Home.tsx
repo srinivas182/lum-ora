@@ -121,6 +121,12 @@ export default function Home({ learner }: LearnPageProps) {
                 </Link>
             )}
 
+            {world !== 'little' && !home?.rest?.resting && (
+                <Link href="/learn/teachers" className="flex items-center gap-4 border p-4" style={{ background: w.colors.surface, borderColor: w.colors.border, borderRadius: w.radius.lg }}>
+                    <span aria-hidden className="text-4xl">🧑🏽‍🏫</span>
+                    <span className="flex-1"><span className="block font-display text-xl font-extrabold">{t('tch.open')}</span><span className="block text-sm" style={{ color: w.colors.textMuted }}>{t('tch.intro')}</span></span>
+                </Link>
+            )}
             <div className={world === 'little' ? 'grid grid-cols-3 gap-4' : 'grid gap-3 sm:grid-cols-3'}>
                 {doors.map((d) => (
                     <Link key={d.key} href={`/learn/${d.key}`} className="flex flex-col items-center justify-center gap-2 rounded-[var(--lm-radius-lg)] border p-6 font-display text-xl font-extrabold transition motion-safe:hover:-translate-y-1"

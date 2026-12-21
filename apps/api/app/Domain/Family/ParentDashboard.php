@@ -8,6 +8,7 @@ use App\Domain\Home\LearnerHome;
 use App\Domain\Learners\AgeWorld;
 use App\Domain\Mastery\MasteryService;
 use App\Domain\Progress\LearningDays;
+use App\Domain\Wallet\FamilyWallet;
 use App\Models\LearnerProfile;
 use App\Models\Topic;
 use App\Models\User;
@@ -39,6 +40,8 @@ final class ParentDashboard
             'children' => $children->map(fn (LearnerProfile $c): array => ['uuid' => $c->uuid, 'first_name' => $c->first_name, 'world' => $c->world()->value] + $this->week($c)
                 + ['alerts' => DB::table('ai_conversations')->where('learner_profile_id', $c->id)->where('flagged', true)->whereNull('reviewed_at')->where('created_at', '>=', now()->subDays(7))->count()])->all(),
             'approvals' => $this->approvals->pendingFor($parent),
+            // Sprint 17A: the family lesson wallet.
+            'wallet_cents' => app(FamilyWallet::class)->balance($parent),
         ];
     }
 
