@@ -670,9 +670,11 @@ export interface TeacherDetail extends TeacherCard { slots: { '30': string[]; '6
 export type LessonStatus = 'awaiting_parent' | 'confirmed' | 'completed' | 'released' | 'disputed' | 'refunded' | 'cancelled';
 export interface LessonView {
   uuid: string; status: LessonStatus; starts_at: string; ends_at: string; minutes: number; subject: string; teacher: { id: number; name: string }; learner: { uuid: string; first_name: string };
-  price_cents: number; note: string | null; lum_summary: string | null; paid: boolean; can_cancel: boolean; free_cancel: boolean; joinable_from: string; recording_url: string | null;
+  price_cents: number; note: string | null; lum_summary: string | null; paid: boolean; can_cancel: boolean; free_cancel: boolean; joinable_from: string; can_join: boolean; has_recording: boolean;
   dispute_until: string | null; disputed: boolean; cancel_reason: string | null;
 }
+/** Sprint 17C: what the live room needs to connect. */
+export interface LessonRoomJoin { url: string; token: string; room: string; identity: string; recorded: boolean; ends_at: string }
 export interface LessonLists { upcoming: LessonView[]; past: LessonView[] }
 export interface AskTeacherHome { teachers: TeacherCard[]; lessons: LessonLists; wallet_cents: number; needs_parent: boolean }
 

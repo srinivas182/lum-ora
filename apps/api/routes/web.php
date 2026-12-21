@@ -81,6 +81,7 @@ Route::middleware(['auth', 'role:parent|learner'])->prefix('learn')->name('learn
     Route::get('/bursaries', [LearnController::class, 'bursaries'])->name('bursaries');
     Route::get('/cv', [LearnController::class, 'cv'])->name('cv');
     Route::get('/teachers', [LearnController::class, 'teachers'])->name('teachers');
+    Route::get('/lessons/{lesson}/room', [LearnController::class, 'lessonRoom'])->whereUuid('lesson')->name('lessons.room');
     Route::get('/cv/pdf', [LearnController::class, 'cvPdf'])->middleware('throttle:20,1')->name('cv.pdf');
     Route::get('/subject-guide', [LearnController::class, 'subjectGuide'])->name('subject-guide');
     Route::get('/{door}', [LearnController::class, 'door'])->whereIn('door', ['explore', 'learn', 'build'])->name('door');
@@ -268,3 +269,4 @@ Route::middleware('throttle:60,1')->group(function (): void {
 
 // Sprint 16B: the teacher portal.
 Route::middleware('auth')->get('/teach', [TeachPortalController::class, 'index'])->name('teach');
+Route::middleware('auth')->get('/teach/lessons/{lesson}/room', [TeachPortalController::class, 'room'])->whereUuid('lesson')->name('teach.room');

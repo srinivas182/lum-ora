@@ -171,6 +171,12 @@ final class LearnController extends Controller
         return $this->page($request, 'learn/Teachers');
     }
 
+    /** The live lesson room (Sprint 17C). The page joins through the API with the learner's session. */
+    public function lessonRoom(Request $request, string $lesson): Response|RedirectResponse
+    {
+        return $this->page($request, 'learn/LessonRoom', ['lessonUuid' => $lesson]);
+    }
+
     /** The digital CV (Sprint 16A). */
     public function cv(Request $request): Response|RedirectResponse
     {

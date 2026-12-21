@@ -31,6 +31,7 @@
         "@lumora/i18n": "workspace:*",
         "@lumora/tokens": "workspace:*",
         "@react-three/fiber": "^9.8.2",
+        "livekit-client": "^2.26.3",
         "qrcode": "^1.5.4",
         "react": "19.3.0",
         "react-dom": "19.3.0",

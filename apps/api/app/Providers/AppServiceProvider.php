@@ -20,6 +20,7 @@ use App\Domain\Integrations\ProviderCatalog;
 use App\Domain\Integrations\Testers\AzureSpeechTester;
 use App\Domain\Integrations\Testers\BackupGatewayTester;
 use App\Domain\Integrations\Testers\GoogleSpeechTester;
+use App\Domain\Integrations\Testers\LiveKitTester;
 use App\Domain\Integrations\Testers\S3Tester;
 use App\Domain\Lum\ChunkIndexer;
 use App\Domain\Mastery\MasteryService;
@@ -148,6 +149,7 @@ class AppServiceProvider extends ServiceProvider
         $integrations->registerTester('azure_speech', AzureSpeechTester::class);
         $integrations->registerTester('google_speech', GoogleSpeechTester::class);
         $integrations->registerTester('s3', S3Tester::class);
+        $integrations->registerTester('livekit', LiveKitTester::class);
         $integrations->registerTester('openai_images', ImageGenerator::class);
         $integrations->registerTester('gemini_images', ImageGenerator::class);
         $integrations->registerTester('heygen', HeyGenPresenter::class);

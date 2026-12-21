@@ -24,6 +24,15 @@ export default function Teachers({ learner }: LearnPageProps) {
     const [disputing, setDisputing] = useState<string | null>(null);
     const [reason, setReason] = useState('');
     const [message, setMessage] = useState<string | null>(null);
+    // Sprint 17C: a summary the learner approved in Lum AI ("Ask a teacher").
+    const [handoff, setHandoff] = useState<{ summary: string; subject: string | null } | null>(() => {
+        try { return JSON.parse(sessionStorage.getItem('lumora.handoff') ?? 'null'); } catch { return null; }
+    });
+    useEffect(() => { if (handoff?.subject) setFilters((f) => ({ ...f, subject: handoff.subject ?? '' })); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+    const dropHandoff = () => { try { sessionStorage.removeItem('lumora.handoff'); } catch { /* storage unavailable */ } setHandoff(null); };
+    const watch = async (l: LessonView) => {
+        try { window.open((await api<{ data: { url: string } }>('GET', `${base}/lessons/${l.uuid}/recording`)).data.url, '_blank', 'noopener'); } catch (e) { setMessage(e instanceof Error ? e.message : String(e)); }
+    };
 
     const load = () => {
         const p = new URLSearchParams(Object.entries(filters).filter(([, v]) => v) as [string, string][]);
@@ -46,13 +55,20 @@ export default function Teachers({ learner }: LearnPageProps) {
         <LearnLayout title={t('tch.title')} active="explore">
             <h1 className="font-display text-3xl font-extrabold">{t('tch.title')}</h1>
             <p className="mt-1 max-w-3xl">{t('tch.intro')}</p>
+            {handoff && !open && (
+                <div className="mt-3 rounded-xl p-3" style={{ background: w.colors.backgroundAlt }}>
+                    <p className="text-sm font-bold">{t('room.handoffTitle')}</p>
+                    <p className="text-sm">“{handoff.summary}”</p>
+                    <button type="button" className="text-xs font-bold underline" onClick={dropHandoff}>{t('room.handoffDrop')}</button>
+                </div>
+            )}
             {message && <p role="status" className="mt-3 rounded-xl p-3 font-bold" style={{ background: w.colors.accentSoft }}>{message}</p>}
             {home && (
                 <div className="mt-5 grid gap-6 lg:grid-cols-[1fr_20rem]">
                     <div className="space-y-4">
                         {open ? (
-                            <Booking teacher={open} home={home} base={base} t={t} w={w} onBack={() => setOpen(null)}
-                                onDone={(msg) => { setOpen(null); setMessage(msg); load(); }} />
+                            <Booking teacher={open} home={home} base={base} t={t} w={w} onBack={() => setOpen(null)} lumSummary={handoff?.summary ?? null}
+                                onDone={(msg) => { setOpen(null); setMessage(msg); dropHandoff(); load(); }} />
                         ) : (
                             <>
                                 <section className="grid gap-3 border p-4 sm:grid-cols-3" style={box}>
@@ -88,6 +104,8 @@ export default function Teachers({ learner }: LearnPageProps) {
                             <div key={l.uuid} className="rounded-xl p-3" style={{ background: w.colors.backgroundAlt }}>
                                 <p className="font-bold">{lessonTime(l.starts_at)}</p>
                                 <p className="text-sm">{l.subject} {t('tch.with', { name: l.teacher.name })} · {tk(`tch.st.${l.status}`)}</p>
+                                {l.can_join && <a href={`/learn/lessons/${l.uuid}/room`} className="my-2 mr-3 inline-block rounded-full px-4 py-1.5 text-sm font-bold" style={{ background: w.colors.primary, color: w.colors.onPrimary }}>{t('room.join')}</a>}
+                                {!l.can_join && l.status === 'confirmed' && <p className="text-xs" style={{ color: w.colors.textMuted }}>{t('room.joinSoon')}</p>}
                                 {l.can_cancel && <button type="button" className="mt-1 text-xs font-bold underline" onClick={() => void cancel(l)}>{l.free_cancel ? t('tch.cancelFree') : t('tch.cancel')}</button>}
                             </div>
                         ))}
@@ -95,6 +113,7 @@ export default function Teachers({ learner }: LearnPageProps) {
                         {home.lessons.past.slice(0, 8).map((l) => (
                             <div key={l.uuid} className="text-sm">
                                 <p>{lessonTime(l.starts_at)} · {l.subject} · {tk(`tch.st.${l.status}`)}</p>
+                                {l.has_recording && <button type="button" className="mr-3 text-xs font-bold underline" onClick={() => void watch(l)}>{t('room.watch')}</button>}
                                 {l.status === 'completed' && l.dispute_until && new Date(l.dispute_until) > new Date() && (
                                     <button type="button" className="text-xs font-bold underline" onClick={() => setDisputing(disputing === l.uuid ? null : l.uuid)}>{t('tch.question2')}</button>
                                 )}
@@ -134,7 +153,8 @@ function TeacherTile({ x, t, w, onOpen }: { x: TeacherCard; t: T; w: W; onOpen: 
     );
 }
 
-function Booking({ teacher, home, base, t, w, onBack, onDone }: { teacher: TeacherDetail; home: AskTeacherHome; base: string; t: T; w: W; onBack: () => void; onDone: (msg: string) => void }) {
+function Booking({ teacher, home, base, t, w, onBack, onDone, lumSummary }: { teacher: TeacherDetail; home: AskTeacherHome; base: string; t: T; w: W; onBack: () => void; onDone: (msg: string) => void; lumSummary: string | null }) {
+    const [summary, setSummary] = useState(lumSummary ?? '');
     const [minutes, setMinutes] = useState<30 | 60>(60);
     const [slot, setSlot] = useState<string | null>(null);
     const [subject, setSubject] = useState(teacher.subjects[0]?.code ?? '');
@@ -153,7 +173,7 @@ function Booking({ teacher, home, base, t, w, onBack, onDone }: { teacher: Teach
         setBusy(true);
         setError(null);
         try {
-            const r = await api<{ data: LessonView }>('POST', `${base}/lessons`, { teacher_id: teacher.id, subject, starts_at: slot, minutes, note: note || null });
+            const r = await api<{ data: LessonView }>('POST', `${base}/lessons`, { teacher_id: teacher.id, subject, starts_at: slot, minutes, note: note || null, lum_summary: summary.trim() || null });
             onDone(r.data.status === 'awaiting_parent' ? t('tch.requested') : t('tch.booked'));
         } catch (e) {
             setError(e instanceof Error ? e.message : String(e));
@@ -205,6 +225,12 @@ function Booking({ teacher, home, base, t, w, onBack, onDone }: { teacher: Teach
                     ))}
                 </div>
             </fieldset>
+            {lumSummary !== null && (
+                <label className="block text-sm font-bold">{t('room.handoffTitle')}
+                    <span className="block text-xs font-normal" style={{ color: w.colors.textMuted }}>{t('room.handoffBody')}</span>
+                    <textarea value={summary} onChange={(e) => setSummary(e.target.value)} maxLength={1500} rows={3} className="mt-1 block w-full rounded-xl border p-2 font-normal" style={{ borderColor: w.colors.border }} />
+                </label>
+            )}
             <label className="block text-sm font-bold">{t('tch.question')}
                 <textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} rows={3} className="mt-1 block w-full rounded-xl border p-2 font-normal" style={{ borderColor: w.colors.border }} />
             </label>

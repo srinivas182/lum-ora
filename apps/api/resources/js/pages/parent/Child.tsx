@@ -1,3 +1,4 @@
+import { lessonTime } from '@lumora/core';
 import { Link, router } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 import { AvatarBuilder } from '../../components/avatar';
@@ -6,7 +7,7 @@ import OwnLoginFlow from '../../components/OwnLoginFlow';
 import { ChildBadge, ChildFields, childProblems, ConsentList, type ChildDraft, type ConsentItem } from '../../components/family';
 import ParentLayout from '../../components/ParentLayout';
 import { Alert, ArrowLeft, Button, Card, Field, TextInput, WorldChip } from '../../components/ui';
-import { api, MASTERY_LABEL, messageOf, type Grade, type Learner, type LearnerPlan, type MasteryView, type PlacementResult, type CalendarView, type LumMessage, ApiError } from '../../lib/api';
+import { api, MASTERY_LABEL, messageOf, type Grade, type Learner, type LearnerPlan, type MasteryView, type PlacementResult, type CalendarView, type LumMessage, type LessonLists, type LessonView, ApiError } from '../../lib/api';
 import { GoalPicker } from '../../components/LearningCalendar';
 import { ChildOverview } from '../../components/ParentDashboard';
 import { ParentCareersCard } from '../../components/Careers';
@@ -40,16 +41,17 @@ interface ExportEntry {
     expires_at: string | null;
 }
 
-type Tab = 'learning' | 'privacy' | 'avatar' | 'plan' | 'profile' | 'login' | 'close';
+type Tab = 'learning' | 'lessons' | 'privacy' | 'avatar' | 'plan' | 'profile' | 'login' | 'close';
 
 const when = (iso: string) => new Date(iso).toLocaleString('en-ZA', { dateStyle: 'medium', timeStyle: 'short' });
 const sourceLabel = (): Record<string, string> => ({ sign_up: tr('ui.at-signup'), centre: tr('ui.privacy-centre'), re_consent: tr('ui.reconfirmed'), close: tr('ui.profile-closed'), support: tr('ui.via-support') });
 
 /** One child: Consent & Privacy Centre, avatar, plan and payments, profile, own login (13+), close profile. */
 export default function Child({ learner, grades, languages }: { learner: Learner; grades: Grade[]; languages: Record<string, string> }) {
-    const [tab, setTab] = useState<Tab>(() => (typeof window === 'undefined' ? null : (['learning', 'plan', 'avatar'] as const).find((t) => t === new URLSearchParams(window.location.search).get('tab'))) ?? 'learning');
+    const [tab, setTab] = useState<Tab>(() => (typeof window === 'undefined' ? null : (['learning', 'lessons', 'plan', 'avatar'] as const).find((t) => t === new URLSearchParams(window.location.search).get('tab'))) ?? 'learning');
     const tabs: { key: Tab; label: string; show: boolean }[] = [
         { key: 'learning', label: tr('ui.learning'), show: true },
+        { key: 'lessons', label: tr('room.lessonsTab'), show: learner.world.key !== 'little' },
         { key: 'privacy', label: tr('ui.consent-privacy'), show: true },
         { key: 'avatar', label: tr('ui.avatar'), show: true },
         { key: 'plan', label: tr('ui.subscription'), show: true },
@@ -82,6 +84,7 @@ export default function Child({ learner, grades, languages }: { learner: Learner
             </div>
 
             {tab === 'learning' && <LearningTab learner={learner} />}
+            {tab === 'lessons' && <ChildLessons learner={learner} />}
             {tab === 'privacy' && <Privacy learner={learner} />}
             {tab === 'avatar' && <AvatarBuilder learnerUuid={learner.uuid} name={learner.first_name} onSaved={() => router.reload({ only: ['learner'] })} />}
             {tab === 'plan' && <PlanTab learner={learner} />}
@@ -474,6 +477,36 @@ function LumChats({ learnerUuid, name }: { learnerUuid: string; name: string }) 
                     ))}
                 </ul>
             )}
+        </Card>
+    );
+}
+
+/** Sprint 17C: the child's lessons with Lumora teachers: what Lum's summary said, recordings and questions. */
+function ChildLessons({ learner }: { learner: Learner }) {
+    const [lists, setLists] = useState<LessonLists | null>(null);
+    const [error, setError] = useState<string | null>(null);
+    const base = `/api/v1/learners/${learner.uuid}`;
+    useEffect(() => { void api<{ data: { lessons: LessonLists } }>('GET', `${base}/teachers`).then((r) => setLists(r.data.lessons)).catch((e) => setError(messageOf(e))); }, [base]);
+    const watch = async (l: LessonView) => {
+        try { window.open((await api<{ data: { url: string } }>('GET', `${base}/lessons/${l.uuid}/recording`)).data.url, '_blank', 'noopener'); } catch (e) { setError(messageOf(e)); }
+    };
+    if (!lists) return error ? <Alert tone="error">{error}</Alert> : null;
+    const all = [...lists.upcoming, ...lists.past];
+    return (
+        <Card>
+            <h2 className="font-display text-xl font-extrabold">{tr('room.lessonsTab')}</h2>
+            {error && <Alert tone="error">{error}</Alert>}
+            {all.length === 0 && <p className="text-sm text-lumora-muted">{tr('room.noLessons', { name: learner.first_name })}</p>}
+            <ul className="mt-3 space-y-3">
+                {all.map((l) => (
+                    <li key={l.uuid} className="rounded-2xl bg-lumora-canvas p-3">
+                        <p className="font-bold">{lessonTime(l.starts_at)} · {l.subject} · {l.teacher.name}</p>
+                        <p className="text-sm text-lumora-muted">{tr(`tch.st.${l.status}` as Parameters<typeof tr>[0])} · R{(l.price_cents / 100).toFixed(2)}</p>
+                        {l.lum_summary && <p className="mt-1 text-sm">“{l.lum_summary}”</p>}
+                        {l.has_recording && <button type="button" onClick={() => void watch(l)} className="mt-2 rounded-full bg-lumora-charcoal px-4 py-1.5 text-sm font-bold text-white">{tr('room.watch')}</button>}
+                    </li>
+                ))}
+            </ul>
         </Card>
     );
 }

@@ -72,6 +72,7 @@ export function LumPanel({ learnerUuid, world, language, context, onClose, title
     const [reasonFor, setReasonFor] = useState<string | null>(null);
     const [typing, setTyping] = useState(!little);
     const [asked, setAsked] = useState(false);
+    const [handoff, setHandoff] = useState<{ summary: string; subject: string | null } | null>(null);
     // English ⇄ isiZulu per chat (6B); starts in isiZulu for learners whose home language it is.
     const [lang, setLang] = useState<'en' | 'zu'>(language === 'zu' ? 'zu' : 'en');
     const lastExplain = useRef(explain ?? null);
@@ -315,6 +316,23 @@ export function LumPanel({ learnerUuid, world, language, context, onClose, title
                         </button>
                     )}
                     {saved && <p className="text-xs" style={{ color: w.colors.textMuted }}>{tr('ui.saved-for-12-months')}</p>}
+                    {conversation && messages.length > 1 && !little && handoff === null && (
+                        <button type="button" className="text-xs font-bold underline" style={{ color: w.colors.textMuted }}
+                            onClick={() => void api<{ data: { summary: string; subject: string | null } }>('POST', `${base}/conversations/${conversation}/ask-teacher`).then((r) => setHandoff(r.data)).catch((e) => setError(messageOf(e)))}>
+                            {tr('room.askTeacher')}
+                        </button>
+                    )}
+                    {handoff && (
+                        <div className="space-y-2 rounded-2xl p-3" style={{ background: w.colors.backgroundAlt }}>
+                            <p className="font-bold">{tr('room.handoffTitle')}</p>
+                            <p className="text-xs" style={{ color: w.colors.textMuted }}>{tr('room.handoffBody')}</p>
+                            <textarea value={handoff.summary} onChange={(e) => setHandoff({ ...handoff, summary: e.target.value })} maxLength={1500} rows={4} aria-label={tr('room.handoffTitle')} className="w-full rounded-xl border p-2 text-sm" style={{ borderColor: w.colors.border }} />
+                            <button type="button" disabled={handoff.summary.trim().length < 10} className="rounded-full px-4 py-2 text-sm font-bold disabled:opacity-40" style={{ background: w.colors.primary, color: w.colors.onPrimary }}
+                                onClick={() => { try { sessionStorage.setItem('lumora.handoff', JSON.stringify({ summary: handoff.summary.trim(), subject: handoff.subject })); } catch { /* storage unavailable */ } window.location.href = '/learn/teachers'; }}>
+                                {tr('room.handoffUse')}
+                            </button>
+                        </div>
+                    )}
                 </div>
             )}
         </div>

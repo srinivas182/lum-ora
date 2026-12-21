@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Domain\Access\Role;
 use App\Domain\Lessons\LessonBooking;
 use App\Domain\Lessons\LessonMoney;
+use App\Domain\Lessons\LessonRoom;
 use App\Domain\Teachers\TeacherOnboarding;
 use App\Http\Controllers\Controller;
 use App\Models\Grade;
@@ -80,6 +81,25 @@ final class TeacherController extends Controller
         $this->booking->cancel($lesson, $this->teacher($request), 'teacher', $request->validate(['reason' => ['required', 'string', 'max:300']])['reason']);
 
         return response()->json(['data' => $this->booking->view($lesson->refresh())]);
+    }
+
+    /** Sprint 17C: join the live room as the teacher. */
+    public function join(Request $request, Lesson $lesson): JsonResponse
+    {
+        $profile = $this->approved($request);
+        abort_unless($lesson->teacher_profile_id === $profile->id, 404);
+
+        return response()->json(['data' => app(LessonRoom::class)->join($lesson, 'teacher', (string) $profile->display_name)]);
+    }
+
+    public function recording(Request $request, Lesson $lesson): JsonResponse
+    {
+        $profile = $this->approved($request);
+        abort_unless($lesson->teacher_profile_id === $profile->id, 404);
+        $url = app(LessonRoom::class)->recordingUrl($lesson);
+        abort_if($url === null, 404, 'There is no recording for this lesson yet.');
+
+        return response()->json(['data' => ['url' => $url]]);
     }
 
     public function earnings(Request $request): JsonResponse
