@@ -157,6 +157,12 @@ final class LearnController extends Controller
         return $this->page($request, 'learn/Career', ['slug' => $slug]);
     }
 
+    /** My APS (Sprint 14A). */
+    public function aps(Request $request): Response|RedirectResponse
+    {
+        return $this->page($request, 'learn/Aps');
+    }
+
     /** A career simulation (Sprint 13B). */
     public function simulation(Request $request, string $key): Response|RedirectResponse
     {

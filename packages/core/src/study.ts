@@ -17,3 +17,14 @@ export function shortDate(iso: string | null): string {
   if (!y || !m || !d) return iso;
   return `${d} ${months[m - 1]} ${y}`;
 }
+
+/** NSC achievement level from a percentage (the same bands as the server's APS engine). */
+export function nscLevel(percent: number): number {
+  if (percent >= 80) return 7;
+  if (percent >= 70) return 6;
+  if (percent >= 60) return 5;
+  if (percent >= 50) return 4;
+  if (percent >= 40) return 3;
+  if (percent >= 30) return 2;
+  return 1;
+}

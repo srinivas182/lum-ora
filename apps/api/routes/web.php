@@ -72,6 +72,7 @@ Route::middleware(['auth', 'role:parent|learner'])->prefix('learn')->name('learn
     Route::get('/careers', [LearnController::class, 'careers'])->name('careers');
     Route::get('/careers/{slug}', [LearnController::class, 'career'])->name('career');
     Route::get('/simulations/{key}', [LearnController::class, 'simulation'])->name('simulation');
+    Route::get('/aps', [LearnController::class, 'aps'])->name('aps');
     Route::get('/{door}', [LearnController::class, 'door'])->whereIn('door', ['explore', 'learn', 'build'])->name('door');
 });
 

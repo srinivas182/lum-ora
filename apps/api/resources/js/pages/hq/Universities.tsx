@@ -89,7 +89,7 @@ function RulesCard({ inst, props }: { inst: Institution; props: Props }) {
                 <Field label="Website"><TextInput value={website} disabled={!props.canEdit} onChange={(e) => setWebsite(e.target.value)} /></Field>
                 <Field label="Subjects counted for APS">
                     <Select value={rules.subjects} disabled={!props.canEdit} onChange={(e) => setRules({ ...rules, subjects: Number(e.target.value) })}>
-                        {[4, 5, 6, 7].map((n) => <option key={n} value={n}>Best {n} subjects</option>)}
+                        {[4, 5, 6, 7].map((n) => <option key={n} value={n}>Best {n} subjects (not counting Life Orientation)</option>)}
                     </Select>
                 </Field>
                 <Field label="Life Orientation">

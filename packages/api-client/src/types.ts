@@ -652,6 +652,13 @@ export interface CareerPage extends CareerCard {
   simulation: SimulationCard | null;
 }
 
+/** Sprint 14A: "My APS". */
+export interface ApsMark { subject: string; name: string; current: number | null; target: number | null; level: number | null; target_level: number | null }
+export interface ApsUniversity { slug: string; name: string; short_name: string | null; province: string | null; scale: 'levels' | 'levels_with_90' | 'percent'; subjects: number; life_orientation: 'exclude' | 'include' | 'half'; notes: string | null; rules_checked: string | null; aps: number | null; aps_target: number | null; complete: boolean }
+export interface ApsCheck { status: 'meets' | 'close' | 'not_yet'; aps_needed: number | null; aps_short: number; aps: number; missing: { subjects: string[]; need: number; have: number | null }[] }
+export interface ApsProgramme extends StudyProgramme { now: ApsCheck; target: ApsCheck | null }
+export interface ApsReport { marks: ApsMark[]; has_target: boolean; universities: ApsUniversity[]; programmes: ApsProgramme[]; subjects: { code: string; name: string }[] }
+
 /** Sprint 13B: career simulations. Personas, goals and scripted lines stay on the server. */
 export interface SimulationCard { key: string; title: string; summary: string; minutes: number; career: string | null; finished: boolean; outfit: Record<string, string> }
 export type SimulationScene =
