@@ -659,6 +659,14 @@ export interface ApsCheck { status: 'meets' | 'close' | 'not_yet'; aps_needed: n
 export interface ApsProgramme extends StudyProgramme { now: ApsCheck; target: ApsCheck | null }
 export interface ApsReport { marks: ApsMark[]; has_target: boolean; universities: ApsUniversity[]; programmes: ApsProgramme[]; subjects: { code: string; name: string }[] }
 
+/** Sprint 14B: the Grade 9 subject-choice guide. */
+export interface SubjectGuideOptions { maths: { code: string; name: string }[]; electives: { code: string; name: string }[]; careers: { slug: string; name: string; icon: string; why: 'saved' | 'match' }[] }
+export interface SubjectCombo { maths: string; electives: string[] }
+export interface SubjectComboResult extends SubjectCombo {
+  open: number; warnings: ('maths_lit' | 'tech_maths' | 'no_science')[];
+  careers: { slug: string; name: string; status: 'open' | 'partly' | 'closed'; missing: string[]; partly: string[]; helpful: string[] }[];
+}
+
 /** Sprint 13B: career simulations. Personas, goals and scripted lines stay on the server. */
 export interface SimulationCard { key: string; title: string; summary: string; minutes: number; career: string | null; finished: boolean; outfit: Record<string, string> }
 export type SimulationScene =

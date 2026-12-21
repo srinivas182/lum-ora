@@ -420,6 +420,9 @@ function extras(c: AvatarChoice, g: Geometry, L: Layers) {
     case 'microscope':
       L.top.push({ d: rect(hx - 6, hyHand + 6, 26, 6, 2), fill: '#3A4352' }, { d: rect(hx + 4, hyHand - 22, 7, 28, 3), fill: '#5B6575' }, { d: rect(hx - 2, hyHand - 4, 16, 5, 2), fill: '#3A4352' });
       break;
+    case 'laptop':
+      L.top.push({ d: rect(hx - 10, hyHand - 20, 30, 20, 3), fill: '#3A4352' }, { d: rect(hx - 7, hyHand - 17, 24, 14, 2), fill: '#7CC8FF' }, { d: rect(hx - 14, hyHand, 38, 5, 2), fill: '#5B6575' });
+      break;
     case 'trophy':
       L.top.push({ d: `M${n(hx - 4)} ${n(hyHand - 18)}h22v8a11 11 0 0 1 -22 0Z`, fill: '#F5C84B' }, { d: rect(hx + 3, hyHand + 1, 8, 8, 1), fill: '#E0B23A' }, { d: rect(hx - 1, hyHand + 8, 16, 5, 2), fill: '#8D5534' });
       break;
