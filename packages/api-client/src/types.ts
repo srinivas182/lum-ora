@@ -648,7 +648,31 @@ export interface CareerPage extends CareerCard {
   can_save: boolean;
   /** Sprint 13A: published programmes verified by HQ against the university's prospectus. */
   where_to_study: StudyProgramme[];
+  /** Sprint 13B: "Try a day in this job", when a simulation is published for the learner's world. */
+  simulation: SimulationCard | null;
 }
+
+/** Sprint 13B: career simulations. Personas, goals and scripted lines stay on the server. */
+export interface SimulationCard { key: string; title: string; summary: string; minutes: number; career: string | null; finished: boolean; outfit: Record<string, string> }
+export type SimulationScene =
+  | { kind: 'narrate'; place: string; text: string }
+  | { kind: 'decide'; place: string; text: string; options: string[] }
+  | { kind: 'roleplay'; place: string; text: string; character: { name: string; role: string; icon: string }; opening: string; turns: number }
+  | { kind: 'reflect'; place: string; text: string };
+export interface SimulationView extends SimulationCard {
+  scenes: SimulationScene[];
+  /** The learner's avatar wearing the career outfit. */
+  avatar: Record<string, unknown>;
+  outfit_items: { key: string; name: string }[];
+  can_play: boolean;
+  /** Voice role-play needs the grown-up's voice permission (same as Lum AI). */
+  voice: boolean;
+}
+export interface SimulationTurn { who: 'learner' | 'character'; text: string; at: string; goal?: boolean; helplines?: boolean }
+export interface SimulationRunView { uuid: string; scene: number; choices: Record<string, number>; turns: Record<string, SimulationTurn[]>; finished: boolean }
+export interface SimulationChoiceReply { feedback: string; best: boolean }
+export interface SimulationSayReply { reply: string; goal_met: boolean; turns_left: number; done: boolean; blocked: boolean; helplines: boolean }
+export interface SimulationFinishReply { earned: { key: string; name: string }[] }
 
 /** Sprint 13A: a verified university programme and its admission requirements ("one of" groups). */
 export interface StudyProgramme {

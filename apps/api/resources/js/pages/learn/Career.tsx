@@ -52,6 +52,18 @@ export default function Career({ learner, slug }: LearnPageProps & { slug: strin
                             )}
                             <VideoBlock />
                             <Section title={t('careers.about')}><p>{c.about}</p></Section>
+                            {c.simulation && (
+                                <section className="flex flex-wrap items-center gap-4 border p-4" style={{ ...box, background: w.colors.accentSoft }}>
+                                    <span aria-hidden className="text-4xl">🦺</span>
+                                    <div className="min-w-0 flex-1">
+                                        <h2 className="font-display text-xl font-extrabold">{c.simulation.title}</h2>
+                                        <p className="text-sm">{c.simulation.summary} · {t('sim.minutes', { n: c.simulation.minutes })}{c.simulation.finished ? ` · ✓ ${t('sim.done')}` : ''}</p>
+                                    </div>
+                                    <Link href={`/learn/simulations/${c.simulation.key}`} className="rounded-2xl px-5 py-3 font-bold" style={{ background: w.colors.primary, color: w.colors.onPrimary }}>
+                                        {c.simulation.finished ? t('sim.tryAgain') : t('sim.try')}
+                                    </Link>
+                                </section>
+                            )}
                             <Section title={t('careers.day')}><p>{c.day}</p></Section>
                             {c.skills.length > 0 && <Section title={t('careers.skills')}><ul className="flex flex-wrap gap-2">{c.skills.map((s) => <li key={s} className="rounded-full px-3 py-1 text-sm font-bold" style={{ background: w.colors.accentSoft }}>{s}</li>)}</ul></Section>}
                             <Section title={t('careers.areas')}><p className="font-semibold">{c.areas.filter((a) => a.weight >= 0.5).map((a) => `${a.icon} ${a.name}`).join(' · ')}</p></Section>

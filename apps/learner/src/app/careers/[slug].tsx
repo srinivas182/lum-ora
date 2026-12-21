@@ -72,6 +72,15 @@ export default function CareerScreen() {
               )}
               <CareerVideo video={page.video} name={page.name} locale={locale} />
               <Section title={t('careers.about')}><Text style={[styles.body, { color: c.text }]}>{page.about}</Text></Section>
+              {page.simulation && (
+                <View style={[styles.section, box, { backgroundColor: c.accentSoft }]}>
+                  <Text style={[styles.h2, { color: c.text }]} accessibilityRole="header">🦺 {page.simulation.title}</Text>
+                  <Text style={[styles.small, { color: c.text }]}>{page.simulation.summary} · {t('sim.minutes', { n: page.simulation.minutes })}{page.simulation.finished ? ` · ✓ ${t('sim.done')}` : ''}</Text>
+                  <Pressable accessibilityRole="button" onPress={() => router.push(`/simulation/${page.simulation?.key ?? ''}`)} style={[styles.pill, { borderColor: c.primary, backgroundColor: c.primary, minHeight: world.touchTarget, alignSelf: 'flex-start' }]}>
+                    <Text style={[styles.bold, { color: c.onPrimary }]}>{page.simulation.finished ? t('sim.tryAgain') : t('sim.try')}</Text>
+                  </Pressable>
+                </View>
+              )}
               <Section title={t('careers.day')}><Text style={[styles.body, { color: c.text }]}>{page.day}</Text></Section>
               {page.skills.length > 0 && (
                 <Section title={t('careers.skills')}>

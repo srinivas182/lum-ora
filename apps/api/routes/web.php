@@ -17,6 +17,7 @@ use App\Http\Controllers\Web\Hq\HqPaymentsController;
 use App\Http\Controllers\Web\Hq\HqPlansController;
 use App\Http\Controllers\Web\Hq\HqSafetyController;
 use App\Http\Controllers\Web\Hq\HqSchoolsController;
+use App\Http\Controllers\Web\Hq\HqSimulationsController;
 use App\Http\Controllers\Web\Hq\HqSkillsController;
 use App\Http\Controllers\Web\Hq\HqStaffController;
 use App\Http\Controllers\Web\Hq\HqStrengthsController;
@@ -70,6 +71,7 @@ Route::middleware(['auth', 'role:parent|learner'])->prefix('learn')->name('learn
     Route::get('/play/{game}', [LearnController::class, 'game'])->whereIn('game', ['sounds', 'counting', 'shapes', 'songs'])->name('game');
     Route::get('/careers', [LearnController::class, 'careers'])->name('careers');
     Route::get('/careers/{slug}', [LearnController::class, 'career'])->name('career');
+    Route::get('/simulations/{key}', [LearnController::class, 'simulation'])->name('simulation');
     Route::get('/{door}', [LearnController::class, 'door'])->whereIn('door', ['explore', 'learn', 'build'])->name('door');
 });
 
@@ -184,6 +186,8 @@ Route::prefix('hq')->name('hq.')->group(function (): void {
         Route::get('/badges', [HqBadgesController::class, 'index'])->name('badges');
         Route::post('/badges', [HqBadgesController::class, 'save'])->name('badges.store');
         Route::put('/badges/{badge}', [HqBadgesController::class, 'save'])->whereNumber('badge')->name('badges.update');
+        Route::get('/simulations', [HqSimulationsController::class, 'index'])->name('simulations');
+        Route::put('/simulations/{simulation:key}', [HqSimulationsController::class, 'update'])->name('simulations.update');
         Route::get('/universities', [HqUniversitiesController::class, 'index'])->name('universities');
         Route::put('/universities/{institution:slug}', [HqUniversitiesController::class, 'institution'])->name('universities.update');
         Route::post('/programmes', [HqUniversitiesController::class, 'save'])->name('programmes.store');

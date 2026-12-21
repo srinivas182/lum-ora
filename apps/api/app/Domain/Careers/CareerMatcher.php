@@ -6,6 +6,7 @@ namespace App\Domain\Careers;
 
 use App\Domain\Careers\Video\CareerVideoStudio;
 use App\Domain\Learners\AgeWorld;
+use App\Domain\Simulations\CareerSimulations;
 use App\Domain\Strengths\StrengthMap;
 use App\Domain\Universities\UniversityData;
 use App\Models\Career;
@@ -35,7 +36,7 @@ final class CareerMatcher
     /** No more than this many suggestions share a main area, so the list never narrows to one kind of job. */
     public const MAX_PER_AREA = 3;
 
-    public function __construct(private readonly StrengthMap $map, private readonly CareerVideoStudio $videos, private readonly UniversityData $universities) {}
+    public function __construct(private readonly StrengthMap $map, private readonly CareerVideoStudio $videos, private readonly UniversityData $universities, private readonly CareerSimulations $simulations) {}
 
     /** @return array{world: string, starter: bool, sharpen: bool, matches: list<array<string, mixed>>, saved: list<array<string, mixed>>, helpers: list<array<string, mixed>>} */
     public function overview(LearnerProfile $learner, string $lang): array
@@ -120,6 +121,8 @@ final class CareerMatcher
             'video' => $this->videos->forPage($career, $world->value, $lang),
             // Sprint 13A: verified programmes only, for 8–18 (S13-1).
             'where_to_study' => $world === AgeWorld::Little ? [] : $this->universities->whereToStudy($career),
+            // Sprint 13B: "Try a day in this job".
+            'simulation' => $this->simulations->forCareer($career, $learner, $lang),
         ];
     }
 

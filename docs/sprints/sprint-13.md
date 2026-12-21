@@ -1,6 +1,6 @@
 # Sprint 13 · Career simulations and university data
 
-Phase 2 (Guide) · Weeks 27–28 · Teams A and B · **Status: spec written 21 Dec 2026 (plan approved 19 Dec 2026 in the Sprints 7–14 review); in build**
+Phase 2 (Guide) · Weeks 27–28 · Teams A and B · **Status: complete (13A PR #50, 13B merged 21 Dec 2026)**
 
 ---
 
@@ -75,3 +75,29 @@ Phase 2 (Guide) · Weeks 27–28 · Teams A and B · **Status: spec written 21 D
 |---|---|
 | Named owner for university data and the 2027 prospectuses | During 13A |
 | Approval of the civil engineer script | Before launch |
+
+---
+
+## 3a. What 13A delivered (PR #50)
+
+| Spec item | Delivered |
+|---|---|
+| University requirements database | 26 public universities seeded (names, provinces, websites); programmes with faculty, qualification, NQF level, minimum APS, APS with Maths Literacy, duration, source link and admission year; subject requirements with minimum NSC level and "one of" groups |
+| Last-verified date | "Verified by (name) on (date)"; any change returns the programme to draft; not checked for 12 months shows "check with the university" |
+| HQ admin | HQ → Universities: APS counting rules per university, programmes, verify/unpublish, CSV import (drafts), "needs checking" count; all changes audit-logged |
+| Learners | "Where to study" on career pages (8–18), website and app |
+
+No programme data is invented: the list fills as Lumora's data owner enters or imports the 2027 prospectuses.
+
+## 3b. What 13B delivered
+
+| Spec item | Delivered |
+|---|---|
+| Simulation engine | Scenes: narrate, decide (feedback, never a score, change your mind), AI role-play, reflect; resume where you left off; website and app the same |
+| AI voice role-play | Characters answer through the AI (Lum AI route and budget) with a fixed persona and goal; voice in (browser speech on the web, the Lum AI transcriber in the app, both behind the parent's voice permission) and read-aloud out; scripted lines when no AI provider is set up |
+| Safety | At-risk messages get the caring reply, helplines and the parent alert; unkind text is blocked and never stored; replies checked before showing; flagged runs go to HQ → Safety |
+| Avatar wears the career | The learner's own avatar wears the outfit throughout; finishing earns the items (hard hat and hi-vis vest for civil engineering) |
+| Civil engineer demo | "A day as a civil engineer": a footbridge over a flooding stream, a concrete-pour decision, Bra Sipho the foreman, a load calculation, Mrs Mokoena the principal, a site diary and a reflection |
+| HQ | HQ → Simulations: read the script and goals, usage and flags, publish switch |
+
+Scripts are in English for now; characters reply in isiZulu when the learner's language is isiZulu. Script wording is a working draft for Lumora to approve.
