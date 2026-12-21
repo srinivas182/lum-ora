@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Alert, Logo } from './ui';
 
 interface Shared {
-    auth: { name: string; roles: string[]; can: Record<'integrations' | 'staff' | 'settings' | 'families' | 'audit' | 'plans' | 'grants' | 'payments' | 'refunds' | 'curriculum' | 'content' | 'content_edit' | 'ai' | 'schools', boolean> } | null;
+    auth: { name: string; roles: string[]; can: Record<'integrations' | 'staff' | 'settings' | 'families' | 'audit' | 'plans' | 'grants' | 'payments' | 'refunds' | 'curriculum' | 'content' | 'content_edit' | 'ai' | 'schools' | 'safety' | 'insights', boolean> } | null;
     flash: { status?: string | null; error?: string | null };
     errors: Record<string, string>;
     [key: string]: unknown;
@@ -24,6 +24,8 @@ export default function HqLayout({ title, children, actions }: { title: string; 
     const nav = useMemo(
         () => [
             { href: '/hq', label: 'Dashboard', show: true },
+            { href: '/hq/insights', label: 'Insights', show: !!auth?.can.insights },
+            { href: '/hq/safety', label: 'Safety', show: !!auth?.can.safety },
             { href: '/hq/families', label: 'Families', show: !!auth?.can.families },
             { href: '/hq/schools', label: 'Schools', show: !!auth?.can.schools },
             { href: '/hq/staff', label: 'Staff', show: !!auth?.can.staff },

@@ -15,6 +15,7 @@ use App\Http\Controllers\Web\Hq\HqIntegrationsController;
 use App\Http\Controllers\Web\Hq\HqNotificationsController;
 use App\Http\Controllers\Web\Hq\HqPaymentsController;
 use App\Http\Controllers\Web\Hq\HqPlansController;
+use App\Http\Controllers\Web\Hq\HqSafetyController;
 use App\Http\Controllers\Web\Hq\HqSchoolsController;
 use App\Http\Controllers\Web\Hq\HqSkillsController;
 use App\Http\Controllers\Web\Hq\HqStaffController;
@@ -172,6 +173,9 @@ Route::prefix('hq')->name('hq.')->group(function (): void {
         Route::put('/skills/challenges/{challenge:uuid}', [HqSkillsController::class, 'saveChallenge'])->name('skills.challenges.update');
         Route::post('/skills/models', [HqSkillsController::class, 'uploadModel'])->middleware('throttle:20,1')->name('skills.models.store');
         Route::post('/skills/models/{model:uuid}/status', [HqSkillsController::class, 'modelStatus'])->name('skills.models.status');
+        Route::get('/safety', [HqSafetyController::class, 'index'])->name('safety');
+        Route::put('/safety/{case}', [HqSafetyController::class, 'update'])->whereUuid('case')->name('safety.update');
+        Route::get('/insights', [HqSafetyController::class, 'insights'])->name('insights');
         Route::get('/schools', [HqSchoolsController::class, 'index'])->name('schools');
         Route::post('/schools', [HqSchoolsController::class, 'store'])->name('schools.store');
         Route::put('/schools/{school}', [HqSchoolsController::class, 'update'])->name('schools.update');

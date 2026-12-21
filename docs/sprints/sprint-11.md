@@ -1,6 +1,6 @@
 # Sprint 11 · Little Builders learning and School Hub
 
-Phase 1 (Launch) · Weeks 23–24 · Teams A and B · **Status: spec written 20 Dec 2026 (plan approved 19 Dec 2026 in the Sprints 7–14 review); in build**
+Phase 1 (Launch) · Weeks 23–24 · Teams A and B · **Status: complete 21 Dec 2026 (11A–11D merged)**
 
 ---
 
@@ -106,6 +106,31 @@ Phase 1 (Launch) · Weeks 23–24 · Teams A and B · **Status: spec written 20 
   - A learner whose family turned school sharing off disappears from the class at once (on top of the link ending).
   - Every class view, learner view and export is written to the audit log.
 - **Tests**: `SchoolDashboardTest` (3) covers engagement, weak topics and flags; the learner view without private sections; the CSV and formula escaping; educator and school isolation; and consent withdrawal. Checks: Pest passed 485 of 485, Larastan reported 0 errors, typecheck passed, and the Vite build completed.
+
+## 3d. What 11D delivered (21 Dec 2026)
+
+- **HQ → Safety** (S11-6): a single queue (`safety_cases`) that HQ admins and support can open. It pulls in:
+  - unresolved **content reports** (urgent if "inappropriate");
+  - **Lum AI safety flags** not yet reviewed (urgent);
+  - **Lumi wording reports**;
+  - **Make & show uploads blocked** for faces, personal details or safety ("unsafe" is urgent).
+
+  New flags arrive every 10 minutes (`safety-sync`) and whenever HQ opens the page, each one only once.
+  - **Cases never copy a learner's words**: the summary says only what happened, and 14+ chats stay private.
+  - Staff can **take** a case, **add notes**, **resolve**, **dismiss** or **reopen** it, with filters by status.
+  - Closing a case closes its source: content reports are marked reviewed or kept, and flagged conversations are marked reviewed.
+  - Every change is written to the audit log (`safety_case_updated`).
+- **HQ → Insights v1** (admins and support):
+  - sign-ups by week for 12 weeks (families and learners);
+  - learners active over 7 and 30 days;
+  - paid conversion by plan (HQ gifts not counted);
+  - AI spend this month by purpose and provider, against the budget, with a month-end projection;
+  - open and urgent safety cases.
+
+  Counts only, with no personal details.
+- **Tests**: `TrustSafetyTest` (3) covers syncing once without words; take, note, resolve and dismiss closing the source, with the audit trail; and insights for admins but not content editors. Checks: Pest passed 488 of 488, Larastan reported 0 errors, typecheck passed, and the Vite build completed.
+
+**Sprint 11 is complete.**
 
 ## 4. Specification
 
