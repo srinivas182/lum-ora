@@ -646,6 +646,18 @@ export interface CareerPage extends CareerCard {
   /** Sprint 8D: the AI presenter video when ready, otherwise its checked script for read-aloud; null for 1–7 or before a script has passed. */
   video: { status: 'ready' | 'script'; url: string | null; poster: string | null; script: string; made_with_ai: true; duration: number | null } | null;
   can_save: boolean;
+  /** Sprint 13A: published programmes verified by HQ against the university's prospectus. */
+  where_to_study: StudyProgramme[];
+}
+
+/** Sprint 13A: a verified university programme and its admission requirements ("one of" groups). */
+export interface StudyProgramme {
+  id: number; name: string; faculty: string | null; qualification: 'degree' | 'extended_degree' | 'diploma' | 'higher_certificate';
+  nqf_level: number | null; min_aps: number | null; aps_maths_lit: number | null; duration_years: number | null;
+  source_url: string | null; requirements_year: number | null;
+  institution: { slug: string; name: string; short_name: string | null; province: string | null };
+  requirements: { code: string; name: string; min_level: number }[][];
+  verified_at: string | null; stale: boolean;
 }
 
 /** Sprint 9: Skills Workbench. Scenes, parts and results use the shapes in `@lumora/core` workbench. */
