@@ -165,6 +165,12 @@ final class LearnController extends Controller
         return $this->page($request, 'learn/SubjectGuide');
     }
 
+    /** Ask a Teacher (Sprint 17A). */
+    public function teachers(Request $request): Response|RedirectResponse
+    {
+        return $this->page($request, 'learn/Teachers');
+    }
+
     /** The digital CV (Sprint 16A). */
     public function cv(Request $request): Response|RedirectResponse
     {

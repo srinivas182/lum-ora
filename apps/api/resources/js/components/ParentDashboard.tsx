@@ -45,6 +45,10 @@ export function FamilyOverview() {
     return (
         <section className="space-y-4" aria-label={tr('ui.this-week')}>
             <Approvals items={data.approvals} onDone={load} />
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-white p-4 ring-1 ring-lumora-line">
+                <span><span className="block text-sm font-bold text-lumora-muted">Lesson wallet</span><span className="font-display text-2xl font-extrabold">R{((data.wallet_cents ?? 0) / 100).toFixed(2)}</span></span>
+                <span className="max-w-sm text-sm text-lumora-muted">Lessons with Lumora teachers are paid from here. The price is held when a lesson is booked and returned if it’s cancelled in time.</span>
+            </div>
             <h2 className="font-display text-lg font-extrabold">{tr('ui.this-week')}</h2>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {data.children.map((c) => (

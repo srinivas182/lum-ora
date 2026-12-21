@@ -1,9 +1,10 @@
+import { lessonTime, rands } from '@lumora/core';
 import * as DocumentPicker from 'expo-document-picker';
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button, Field, Input, Notice } from '@/components/ui';
-import { messageOf, request } from '@/lib/api';
+import { messageOf, request, type LessonLists, type LessonView } from '@/lib/api';
 import { useSession } from '@/session/session';
 import { fontFamily } from '@/theme/world';
 
@@ -20,7 +21,7 @@ const STATUS: Record<string, string> = {
   draft: 'Complete the four steps, then send your application.',
   submitted: 'Application sent. The Lumora team is checking your documents and demo lesson, usually within 5 working days.',
   changes_requested: 'Lumora asked for changes. See the note, update what’s needed and send again.',
-  approved: 'You’re approved to teach on Lumora. Bookings open when Ask a Teacher launches.',
+  approved: 'You’re approved to teach on Lumora. Set your hours below; learners can book you in them.',
   rejected: 'Your application was not approved.',
   suspended: 'Your teaching on Lumora is paused. Please contact support.',
 };
@@ -98,6 +99,7 @@ export default function TeachScreen() {
         {data && form && (
           <View style={{ gap: 14 }}>
             <Notice tone={form.status === 'approved' ? 'success' : ['rejected', 'suspended'].includes(form.status) ? 'error' : 'info'}>{STATUS[form.status] ?? ''}</Notice>
+            {form.status === 'approved' && <Teaching token={guardianToken} />}
             {!!form.decision_note && ['changes_requested', 'rejected', 'suspended'].includes(form.status) && <Notice tone="info">{`Note from Lumora: ${form.decision_note}`}</Notice>}
             <View style={styles.wrap}>
               {STEPS.map((s, i) => (
@@ -160,6 +162,74 @@ export default function TeachScreen() {
         )}
       </ScrollView>
     </SafeAreaView>
+  );
+}
+
+const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+interface Window { weekday: number; start: string; end: string }
+
+/** Sprint 17A: an approved teacher's weekly hours (South African time) and lessons. */
+function Teaching({ token }: { token: string | null }) {
+  const [windows, setWindows] = useState<Window[]>([]);
+  const [lessons, setLessons] = useState<LessonLists | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+  const load = () => {
+    request<{ data: { windows: Window[] } }>('GET', '/teacher/availability', undefined, token).then((r) => setWindows(r.data.windows)).catch(() => undefined);
+    request<{ data: LessonLists }>('GET', '/teacher/lessons', undefined, token).then((r) => setLessons(r.data)).catch(() => undefined);
+  };
+  useEffect(load, [token]); // eslint-disable-line react-hooks/exhaustive-deps
+  const save = async () => {
+    setNote(null);
+    try {
+      setWindows((await request<{ data: { windows: Window[] } }>('PUT', '/teacher/availability', { windows }, token)).data.windows);
+      setNote('Hours saved.');
+    } catch (e) { setNote(messageOf(e)); }
+  };
+  const cancel = (l: LessonView) => Alert.alert('Cancel this lesson?', 'The family gets their money back.', [
+    { text: 'Keep it', style: 'cancel' },
+    { text: 'Cancel lesson', style: 'destructive', onPress: () => void request('POST', `/teacher/lessons/${l.uuid}/cancel`, { reason: 'Cancelled by the teacher' }, token).then(load) },
+  ]);
+  const set = (i: number, patch: Partial<Window>) => setWindows(windows.map((x, j) => (j === i ? { ...x, ...patch } : x)));
+  return (
+    <View style={{ gap: 12 }}>
+      <View style={styles.card}>
+        <Text style={styles.label}>Your weekly hours</Text>
+        <Text style={styles.small}>South African time, e.g. 16:00 to 18:00. Learners book 30 or 60 minutes inside these hours.</Text>
+        {windows.map((w, i) => (
+          <View key={i} style={[styles.doc, { gap: 8 }]}>
+            <View style={styles.wrap}>
+              {DAYS.map((d, k) => (
+                <Pressable key={d} accessibilityRole="button" accessibilityState={{ selected: w.weekday === k + 1 }} onPress={() => set(i, { weekday: k + 1 })} style={[styles.chip, w.weekday === k + 1 && styles.stepOn]}>
+                  <Text style={[styles.chipText, w.weekday === k + 1 && { color: '#FFFFFF' }]}>{d}</Text>
+                </Pressable>
+              ))}
+            </View>
+            <View style={[styles.wrap, { alignItems: 'center' }]}>
+              <Input value={w.start} onChangeText={(v) => set(i, { start: v })} maxLength={5} keyboardType="numbers-and-punctuation" accessibilityLabel="From" style={{ minWidth: 80 }} />
+              <Text style={styles.small}>to</Text>
+              <Input value={w.end} onChangeText={(v) => set(i, { end: v })} maxLength={5} keyboardType="numbers-and-punctuation" accessibilityLabel="To" style={{ minWidth: 80 }} />
+              <Pressable accessibilityRole="button" onPress={() => setWindows(windows.filter((_, j) => j !== i))}><Text style={styles.link}>Remove</Text></Pressable>
+            </View>
+          </View>
+        ))}
+        <Button label="Add hours" variant="ghost" onPress={() => setWindows([...windows, { weekday: 1, start: '16:00', end: '18:00' }])} />
+        <Button label="Save hours" onPress={() => void save()} />
+        {note && <Text style={styles.label}>{note}</Text>}
+      </View>
+      <View style={styles.card}>
+        <Text style={styles.label}>Lessons</Text>
+        {lessons && lessons.upcoming.length === 0 && <Text style={styles.small}>No lessons booked yet.</Text>}
+        {lessons?.upcoming.map((l) => (
+          <View key={l.uuid} style={styles.doc}>
+            <Text style={styles.label}>{lessonTime(l.starts_at)} · {l.minutes} min</Text>
+            <Text style={styles.small}>{l.subject} with {l.learner.first_name} · R{rands(l.price_cents)}</Text>
+            {!!l.note && <Text style={styles.small}>“{l.note}”</Text>}
+            {!!l.lum_summary && <Text style={styles.small}>From Lum AI: {l.lum_summary}</Text>}
+            {l.can_cancel && <Pressable accessibilityRole="button" onPress={() => cancel(l)}><Text style={styles.link}>Cancel</Text></Pressable>}
+          </View>
+        ))}
+      </View>
+    </View>
   );
 }
 

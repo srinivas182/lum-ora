@@ -1,5 +1,6 @@
 <?php
 
+use App\Domain\Wallet\FamilyWallet;
 use App\Http\Controllers\Api\V1\AppConfigController;
 use App\Http\Controllers\Api\V1\Auth\OtpController;
 use App\Http\Controllers\Api\V1\Auth\SessionController;
@@ -14,6 +15,7 @@ use App\Http\Controllers\Api\V1\Family\DataExportController;
 use App\Http\Controllers\Api\V1\Family\LearnerController;
 use App\Http\Controllers\Api\V1\Family\OwnLoginController;
 use App\Http\Controllers\Api\V1\Learning\ApsController;
+use App\Http\Controllers\Api\V1\Learning\AskTeacherController;
 use App\Http\Controllers\Api\V1\Learning\AssessmentController;
 use App\Http\Controllers\Api\V1\Learning\AvatarController;
 use App\Http\Controllers\Api\V1\Learning\BursariesController;
@@ -46,6 +48,7 @@ use App\Http\Controllers\Api\V1\PublicController;
 use App\Http\Controllers\Api\V1\SchoolLinkController;
 use App\Http\Controllers\Api\V1\TeacherController;
 use App\Http\Controllers\Api\V1\WhatsAppWebhookController;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->name('api.v1.')->group(function (): void {
@@ -162,6 +165,15 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         Route::put('teacher/profile', [TeacherController::class, 'save'])->middleware('throttle:30,1')->name('teacher.profile.save');
         Route::post('teacher/documents/{kind}', [TeacherController::class, 'upload'])->where('kind', '[a-z_]+')->middleware('throttle:20,1')->name('teacher.documents');
         Route::post('teacher/submit', [TeacherController::class, 'submit'])->name('teacher.submit');
+        // Sprint 17A: Ask a Teacher.
+        Route::match(['get', 'put'], 'teacher/availability', [TeacherController::class, 'availability'])->name('teacher.availability');
+        Route::get('teacher/lessons', [TeacherController::class, 'lessons'])->name('teacher.lessons');
+        Route::post('teacher/lessons/{lesson:uuid}/cancel', [TeacherController::class, 'cancelLesson'])->name('teacher.lessons.cancel');
+        Route::get('learners/{learner}/teachers', [AskTeacherController::class, 'index'])->name('learners.teachers');
+        Route::get('learners/{learner}/teachers/{teacher}', [AskTeacherController::class, 'show'])->withoutScopedBindings()->whereNumber('teacher')->name('learners.teachers.show');
+        Route::post('learners/{learner}/lessons', [AskTeacherController::class, 'book'])->middleware('throttle:20,1')->name('learners.lessons.book');
+        Route::post('learners/{learner}/lessons/{lesson:uuid}/cancel', [AskTeacherController::class, 'cancel'])->withoutScopedBindings()->name('learners.lessons.cancel');
+        Route::get('me/wallet', fn (Request $r) => response()->json(['data' => app(FamilyWallet::class)->statement($r->user())]))->name('me.wallet');
         Route::get('learners/{learner}/bursaries', [BursariesController::class, 'index'])->name('learners.bursaries');
         Route::get('learners/{learner}/cv', [CvController::class, 'show'])->name('learners.cv');
         Route::put('learners/{learner}/cv', [CvController::class, 'save'])->middleware('throttle:30,1')->name('learners.cv.save');
