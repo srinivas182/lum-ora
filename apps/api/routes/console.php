@@ -7,6 +7,7 @@ use App\Domain\Identity\TokenIssuer;
 use App\Domain\Mastery\MasteryService;
 use App\Domain\Notifications\Notifier;
 use App\Domain\Plan\PlanGenerator;
+use App\Domain\Safety\SafetyQueue;
 use App\Models\LearnerProfile;
 use App\Models\MessageLog;
 use App\Models\OtpChallenge;
@@ -109,3 +110,7 @@ Schedule::command('notifications:weekly-summary')->hourly()->sundays()->timezone
 Schedule::command('careers:top-up --limit=25')->dailyAt('04:10')->name('careers-top-up')->withoutOverlapping();
 Schedule::command('careers:recheck --limit=25')->weeklyOn(2, '04:20')->name('careers-recheck')->withoutOverlapping();
 Schedule::command('career-videos:run')->everyTenMinutes()->name('career-videos')->withoutOverlapping();
+
+// Sprint 11D: new flags reach the Trust & Safety queue every 10 minutes (and when HQ opens it).
+Schedule::call(fn () => app(SafetyQueue::class)->sync())
+    ->name('safety-sync')->everyTenMinutes()->withoutOverlapping();

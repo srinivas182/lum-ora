@@ -120,6 +120,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('hq.content.edit', fn (User $user): bool => $user->hasAnyRole([Role::HqAdmin->value, Role::ContentEditor->value]));
         Gate::define('hq.ai', $admin);
         Gate::define('hq.safety', fn (User $user): bool => $user->hasAnyRole([Role::HqAdmin->value, Role::Support->value]));
+        Gate::define('hq.insights', fn (User $user): bool => $user->hasAnyRole([Role::HqAdmin->value, Role::Support->value]));
         Gate::define('hq.schools', fn (User $user): bool => $user->hasAnyRole([Role::HqAdmin->value, Role::Support->value]));
         Gate::define('hq.audit', fn (User $user): bool => $user->hasAnyRole([Role::HqAdmin->value, Role::Support->value]));
 
