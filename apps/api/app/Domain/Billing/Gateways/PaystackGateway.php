@@ -6,9 +6,11 @@ namespace App\Domain\Billing\Gateways;
 
 use App\Domain\Billing\CheckoutRedirect;
 use App\Domain\Billing\CheckoutRequest;
+use App\Domain\Billing\Contracts\OneOffGateway;
 use App\Domain\Billing\Contracts\PaymentGateway;
 use App\Domain\Billing\GatewayEvent;
 use App\Domain\Billing\InvalidWebhook;
+use App\Domain\Billing\OneOffCheckout;
 use App\Domain\Integrations\ConnectionTestResult;
 use App\Domain\Integrations\Contracts\ConnectionTester;
 use App\Domain\Integrations\IntegrationManager;
@@ -33,7 +35,7 @@ use Throwable;
  * - Renewal amount changes: disable the old subscription and create one on the
  *   new plan with the saved card authorisation, starting at the next renewal.
  */
-final class PaystackGateway implements ConnectionTester, PaymentGateway
+final class PaystackGateway implements ConnectionTester, OneOffGateway, PaymentGateway
 {
     private const API = 'https://api.paystack.co';
 
@@ -68,6 +70,19 @@ final class PaystackGateway implements ConnectionTester, PaymentGateway
         return new CheckoutRedirect((string) $response->json('data.authorization_url'));
     }
 
+    public function oneOff(OneOffCheckout $checkout): CheckoutRedirect
+    {
+        if ($checkout->payer->email === null) {
+            throw new RuntimeException('Paystack needs an email address for receipts. Add one in Account & security, or choose another way to pay.');
+        }
+        $response = $this->client()->post(self::API.'/transaction/initialize', [
+            'email' => $checkout->payer->email, 'amount' => $checkout->amountCents, 'currency' => 'ZAR', 'callback_url' => $checkout->returnUrl,
+            'reference' => $checkout->reference(), 'metadata' => ['topup_id' => $checkout->topupId, 'cancel_action' => $checkout->cancelUrl],
+        ])->throw();
+
+        return new CheckoutRedirect((string) $response->json('data.authorization_url'));
+    }
+
     public function events(Request $request): array
     {
         $secret = (string) ($this->credentials()['secret_key'] ?? '');
@@ -78,6 +93,12 @@ final class PaystackGateway implements ConnectionTester, PaymentGateway
 
         $event = (string) $request->input('event');
         $data = (array) $request->input('data', []);
+        $topup = data_get($data, 'metadata.topup_id');
+        if (is_numeric($topup)) { // Sprint 17B: a lesson wallet top-up
+            return $event === 'charge.success'
+                ? [new GatewayEvent(GatewayEvent::PAYMENT_SUCCEEDED, 'charge-'.data_get($data, 'id'), null, null, (string) data_get($data, 'reference'), (int) data_get($data, 'amount', 0), ['topup_id' => (int) $topup])]
+                : [];
+        }
         $subscriptionId = $this->ourSubscriptionId($data);
         $code = data_get($data, 'subscription_code') ?? data_get($data, 'subscription.subscription_code');
 

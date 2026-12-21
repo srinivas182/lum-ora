@@ -957,6 +957,9 @@ export const en = {
   "tch.st.cancelled": "Cancelled",
   "tch.with": "with {name}",
   "tch.languages": "Teaches in {langs}",
+  "tch.question2": "Something wrong? Tell Lumora",
+  "tch.questionAsk": "What went wrong with this lesson? Lumora will look at it within 2 working days.",
+  "tch.questionSent": "Thanks. Lumora will look at it.",
 } as const;
 
 export type Strings = { [K in keyof typeof en]: string };

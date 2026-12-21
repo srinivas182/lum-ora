@@ -108,3 +108,14 @@ function signInHq(User $user, string $secret): void
     test()->post('/hq/sign-in', ['email' => $user->email, 'password' => 'staff-passphrase-1'])->assertRedirect('/hq/two-factor');
     test()->post('/hq/two-factor', ['code' => app(TwoFactor::class)->codeAt($secret, time())])->assertRedirect('/hq');
 }
+
+/** A Yoco Checkout webhook signed with Standard Webhooks. */
+function yocoHook(string $secret, array $body, ?int $time = null): array
+{
+    $json = json_encode($body);
+    $id = 'msg_'.bin2hex(random_bytes(4));
+    $ts = (string) ($time ?? time());
+    $sig = base64_encode(hash_hmac('sha256', "{$id}.{$ts}.{$json}", base64_decode(substr($secret, 6)), true));
+
+    return [$json, ['CONTENT_TYPE' => 'application/json', 'HTTP_WEBHOOK_ID' => $id, 'HTTP_WEBHOOK_TIMESTAMP' => $ts, 'HTTP_WEBHOOK_SIGNATURE' => "v1,{$sig}"]];
+}

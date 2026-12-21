@@ -21,6 +21,8 @@ export default function Teachers({ learner }: LearnPageProps) {
     const [filters, setFilters] = useState({ subject: '', language: '', q: '' });
     const [subjects, setSubjects] = useState<{ code: string; name: string }[]>([]);
     const [open, setOpen] = useState<TeacherDetail | null>(null);
+    const [disputing, setDisputing] = useState<string | null>(null);
+    const [reason, setReason] = useState('');
     const [message, setMessage] = useState<string | null>(null);
 
     const load = () => {
@@ -91,7 +93,19 @@ export default function Teachers({ learner }: LearnPageProps) {
                         ))}
                         {home.lessons.past.length > 0 && <h3 className="text-xs font-bold uppercase tracking-wide" style={{ color: w.colors.textMuted }}>{t('tch.past')}</h3>}
                         {home.lessons.past.slice(0, 8).map((l) => (
-                            <p key={l.uuid} className="text-sm">{lessonTime(l.starts_at)} · {l.subject} · {tk(`tch.st.${l.status}`)}</p>
+                            <div key={l.uuid} className="text-sm">
+                                <p>{lessonTime(l.starts_at)} · {l.subject} · {tk(`tch.st.${l.status}`)}</p>
+                                {l.status === 'completed' && l.dispute_until && new Date(l.dispute_until) > new Date() && (
+                                    <button type="button" className="text-xs font-bold underline" onClick={() => setDisputing(disputing === l.uuid ? null : l.uuid)}>{t('tch.question2')}</button>
+                                )}
+                                {disputing === l.uuid && (
+                                    <div className="mt-1 space-y-2">
+                                        <textarea value={reason} onChange={(e) => setReason(e.target.value)} maxLength={1000} rows={3} aria-label={t('tch.questionAsk')} placeholder={t('tch.questionAsk')} className="w-full rounded-2xl border border-lumora-line p-2 text-sm" />
+                                        <button type="button" disabled={reason.trim().length < 10} className="rounded-full bg-lumora-charcoal px-4 py-1.5 text-sm font-bold text-white disabled:opacity-50"
+                                            onClick={() => void api('POST', `${base}/lessons/${l.uuid}/dispute`, { reason }).then(() => { setDisputing(null); setReason(''); setMessage(t('tch.questionSent')); load(); })}>{t('tch.question2')}</button>
+                                    </div>
+                                )}
+                            </div>
                         ))}
                     </aside>
                 </div>

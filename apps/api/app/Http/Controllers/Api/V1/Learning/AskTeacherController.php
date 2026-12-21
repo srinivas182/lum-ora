@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Api\V1\Learning;
 use App\Domain\Learners\AgeWorld;
 use App\Domain\Learners\LearnerSession;
 use App\Domain\Lessons\LessonBooking;
+use App\Domain\Lessons\LessonMoney;
 use App\Domain\Teachers\TeacherOnboarding;
 use App\Domain\Wallet\FamilyWallet;
 use App\Http\Controllers\Controller;
@@ -63,6 +64,16 @@ final class AskTeacherController extends Controller
         Gate::authorize('personalise', $learner);
         abort_unless($lesson->learner_profile_id === $learner->id, 404);
         $this->booking->cancel($lesson, $this->user($request), 'learner', $request->validate(['reason' => ['nullable', 'string', 'max:300']])['reason'] ?? null);
+
+        return response()->json(['data' => $this->booking->view($lesson->refresh())]);
+    }
+
+    /** Sprint 17B: question a finished lesson within 48 hours. */
+    public function dispute(Request $request, LearnerProfile $learner, Lesson $lesson, LessonMoney $money): JsonResponse
+    {
+        Gate::authorize('personalise', $learner);
+        abort_unless($lesson->learner_profile_id === $learner->id, 404);
+        $money->dispute($lesson, $this->user($request), (string) $request->validate(['reason' => ['required', 'string', 'min:10', 'max:1000']])['reason']);
 
         return response()->json(['data' => $this->booking->view($lesson->refresh())]);
     }

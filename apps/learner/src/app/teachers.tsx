@@ -29,6 +29,8 @@ export default function TeachersScreen() {
   const [open, setOpen] = useState<TeacherDetail | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [disputing, setDisputing] = useState<string | null>(null);
+  const [reason, setReason] = useState('');
 
   const load = useCallback(() => {
     if (!base) return;
@@ -96,7 +98,23 @@ export default function TeachersScreen() {
                 {l.can_cancel && <Pressable accessibilityRole="button" onPress={() => cancel(l)}><Text style={[styles.small, { color: c.accentText, fontFamily: fontFamily.bodyBold }]}>{l.free_cancel ? t('tch.cancelFree') : t('tch.cancel')}</Text></Pressable>}
               </View>
             ))}
-            {home.lessons.past.slice(0, 8).map((l) => <Text key={l.uuid} style={[styles.small, { color: c.text }]}>{lessonTime(l.starts_at)} · {l.subject} · {tk(`tch.st.${l.status}`)}</Text>)}
+            {home.lessons.past.slice(0, 8).map((l) => (
+              <View key={l.uuid}>
+                <Text style={[styles.small, { color: c.text }]}>{lessonTime(l.starts_at)} · {l.subject} · {tk(`tch.st.${l.status}`)}</Text>
+                {l.status === 'completed' && !!l.dispute_until && new Date(l.dispute_until) > new Date() && (
+                  <Pressable accessibilityRole="button" onPress={() => setDisputing(l.uuid)}><Text style={[styles.small, { color: c.accentText, fontFamily: fontFamily.bodyBold }]}>{t('tch.question2')}</Text></Pressable>
+                )}
+                {disputing === l.uuid && (
+                  <View style={{ gap: 6 }}>
+                    <TextInput value={reason} onChangeText={setReason} maxLength={1000} multiline placeholder={t('tch.questionAsk')} placeholderTextColor={c.textMuted} accessibilityLabel={t('tch.questionAsk')} style={[styles.input, { borderColor: c.border, color: c.text }]} />
+                    <Pressable accessibilityRole="button" disabled={reason.trim().length < 10} onPress={() => { if (base) request('POST', `${base}/lessons/${l.uuid}/dispute`, { reason }, token).then(() => { setDisputing(null); setReason(''); setMessage(t('tch.questionSent')); load(); }).catch((e) => setError(messageOf(e))); }}
+                      style={[styles.button, { backgroundColor: c.primary, minHeight: 40, opacity: reason.trim().length < 10 ? 0.5 : 1 }]}>
+                      <Text style={[styles.bold, { color: c.onPrimary }]}>{t('tch.question2')}</Text>
+                    </Pressable>
+                  </View>
+                )}
+              </View>
+            ))}
           </View>
         </View>
       )}

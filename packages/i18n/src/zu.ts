@@ -961,4 +961,7 @@ export const zu: Partial<Strings> = {
   "tch.st.cancelled": "Kukhanseliwe",
   "tch.with": "no-{name}",
   "tch.languages": "Ufundisa nge-{langs}",
+  "tch.question2": "Kukhona okungalungile? Tshela iLumora",
+  "tch.questionAsk": "Yini engahambanga kahle kulesi sifundo? ILumora izokubheka ezinsukwini zomsebenzi ezi-2.",
+  "tch.questionSent": "Siyabonga. ILumora izokubheka.",
 };

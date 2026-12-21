@@ -1,8 +1,8 @@
 import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Card, Row, Toggle } from '@/components/grown-up-ui';
-import { MASTERY_LABEL, messageOf, request, type Approval, type ChildDashboard, type FamilyDashboard } from '@/lib/api';
+import { API_URL, MASTERY_LABEL, messageOf, request, type Approval, type ChildDashboard, type FamilyDashboard } from '@/lib/api';
 import { tr } from '@/i18n/tr';
 import { fontFamily } from '@/theme/world';
 
@@ -44,10 +44,7 @@ export function FamilyOverview({ token }: { token: string | null }) {
   return (
     <>
       <Approvals items={data.approvals} token={token} onDone={load} />
-      <Card title="Lesson wallet">
-        <Text style={styles.wallet}>R{((data.wallet_cents ?? 0) / 100).toFixed(2)}</Text>
-        <Text style={styles.walletNote}>Lessons with Lumora teachers are paid from here. The price is held when a lesson is booked and returned if it’s cancelled in time.</Text>
-      </Card>
+      <LessonWallet balance={data.wallet_cents ?? 0} token={token} />
       <Card title={tr('ui.this-week')}>
         {data.children.map((c) => (
           <Pressable key={c.uuid} accessibilityRole="button" onPress={() => router.push(`/family/${c.uuid}`)} style={styles.child}>
@@ -138,7 +135,55 @@ export function ChildOverview({ learnerUuid, name, token }: { learnerUuid: strin
 
 const BREAKS: (number | null)[] = [null, 10, 15, 20, 30, 45, 60, 0];
 
+const GATEWAY_NAME: Record<string, string> = { yoco: 'Card (Yoco)', paystack: 'Card or EFT (Paystack)' };
+
+/** Sprint 17B: the family lesson wallet, with top-ups through the payment gateways (opened in the browser). */
+function LessonWallet({ balance, token }: { balance: number; token: string | null }) {
+  const [open, setOpen] = useState(false);
+  const [info, setInfo] = useState<{ gateways: string[]; amounts: number[] } | null>(null);
+  const [amount, setAmount] = useState(20000);
+  const [gateway, setGateway] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    if (!open || info) return;
+    request<{ data: { gateways: string[]; amounts: number[] } }>('GET', '/me/wallet', undefined, token).then((r) => { setInfo(r.data); setGateway(r.data.gateways[0] ?? ''); }).catch((e) => setError(messageOf(e)));
+  }, [open, info, token]);
+  const pay = async () => {
+    setError(null);
+    try {
+      const r = await request<{ data: { url: string } }>('POST', '/me/wallet/topups', { amount_cents: amount, gateway, return_url: `${API_URL}/parent` }, token);
+      await Linking.openURL(r.data.url);
+    } catch (e) { setError(messageOf(e)); }
+  };
+  const chip = (label: string, on: boolean, onPress: () => void, key: string) => (
+    <Pressable key={key} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={onPress} style={[styles.walletChip, on && styles.walletChipOn]}>
+      <Text style={styles.walletChipText}>{label}</Text>
+    </Pressable>
+  );
+  return (
+    <Card title="Lesson wallet">
+      <Text style={styles.wallet}>R{(balance / 100).toFixed(2)}</Text>
+      <Text style={styles.walletNote}>Lessons with Lumora teachers are paid from here. The price is held when a lesson is booked and returned if it’s cancelled in time.</Text>
+      <Pressable accessibilityRole="button" onPress={() => setOpen(!open)} style={styles.walletButton}><Text style={styles.walletButtonText}>{open ? 'Close' : 'Top up'}</Text></Pressable>
+      {open && info && (info.gateways.length === 0 ? <Text style={styles.walletNote}>Top-ups aren’t switched on yet. You can pay by EFT; Lumora adds it to the wallet.</Text> : (
+        <View style={{ gap: 8 }}>
+          <View style={styles.walletRow}>{info.amounts.map((a) => chip(`R${a / 100}`, amount === a, () => setAmount(a), String(a)))}</View>
+          <View style={styles.walletRow}>{info.gateways.map((g) => chip(GATEWAY_NAME[g] ?? g, gateway === g, () => setGateway(g), g))}</View>
+          <Pressable accessibilityRole="button" onPress={() => void pay()} style={styles.walletButton}><Text style={styles.walletButtonText}>Pay R{amount / 100}</Text></Pressable>
+        </View>
+      ))}
+      {error && <Text style={[styles.walletNote, { color: '#B42318' }]}>{error}</Text>}
+    </Card>
+  );
+}
+
 const styles = StyleSheet.create({
+  walletButton: { alignSelf: 'flex-start', backgroundColor: '#17202D', borderRadius: 999, paddingHorizontal: 18, paddingVertical: 10, marginTop: 6 },
+  walletButtonText: { fontFamily: fontFamily.bodyBold, color: '#FFFFFF', fontSize: 14 },
+  walletRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  walletChip: { borderWidth: 1, borderColor: '#E3E7EE', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 7 },
+  walletChipOn: { backgroundColor: '#FFF1C2', borderColor: '#17202D' },
+  walletChipText: { fontFamily: fontFamily.bodyBold, fontSize: 13, color: '#17202D' },
   wallet: { fontFamily: fontFamily.heading, fontSize: 26, color: '#17202D' },
   walletNote: { fontFamily: fontFamily.body, fontSize: 13, color: '#647084' },
   body: { fontFamily: 'DMSans_400Regular', fontSize: 14, color: '#17202D' },

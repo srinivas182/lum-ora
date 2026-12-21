@@ -6,6 +6,7 @@ use App\Domain\Bursaries\Bursaries;
 use App\Domain\Content\ContentCoverage;
 use App\Domain\Identity\TokenIssuer;
 use App\Domain\Lessons\LessonBooking;
+use App\Domain\Lessons\LessonMoney;
 use App\Domain\Mastery\MasteryService;
 use App\Domain\Notifications\Notifier;
 use App\Domain\Plan\PlanGenerator;
@@ -109,6 +110,8 @@ Schedule::call(fn () => app(Notifier::class)->releaseHeld())->name('notification
 Schedule::command('notifications:daily reminders')->dailyAt('16:00')->timezone('Africa/Johannesburg')->name('lesson-reminders')->withoutOverlapping();
 Schedule::command('notifications:daily birthdays')->dailyAt('06:30')->timezone('Africa/Johannesburg')->name('turning-14')->withoutOverlapping();
 Schedule::command('notifications:weekly-summary')->hourly()->sundays()->timezone('Africa/Johannesburg')->name('weekly-summary')->withoutOverlapping();
+Schedule::call(fn () => app(LessonMoney::class)->sweep())->name('lesson-money')->hourly()->withoutOverlapping();
+Schedule::call(fn () => app(LessonMoney::class)->buildPayouts())->name('teacher-payouts')->monthlyOn(1, '06:00')->timezone('Africa/Johannesburg');
 Schedule::call(fn () => app(LessonBooking::class)->sweep())->name('lesson-requests-expire')->everyFifteenMinutes()->withoutOverlapping();
 Schedule::call(fn () => app(Bursaries::class)->sendReminders())->name('bursary-reminders')->dailyAt('08:00')->timezone('Africa/Johannesburg')->withoutOverlapping();
 Schedule::command('careers:top-up --limit=25')->dailyAt('04:10')->name('careers-top-up')->withoutOverlapping();
