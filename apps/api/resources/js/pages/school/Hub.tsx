@@ -80,7 +80,7 @@ export default function Hub(props: Props) {
                     ) : (
                         <Staff {...props} />
                     )}
-                    <p className="text-sm text-lumora-muted">Progress, weak topics and time on Lumora for each class arrive next. Schools never see private chats, payments or a learner’s family details.</p>
+                    <p className="text-sm text-lumora-muted">Open a class to see progress, weak topics and time on Lumora. Schools never see private chats, payments or a learner’s family details.</p>
                 </main>
             </div>
         </>
@@ -152,7 +152,10 @@ function ClassCard({ c, admin, grades, educators }: { c: ClassRow; admin: boolea
                     {c.learners.map((l) => <li key={l.uuid} className="flex items-center justify-between rounded-xl bg-lumora-canvas px-3 py-2 text-sm"><span className="font-bold">{l.name}</span><span className="text-lumora-muted">{l.grade ?? ''}</span></li>)}
                 </ul>
             )}
-            {admin && <button type="button" onClick={() => setEditing(true)} className="text-sm font-bold underline">Edit class</button>}
+            <div className="flex flex-wrap gap-4">
+                <Link href={`/school/classes/${c.uuid}/view`} className="rounded-xl bg-lumora-charcoal px-4 py-2 text-sm font-bold text-white">Open progress</Link>
+                {admin && <button type="button" onClick={() => setEditing(true)} className="text-sm font-bold underline">Edit class</button>}
+            </div>
         </Card>
     );
 }

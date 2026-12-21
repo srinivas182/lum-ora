@@ -82,6 +82,9 @@ Route::middleware(['auth', 'role:school_admin|school_educator', 'idle:parent'])-
     Route::post('/classes', [SchoolPortalController::class, 'saveClass'])->name('classes.store');
     Route::put('/classes/{class}', [SchoolPortalController::class, 'saveClass'])->name('classes.update');
     Route::post('/classes/{class}/code', [SchoolPortalController::class, 'newCode'])->name('classes.code');
+    Route::get('/classes/{class}/view', [SchoolPortalController::class, 'classView'])->whereUuid('class')->name('classes.view');
+    Route::get('/classes/{class}/export.csv', [SchoolPortalController::class, 'export'])->whereUuid('class')->middleware('throttle:20,1')->name('classes.export');
+    Route::get('/classes/{class}/learners/{learner}', [SchoolPortalController::class, 'learnerView'])->whereUuid('class')->whereUuid('learner')->name('classes.learner');
     Route::post('/staff/invitations', [SchoolPortalController::class, 'invite'])->name('staff.invite');
     Route::delete('/staff/invitations/{invitation}', [SchoolPortalController::class, 'revokeInvitation'])->whereNumber('invitation')->name('staff.invitations.revoke');
     Route::delete('/staff/{member}', [SchoolPortalController::class, 'removeStaff'])->whereNumber('member')->name('staff.remove');
