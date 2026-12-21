@@ -163,6 +163,12 @@ final class LearnController extends Controller
         return $this->page($request, 'learn/SubjectGuide');
     }
 
+    /** The bursary finder (Sprint 15). */
+    public function bursaries(Request $request): Response|RedirectResponse
+    {
+        return $this->page($request, 'learn/Bursaries');
+    }
+
     /** My APS (Sprint 14A). */
     public function aps(Request $request): Response|RedirectResponse
     {

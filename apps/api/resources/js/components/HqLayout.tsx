@@ -34,6 +34,7 @@ export default function HqLayout({ title, children, actions }: { title: string; 
             { href: '/hq/strengths', label: 'Strengths', show: !!auth?.can.content },
             { href: '/hq/discovery', label: 'Discovery', show: !!auth?.can.content },
             { href: '/hq/careers', label: 'Careers', show: !!auth?.can.content },
+            { href: '/hq/bursaries', label: 'Bursaries', show: !!auth?.can.content },
             { href: '/hq/simulations', label: 'Simulations', show: !!auth?.can.content },
             { href: '/hq/universities', label: 'Universities', show: !!auth?.can.content },
             { href: '/hq/skills', label: 'Skills', show: !!auth?.can.content },

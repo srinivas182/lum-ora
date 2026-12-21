@@ -49,6 +49,7 @@ export default function Careers({ learner }: LearnPageProps) {
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <h1 className="font-display text-3xl font-extrabold">{t('careers.all')}</h1>
                 <div className="flex flex-wrap gap-2">
+                {learner.age >= 13 && <Link href="/learn/bursaries" className="rounded-2xl px-4 py-2 font-bold" style={{ background: w.colors.accentSoft, color: w.colors.text }}>💰 {t('bur.open')}</Link>}
                 <Link href="/learn/subject-guide" className="rounded-2xl px-4 py-2 font-bold" style={{ background: w.colors.accentSoft, color: w.colors.text }}>🧭 {t('sg.open')}</Link>
                 <Link href="/learn/aps" className="rounded-2xl px-4 py-2 font-bold" style={{ background: w.colors.accentSoft, color: w.colors.text }}>🎓 {t('aps.open')}</Link>
                 </div>

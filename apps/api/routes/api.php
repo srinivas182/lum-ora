@@ -16,6 +16,7 @@ use App\Http\Controllers\Api\V1\Family\OwnLoginController;
 use App\Http\Controllers\Api\V1\Learning\ApsController;
 use App\Http\Controllers\Api\V1\Learning\AssessmentController;
 use App\Http\Controllers\Api\V1\Learning\AvatarController;
+use App\Http\Controllers\Api\V1\Learning\BursariesController;
 use App\Http\Controllers\Api\V1\Learning\CalendarController;
 use App\Http\Controllers\Api\V1\Learning\CareersController;
 use App\Http\Controllers\Api\V1\Learning\CoachController;
@@ -154,6 +155,8 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         Route::get('learners/{learner}/careers', [CareersController::class, 'index'])->name('learners.careers.index');
         Route::get('learners/{learner}/careers/{career:slug}', [CareersController::class, 'show'])->withoutScopedBindings()->name('learners.careers.show');
         Route::get('learners/{learner}/aps', [ApsController::class, 'show'])->name('learners.aps');
+        Route::get('learners/{learner}/bursaries', [BursariesController::class, 'index'])->name('learners.bursaries');
+        Route::match(['post', 'delete'], 'learners/{learner}/bursaries/{bursary:slug}/save', [BursariesController::class, 'save'])->withoutScopedBindings()->name('learners.bursaries.save');
         Route::get('learners/{learner}/subject-guide', [SubjectGuideController::class, 'show'])->name('learners.subject-guide');
         Route::post('learners/{learner}/subject-guide/compare', [SubjectGuideController::class, 'compare'])->middleware('throttle:60,1')->name('learners.subject-guide.compare');
         Route::put('learners/{learner}/aps/marks', [ApsController::class, 'save'])->middleware('throttle:30,1')->name('learners.aps.marks');
