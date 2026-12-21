@@ -659,6 +659,18 @@ export interface ApsCheck { status: 'meets' | 'close' | 'not_yet'; aps_needed: n
 export interface ApsProgramme extends StudyProgramme { now: ApsCheck; target: ApsCheck | null }
 export interface ApsReport { marks: ApsMark[]; has_target: boolean; universities: ApsUniversity[]; programmes: ApsProgramme[]; subjects: { code: string; name: string }[] }
 
+/** Sprint 16A: the digital CV. */
+export interface CvActivity { title: string; where: string | null; year: string | null; detail: string | null }
+export type CvSection = 'school' | 'subjects' | 'marks' | 'strengths' | 'projects' | 'badges' | 'careers' | 'activities';
+export interface CvEditable { display_name: string | null; headline: string | null; about: string | null; activities: CvActivity[]; contact_email: string | null; sections: Record<CvSection, boolean> }
+export interface CvDocument {
+  name: string; headline: string | null; about: string | null; contact_email: string | null; grade: string | null; school: string | null; language: string;
+  subjects: { name: string; mark: number | null }[]; strengths: string[]; projects: { title: string; summary: string | null; skill: string; done: string | null }[];
+  badges: string[]; careers: string[]; activities: CvActivity[]; milestones: { topics_mastered: number; challenges: number; learning_days: number }; updated: string;
+}
+export interface CvLink { id: number; hint: string; expires_at: string; active: boolean; views: number; last_viewed_at: string | null }
+export interface CvView { cv: CvEditable; document: CvDocument; links: CvLink[]; can_edit: boolean; contact_allowed: boolean; sections: CvSection[]; link_days: number[] }
+
 /** Sprint 15: bursaries. */
 export interface BursaryItem {
   slug: string; name: string; provider: string; description: string | null; requirements: string | null;

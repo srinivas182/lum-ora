@@ -236,6 +236,12 @@ All third-party providers are configured in **HQ → Integrations**, never in se
 - `Domain\Bursaries\Bursaries`: `save` (fingerprint; a change returns to draft), `verify`, `unpublish`, `importCsv`, `search` (published, verified, not closed; JSON filters; "for you" via `fieldForOfo` on saved careers' OFO codes), `setSaved`, `sendReminders` (scheduled 08:00 SAST, `Notifier` type `bursary_deadline`, params `[name, date]`).
 - API `GET learners/{l}/bursaries`, `POST|DELETE learners/{l}/bursaries/{slug}/save` (age 13+). HQ → Bursaries under `hq.content`.
 
+## 4ag. Digital CV (Sprint 16A)
+
+- `learner_cvs` (one per learner: display name, headline, about, activities, contact e-mail from 16, section switches) and `cv_share_links` (sha-256 of a 32-character token, hint, expiry 7/30/90 days, revoked_at, views).
+- `Domain\Cv\DigitalCv`: `editable`, `save` (moderated), `document` (assembled from subjects, `learner_marks`, `StrengthMap::forLearner`, `Portfolio::show`, saved careers), `pdf` (Dompdf, remote resources off, Blade `cv.document`), `createLink` (max 5 live; notifies the parent, type `cv_shared`), `revoke`, `resolve` (counts views).
+- API `GET|PUT learners/{l}/cv`, `GET …/cv/pdf`, `POST …/cv/links`, `DELETE …/cv/links/{id}`; web `/learn/cv`, `/learn/cv/pdf`; public `/cv/{token}` and `/cv/{token}/pdf` (throttled, `X-Robots-Tag: noindex`). New dependency: `dompdf/dompdf` ^3.1; app: `expo-sharing`.
+
 ## 5. API
 
 Versioned under `/api/v1`, JSON, rate-limited to 120 requests per minute per user or IP.

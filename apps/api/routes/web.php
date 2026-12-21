@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\V1\Family\DataExportController;
 use App\Http\Controllers\DesignSystemController;
 use App\Http\Controllers\NotificationStopController;
+use App\Http\Controllers\Web\CvShareController;
 use App\Http\Controllers\Web\Hq\HqAiController;
 use App\Http\Controllers\Web\Hq\HqAuthController;
 use App\Http\Controllers\Web\Hq\HqBadgesController;
@@ -75,6 +76,8 @@ Route::middleware(['auth', 'role:parent|learner'])->prefix('learn')->name('learn
     Route::get('/simulations/{key}', [LearnController::class, 'simulation'])->name('simulation');
     Route::get('/aps', [LearnController::class, 'aps'])->name('aps');
     Route::get('/bursaries', [LearnController::class, 'bursaries'])->name('bursaries');
+    Route::get('/cv', [LearnController::class, 'cv'])->name('cv');
+    Route::get('/cv/pdf', [LearnController::class, 'cvPdf'])->middleware('throttle:20,1')->name('cv.pdf');
     Route::get('/subject-guide', [LearnController::class, 'subjectGuide'])->name('subject-guide');
     Route::get('/{door}', [LearnController::class, 'door'])->whereIn('door', ['explore', 'learn', 'build'])->name('door');
 });
@@ -241,3 +244,9 @@ Route::prefix('hq')->name('hq.')->group(function (): void {
 
 // One-tap opt-out from a message (Sprint 6D): signed links in summaries.
 Route::get('/notifications/stop/{user}/{type}', NotificationStopController::class)->middleware('throttle:30,1')->name('notifications.stop');
+
+// Sprint 16A: public CV share links (expiring, revocable, not indexed).
+Route::middleware('throttle:60,1')->group(function (): void {
+    Route::get('/cv/{token}', [CvShareController::class, 'show'])->where('token', '[A-Za-z0-9]{32}')->name('cv.share');
+    Route::get('/cv/{token}/pdf', [CvShareController::class, 'pdf'])->where('token', '[A-Za-z0-9]{32}')->name('cv.share.pdf');
+});
