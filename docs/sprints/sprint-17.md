@@ -65,3 +65,20 @@ Phase 2 (Guide) · Weeks 35–36 · Teams A and B · **Status: spec written 21 D
 | Where | "Ask a teacher" on Home (8–18) on the website and the app; the wallet balance on the parent dashboard |
 | Notifications | `lesson_update` to the parent, learner and teacher: booked, approved, cancelled |
 | Fix | HQ → Notifications now also lists teacher and everyone types (they were hidden) |
+
+## 3b. What 17B delivered (PR #59)
+
+| Spec item | Status |
+|---|---|
+| Wallet top-ups through the payment gateways (R100 / R200 / R500 / R1 000, R50–R5 000) | Done: Yoco and Paystack (one-off checkout, webhook settles once, replay-safe). Peach, Ozow, PayU and PayFast don't offer one-off top-ups in Lumora yet; HQ → Lessons & payouts → *Payment received by EFT* covers them. |
+| Release to the teacher 48 hours after the lesson, less commission (default 20%) | Done: hourly `lesson-money` job. |
+| Teacher no-show (learner joined, teacher didn't) → refund | Done, automatic. |
+| "Something wrong? Tell Lumora" within 48 hours | Done on web and app for learner and parent; HQ refunds or releases with a note sent to the family. |
+| Monthly payouts | Done: built on the 1st at 06:00 SAST from released lessons; bank CSV (account numbers decrypted only for the export, export logged, spreadsheet-formula safe); mark paid with bank reference; teacher notified. |
+| Teacher bank details | Done: encrypted at rest; only the last 4 digits are shown again. |
+| Teacher earnings | Done on web and app: waiting (48 h), next payout, payout history. |
+| Parent wallet | Done on web and app: balance, top-up, statement. |
+
+Security: the wallet and top-ups are for grown-ups only (guardian tokens; not a child's token or the child session on the web). Top-up return URLs are limited to the Lumora site or the app.
+
+Tests: `LessonMoneyTest` (6). Full suite 534 passing.

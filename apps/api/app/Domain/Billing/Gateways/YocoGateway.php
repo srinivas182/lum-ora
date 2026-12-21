@@ -7,8 +7,10 @@ namespace App\Domain\Billing\Gateways;
 use App\Domain\Billing\BillingException;
 use App\Domain\Billing\CheckoutRedirect;
 use App\Domain\Billing\CheckoutRequest;
+use App\Domain\Billing\Contracts\OneOffGateway;
 use App\Domain\Billing\GatewayEvent;
 use App\Domain\Billing\InvalidWebhook;
+use App\Domain\Billing\OneOffCheckout;
 use App\Domain\Integrations\ConnectionTestResult;
 use App\Domain\Integrations\Contracts\ConnectionTester;
 use App\Domain\Integrations\ProviderDefinition;
@@ -28,7 +30,7 @@ use Throwable;
  *   webhook and stores its secret, so HQ never copies it by hand.
  * - Refunds: full refunds only (Yoco does not take partial refunds).
  */
-final class YocoGateway extends PrepaidGateway implements ConnectionTester
+final class YocoGateway extends PrepaidGateway implements ConnectionTester, OneOffGateway
 {
     private const API = 'https://payments.yoco.com/api';
 
@@ -53,6 +55,19 @@ final class YocoGateway extends PrepaidGateway implements ConnectionTester
         return new CheckoutRedirect((string) $response->json('redirectUrl'));
     }
 
+    public function oneOff(OneOffCheckout $checkout): CheckoutRedirect
+    {
+        $response = $this->http->withToken($this->credentials()['secret_key'] ?? '')->acceptJson()->asJson()->timeout(20)
+            ->withHeaders(['Idempotency-Key' => 'lum-top-'.$checkout->topupId])
+            ->post(self::API.'/checkouts', [
+                'amount' => $checkout->amountCents, 'currency' => 'ZAR',
+                'successUrl' => $checkout->returnUrl, 'cancelUrl' => $checkout->cancelUrl, 'failureUrl' => $checkout->cancelUrl,
+                'metadata' => ['topup_id' => (string) $checkout->topupId, 'description' => $checkout->description],
+            ])->throw();
+
+        return new CheckoutRedirect((string) $response->json('redirectUrl'));
+    }
+
     public function events(Request $request): array
     {
         $this->verify($request);
@@ -60,6 +75,12 @@ final class YocoGateway extends PrepaidGateway implements ConnectionTester
         $payload = (array) $request->input('payload', []);
         $subscription = data_get($payload, 'metadata.subscription_id');
         $checkout = (string) data_get($payload, 'metadata.checkoutId', data_get($payload, 'id', ''));
+        $topup = data_get($payload, 'metadata.topup_id');
+        if (is_numeric($topup)) { // Sprint 17B: a lesson wallet top-up
+            return $type === 'payment.succeeded'
+                ? [new GatewayEvent(GatewayEvent::PAYMENT_SUCCEEDED, 'yoco-'.$request->input('id'), null, null, (string) data_get($payload, 'id'), (int) data_get($payload, 'amount', 0), ['topup_id' => (int) $topup])]
+                : ($type === 'payment.failed' ? [new GatewayEvent(GatewayEvent::PAYMENT_FAILED, 'yoco-'.$request->input('id'), null, meta: ['topup_id' => (int) $topup])] : []);
+        }
 
         return match ($type) {
             'payment.succeeded' => [new GatewayEvent(GatewayEvent::PAYMENT_SUCCEEDED, 'yoco-'.$request->input('id'), is_numeric($subscription) ? (int) $subscription : null,

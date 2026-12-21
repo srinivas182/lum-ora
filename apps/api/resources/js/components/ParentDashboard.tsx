@@ -45,10 +45,7 @@ export function FamilyOverview() {
     return (
         <section className="space-y-4" aria-label={tr('ui.this-week')}>
             <Approvals items={data.approvals} onDone={load} />
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-white p-4 ring-1 ring-lumora-line">
-                <span><span className="block text-sm font-bold text-lumora-muted">Lesson wallet</span><span className="font-display text-2xl font-extrabold">R{((data.wallet_cents ?? 0) / 100).toFixed(2)}</span></span>
-                <span className="max-w-sm text-sm text-lumora-muted">Lessons with Lumora teachers are paid from here. The price is held when a lesson is booked and returned if it’s cancelled in time.</span>
-            </div>
+            <LessonWallet balance={data.wallet_cents ?? 0} />
             <h2 className="font-display text-lg font-extrabold">{tr('ui.this-week')}</h2>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {data.children.map((c) => (
@@ -149,6 +146,64 @@ export function ChildOverview({ learnerUuid, name }: { learnerUuid: string; name
                 <p className="text-xs text-lumora-muted">{tr('parent.break.help')}</p>
                 {saved && <p className="text-sm text-lumora-muted">{saved}</p>}
             </Card>
+        </div>
+    );
+}
+
+const GATEWAY_NAME: Record<string, string> = { yoco: 'Card (Yoco)', paystack: 'Card or EFT (Paystack)' };
+
+/** Sprint 17B: the family lesson wallet, with top-ups through the payment gateways. */
+function LessonWallet({ balance }: { balance: number }) {
+    const [open, setOpen] = useState(false);
+    const [info, setInfo] = useState<{ gateways: string[]; amounts: number[]; entries: { amount_cents: number; kind: string; note: string | null; at: string }[] } | null>(null);
+    const [amount, setAmount] = useState(20000);
+    const [gateway, setGateway] = useState('');
+    const [error, setError] = useState<string | null>(null);
+    const done = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('topup') : null;
+    useEffect(() => {
+        if (!open || info) return;
+        void api<{ data: { gateways: string[]; amounts: number[]; entries: { amount_cents: number; kind: string; note: string | null; at: string }[] } }>('GET', '/api/v1/me/wallet').then((r) => { setInfo(r.data); setGateway(r.data.gateways[0] ?? ''); });
+    }, [open, info]);
+    const pay = async () => {
+        setError(null);
+        try {
+            const r = await api<{ data: { url: string } }>('POST', '/api/v1/me/wallet/topups', { amount_cents: amount, gateway, return_url: `${window.location.origin}/parent` });
+            window.location.href = r.data.url;
+        } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
+    };
+    return (
+        <div className="space-y-3 rounded-3xl bg-white p-4 ring-1 ring-lumora-line">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+                <span><span className="block text-sm font-bold text-lumora-muted">Lesson wallet</span><span className="font-display text-2xl font-extrabold">R{(balance / 100).toFixed(2)}</span></span>
+                <span className="max-w-sm text-sm text-lumora-muted">Lessons with Lumora teachers are paid from here. The price is held when a lesson is booked and returned if it’s cancelled in time.</span>
+                <button type="button" onClick={() => setOpen(!open)} className="rounded-full bg-lumora-charcoal px-4 py-2 text-sm font-bold text-white">{open ? 'Close' : 'Top up'}</button>
+            </div>
+            {done === 'done' && <p className="text-sm font-bold text-emerald-700">Thank you. The wallet updates as soon as the payment is confirmed, usually within a minute.</p>}
+            {open && info && (
+                <div className="space-y-3 border-t border-lumora-line pt-3">
+                    {info.gateways.length === 0 ? <p className="text-sm">Top-ups aren’t switched on yet. You can pay by EFT; Lumora adds it to the wallet.</p> : (
+                        <>
+                            <div className="flex flex-wrap gap-2">
+                                {info.amounts.map((a) => (
+                                    <button key={a} type="button" aria-pressed={amount === a} onClick={() => setAmount(a)} className={`rounded-full px-4 py-2 text-sm font-bold ring-1 ${amount === a ? 'bg-lumora-yellow/50 ring-lumora-charcoal' : 'ring-lumora-line'}`}>R{a / 100}</button>
+                                ))}
+                            </div>
+                            <div className="flex flex-wrap gap-2">
+                                {info.gateways.map((g) => (
+                                    <button key={g} type="button" aria-pressed={gateway === g} onClick={() => setGateway(g)} className={`rounded-full px-4 py-2 text-sm font-bold ring-1 ${gateway === g ? 'bg-lumora-yellow/50 ring-lumora-charcoal' : 'ring-lumora-line'}`}>{GATEWAY_NAME[g] ?? g}</button>
+                                ))}
+                            </div>
+                            <button type="button" onClick={() => void pay()} className="rounded-full bg-lumora-charcoal px-5 py-2 font-bold text-white">Pay R{amount / 100}</button>
+                        </>
+                    )}
+                    {error && <p role="alert" className="text-sm font-bold text-red-700">{error}</p>}
+                    {info.entries.length > 0 && (
+                        <ul className="space-y-1 text-sm">
+                            {info.entries.slice(0, 8).map((e, i) => <li key={i} className="flex justify-between gap-3"><span>{e.note ?? e.kind} · <span className="text-lumora-muted">{e.at.slice(0, 10)}</span></span><span className={e.amount_cents < 0 ? '' : 'text-emerald-700'}>{e.amount_cents < 0 ? '−' : '+'}R{(Math.abs(e.amount_cents) / 100).toFixed(2)}</span></li>)}
+                        </ul>
+                    )}
+                </div>
+            )}
         </div>
     );
 }

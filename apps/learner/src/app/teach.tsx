@@ -192,6 +192,7 @@ function Teaching({ token }: { token: string | null }) {
   const set = (i: number, patch: Partial<Window>) => setWindows(windows.map((x, j) => (j === i ? { ...x, ...patch } : x)));
   return (
     <View style={{ gap: 12 }}>
+      <Earnings token={token} />
       <View style={styles.card}>
         <Text style={styles.label}>Your weekly hours</Text>
         <Text style={styles.small}>South African time, e.g. 16:00 to 18:00. Learners book 30 or 60 minutes inside these hours.</Text>
@@ -229,6 +230,58 @@ function Teaching({ token }: { token: string | null }) {
           </View>
         ))}
       </View>
+    </View>
+  );
+}
+
+interface EarningsData { bank: { holder: string; bank: string; branch_code: string; account_type: string; last4: string } | null; waiting_cents: number; released_cents: number; payouts: { month: string; lessons: number; net_cents: number; status: string; paid_at: string | null }[] }
+
+/** Sprint 17B: earnings after Lumora's commission, payouts and bank details (account number never shown again). */
+function Earnings({ token }: { token: string | null }) {
+  const [data, setData] = useState<EarningsData | null>(null);
+  const [bank, setBank] = useState({ holder: '', bank: '', branch_code: '', account_type: 'savings', account_number: '' });
+  const [editing, setEditing] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
+  useEffect(() => { request<{ data: EarningsData }>('GET', '/teacher/earnings', undefined, token).then((r) => setData(r.data)).catch(() => undefined); }, [token]);
+  const save = async () => {
+    setNote(null);
+    try {
+      setData((await request<{ data: EarningsData }>('PUT', '/teacher/bank', bank, token)).data);
+      setEditing(false);
+      setBank({ ...bank, account_number: '' });
+      setNote('Bank details saved.');
+    } catch (e) { setNote(messageOf(e)); }
+  };
+  if (!data) return null;
+  return (
+    <View style={styles.card}>
+      <Text style={styles.label}>Earnings</Text>
+      <Text style={styles.small}>After Lumora’s commission. Lessons are released 48 hours after they end; payouts are paid by EFT early each month.</Text>
+      <Text style={styles.label}>Waiting: R{rands(data.waiting_cents)} · Next payout: R{rands(data.released_cents)}</Text>
+      {data.payouts.map((p) => <Text key={p.month} style={styles.small}>{p.month} · {p.lessons} lessons · R{rands(p.net_cents)} · {p.status === 'paid' ? `paid ${p.paid_at}` : 'to be paid'}</Text>)}
+      <Text style={styles.label}>Bank account</Text>
+      {data.bank && !editing ? (
+        <View style={styles.wrap}>
+          <Text style={styles.small}>{data.bank.holder} · {data.bank.bank} ···{data.bank.last4}</Text>
+          <Pressable accessibilityRole="button" onPress={() => { if (data.bank) setBank({ ...data.bank, account_number: '' }); setEditing(true); }}><Text style={styles.link}>Change</Text></Pressable>
+        </View>
+      ) : (
+        <View style={{ gap: 8 }}>
+          <Field label="Account holder"><Input value={bank.holder} onChangeText={(v) => setBank({ ...bank, holder: v })} /></Field>
+          <Field label="Bank"><Input value={bank.bank} placeholder="e.g. Capitec" onChangeText={(v) => setBank({ ...bank, bank: v })} /></Field>
+          <Field label="Branch code"><Input keyboardType="number-pad" maxLength={6} value={bank.branch_code} onChangeText={(v) => setBank({ ...bank, branch_code: v.replace(/\D/g, '') })} /></Field>
+          <View style={styles.wrap}>
+            {(['savings', 'cheque', 'transmission'] as const).map((k) => (
+              <Pressable key={k} accessibilityRole="button" accessibilityState={{ selected: bank.account_type === k }} onPress={() => setBank({ ...bank, account_type: k })} style={[styles.chip, bank.account_type === k && styles.chipOn]}>
+                <Text style={styles.chipText}>{k === 'cheque' ? 'Cheque / current' : k[0].toUpperCase() + k.slice(1)}</Text>
+              </Pressable>
+            ))}
+          </View>
+          <Field label="Account number"><Input keyboardType="number-pad" maxLength={16} value={bank.account_number} onChangeText={(v) => setBank({ ...bank, account_number: v.replace(/\D/g, '') })} /></Field>
+          <Button label="Save bank details" onPress={() => void save()} />
+        </View>
+      )}
+      {note && <Text style={styles.label}>{note}</Text>}
     </View>
   );
 }

@@ -31,17 +31,6 @@ beforeEach(function () {
 
 afterEach(fn () => Date::setTestNow());
 
-/** A Yoco Checkout webhook signed with Standard Webhooks. */
-function yocoHook(string $secret, array $body, ?int $time = null): array
-{
-    $json = json_encode($body);
-    $id = 'msg_'.bin2hex(random_bytes(4));
-    $ts = (string) ($time ?? time());
-    $sig = base64_encode(hash_hmac('sha256', "{$id}.{$ts}.{$json}", base64_decode(substr($secret, 6)), true));
-
-    return [$json, ['CONTENT_TYPE' => 'application/json', 'HTTP_WEBHOOK_ID' => $id, 'HTTP_WEBHOOK_TIMESTAMP' => $ts, 'HTTP_WEBHOOK_SIGNATURE' => "v1,{$sig}"]];
-}
-
 it('sends email through SendGrid and Everlytic, and checks their keys', function () {
     $m = app(IntegrationManager::class);
     $m->save('sendgrid', ['api_key' => 'SG.x', 'from_address' => 'hello@lumora.co.za'], true);

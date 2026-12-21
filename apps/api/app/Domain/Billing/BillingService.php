@@ -8,6 +8,7 @@ use App\Domain\Billing\Contracts\PaymentGateway;
 use App\Domain\Billing\Gateways\PeachGateway;
 use App\Domain\Notifications\Notifier;
 use App\Domain\Platform\PlatformSettings;
+use App\Domain\Wallet\TopUps;
 use App\Models\BillingEvent;
 use App\Models\LearnerProfile;
 use App\Models\Payment;
@@ -122,6 +123,12 @@ final class BillingService
                     return;
                 }
 
+                if (isset($event->meta['topup_id'])) { // Sprint 17B: lesson wallet top-ups
+                    app(TopUps::class)->settle($gateway, (int) $event->meta['topup_id'], $event);
+                    $record->forceFill(['processed_at' => now()])->save();
+
+                    return;
+                }
                 $subscription = $this->find($gateway, $event);
                 if ($subscription !== null) {
                     match ($event->type) {

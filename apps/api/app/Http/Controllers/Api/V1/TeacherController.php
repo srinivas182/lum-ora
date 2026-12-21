@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Domain\Access\Role;
 use App\Domain\Lessons\LessonBooking;
+use App\Domain\Lessons\LessonMoney;
 use App\Domain\Teachers\TeacherOnboarding;
 use App\Http\Controllers\Controller;
 use App\Models\Grade;
@@ -79,6 +80,19 @@ final class TeacherController extends Controller
         $this->booking->cancel($lesson, $this->teacher($request), 'teacher', $request->validate(['reason' => ['required', 'string', 'max:300']])['reason']);
 
         return response()->json(['data' => $this->booking->view($lesson->refresh())]);
+    }
+
+    public function earnings(Request $request): JsonResponse
+    {
+        return response()->json(['data' => app(LessonMoney::class)->earnings($this->approved($request))]);
+    }
+
+    public function bank(Request $request): JsonResponse
+    {
+        $profile = $this->approved($request);
+        app(LessonMoney::class)->saveBank($profile, $request->all());
+
+        return response()->json(['data' => app(LessonMoney::class)->earnings($profile)]);
     }
 
     private function approved(Request $request): TeacherProfile

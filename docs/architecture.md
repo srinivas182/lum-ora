@@ -256,6 +256,13 @@ All third-party providers are configured in **HQ → Integrations**, never in se
 - `Domain\Wallet\FamilyWallet`: `balance`, `hold` (locks the payer row, refuses if short), `refund` (once), `add`, `statement`. Setting `teacher_commission_percent` (default 20).
 - API `GET learners/{l}/teachers`, `GET learners/{l}/teachers/{id}` (slots), `POST learners/{l}/lessons`, `POST learners/{l}/lessons/{uuid}/cancel`, `GET|PUT teacher/availability`, `GET teacher/lessons`, `POST teacher/lessons/{uuid}/cancel`, `GET me/wallet`. Parent dashboard returns `wallet_cents`.
 
+
+## 4aj. Lesson money: top-ups, release, disputes and payouts (Sprint 17B)
+
+- Tables: `wallet_topups` (pending → paid, gateway, reference, amount), `teacher_bank_accounts` (`account_number_encrypted` via `Crypt`, `last4`), `teacher_payouts` (unique teacher + month, gross / commission / net, pending → paid, bank reference). `lessons` gains `payout_id`, `resolution`, `resolution_note`.
+- `Billing\Contracts\OneOffGateway` (`oneOff(OneOffCheckout)`) is implemented by Yoco (`/checkouts`, `metadata.topup_id`) and Paystack (`transaction/initialize`). Their webhook `events()` return a top-up event carrying `topup_id`; `BillingService::handle` hands it to `Wallet\TopUps::settle`, which credits once (row lock + status check), so a replayed webhook is harmless.
+- `Lessons\LessonMoney`: `sweep()` (completed → `dispute_until` = end + 48 h; teacher no-show refunds; after the window → released), `dispute`, `resolve` (refund | release with a note), `buildPayouts(month)`, `markPaid`, `csv`, `saveBank`, `earnings`. Schedules: `lesson-money` hourly, `teacher-payouts` on the 1st at 06:00 SAST.
+- HQ → Lessons & payouts (`hq.payments`: admin and support): questioned lessons, payouts by month, bank CSV, mark paid, EFT wallet credit. Every money action is in the activity log.
 ## 5. API
 
 Versioned under `/api/v1`, JSON, rate-limited to 120 requests per minute per user or IP.

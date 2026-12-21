@@ -227,6 +227,7 @@ function Teaching() {
     const times = Array.from({ length: 33 }, (_, i) => `${String(6 + Math.floor(i / 2)).padStart(2, '0')}:${i % 2 ? '30' : '00'}`);
     return (
         <div className="grid gap-6 md:grid-cols-2">
+            <Earnings />
             <Card>
                 <h2 className="font-display text-xl font-extrabold">Your weekly hours</h2>
                 <p className="text-sm text-lumora-muted">South African time. Learners book 30 or 60 minutes inside these hours, at least 12 hours ahead.</p>
@@ -266,5 +267,51 @@ function Teaching() {
                 {lessons && lessons.past.length > 0 && <p className="mt-3 text-sm text-lumora-muted">{lessons.past.length} earlier lessons</p>}
             </Card>
         </div>
+    );
+}
+
+interface EarningsData { bank: { holder: string; bank: string; branch_code: string; account_type: string; last4: string } | null; waiting_cents: number; released_cents: number; payouts: { month: string; lessons: number; net_cents: number; status: string; paid_at: string | null }[] }
+
+/** Sprint 17B: earnings after Lumora's commission, payouts and bank details (account number never shown again). */
+function Earnings() {
+    const [data, setData] = useState<EarningsData | null>(null);
+    const [bank, setBank] = useState({ holder: '', bank: '', branch_code: '', account_type: 'savings', account_number: '' });
+    const [editing, setEditing] = useState(false);
+    const [note, setNote] = useState<string | null>(null);
+    useEffect(() => { void api<{ data: EarningsData }>('GET', '/api/v1/teacher/earnings').then((r) => setData(r.data)); }, []);
+    const save = async () => {
+        setNote(null);
+        try {
+            setData((await api<{ data: EarningsData }>('PUT', '/api/v1/teacher/bank', bank)).data);
+            setEditing(false);
+            setBank({ ...bank, account_number: '' });
+            setNote('Bank details saved.');
+        } catch (e) { setNote(e instanceof Error ? e.message : String(e)); }
+    };
+    if (!data) return null;
+    return (
+        <Card>
+            <h2 className="font-display text-xl font-extrabold">Earnings</h2>
+            <p className="text-sm text-lumora-muted">After Lumora’s commission. Lessons are released 48 hours after they end; payouts are paid by EFT early each month.</p>
+            <div className="mt-3 grid grid-cols-2 gap-3">
+                <div className="rounded-2xl bg-lumora-canvas p-3"><p className="text-xs font-bold text-lumora-muted">Waiting (48 hours)</p><p className="font-display text-2xl font-extrabold">R{rands(data.waiting_cents)}</p></div>
+                <div className="rounded-2xl bg-lumora-canvas p-3"><p className="text-xs font-bold text-lumora-muted">Next payout</p><p className="font-display text-2xl font-extrabold">R{rands(data.released_cents)}</p></div>
+            </div>
+            {data.payouts.length > 0 && <ul className="mt-3 space-y-1 text-sm">{data.payouts.map((p) => <li key={p.month} className="flex justify-between"><span>{p.month} · {p.lessons} lessons</span><span>R{rands(p.net_cents)} · {p.status === 'paid' ? `paid ${p.paid_at}` : 'to be paid'}</span></li>)}</ul>}
+            <h3 className="mt-4 font-bold">Bank account</h3>
+            {data.bank && !editing ? (
+                <p className="text-sm">{data.bank.holder} · {data.bank.bank} · {data.bank.account_type} ···{data.bank.last4} <button type="button" className="ml-2 underline" onClick={() => { setBank({ ...data.bank!, account_number: '' }); setEditing(true); }}>Change</button></p>
+            ) : (
+                <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                    <Field label="Account holder" htmlFor="bh"><TextInput id="bh" value={bank.holder} onChange={(e) => setBank({ ...bank, holder: e.target.value })} /></Field>
+                    <Field label="Bank" htmlFor="bb"><TextInput id="bb" value={bank.bank} placeholder="e.g. Capitec" onChange={(e) => setBank({ ...bank, bank: e.target.value })} /></Field>
+                    <Field label="Branch code" htmlFor="bc"><TextInput id="bc" inputMode="numeric" value={bank.branch_code} maxLength={6} onChange={(e) => setBank({ ...bank, branch_code: e.target.value.replace(/\D/g, '') })} /></Field>
+                    <Field label="Account type" htmlFor="bt"><Select id="bt" value={bank.account_type} onChange={(e) => setBank({ ...bank, account_type: e.target.value })}><option value="savings">Savings</option><option value="cheque">Cheque / current</option><option value="transmission">Transmission</option></Select></Field>
+                    <Field label="Account number" htmlFor="bn"><TextInput id="bn" inputMode="numeric" autoComplete="off" value={bank.account_number} maxLength={16} onChange={(e) => setBank({ ...bank, account_number: e.target.value.replace(/\D/g, '') })} /></Field>
+                    <div className="self-end"><Button onClick={() => void save()}>Save bank details</Button></div>
+                </div>
+            )}
+            {note && <p role="status" className="mt-2 text-sm font-bold">{note}</p>}
+        </Card>
     );
 }

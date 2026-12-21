@@ -1,6 +1,5 @@
 <?php
 
-use App\Domain\Wallet\FamilyWallet;
 use App\Http\Controllers\Api\V1\AppConfigController;
 use App\Http\Controllers\Api\V1\Auth\OtpController;
 use App\Http\Controllers\Api\V1\Auth\SessionController;
@@ -47,8 +46,8 @@ use App\Http\Controllers\Api\V1\PlanController;
 use App\Http\Controllers\Api\V1\PublicController;
 use App\Http\Controllers\Api\V1\SchoolLinkController;
 use App\Http\Controllers\Api\V1\TeacherController;
+use App\Http\Controllers\Api\V1\WalletController;
 use App\Http\Controllers\Api\V1\WhatsAppWebhookController;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->name('api.v1.')->group(function (): void {
@@ -173,7 +172,11 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         Route::get('learners/{learner}/teachers/{teacher}', [AskTeacherController::class, 'show'])->withoutScopedBindings()->whereNumber('teacher')->name('learners.teachers.show');
         Route::post('learners/{learner}/lessons', [AskTeacherController::class, 'book'])->middleware('throttle:20,1')->name('learners.lessons.book');
         Route::post('learners/{learner}/lessons/{lesson:uuid}/cancel', [AskTeacherController::class, 'cancel'])->withoutScopedBindings()->name('learners.lessons.cancel');
-        Route::get('me/wallet', fn (Request $r) => response()->json(['data' => app(FamilyWallet::class)->statement($r->user())]))->name('me.wallet');
+        Route::get('me/wallet', [WalletController::class, 'show'])->name('me.wallet');
+        Route::post('me/wallet/topups', [WalletController::class, 'topUp'])->middleware('throttle:10,1')->name('me.wallet.topup');
+        Route::post('learners/{learner}/lessons/{lesson:uuid}/dispute', [AskTeacherController::class, 'dispute'])->withoutScopedBindings()->name('learners.lessons.dispute');
+        Route::get('teacher/earnings', [TeacherController::class, 'earnings'])->name('teacher.earnings');
+        Route::put('teacher/bank', [TeacherController::class, 'bank'])->middleware('throttle:10,1')->name('teacher.bank');
         Route::get('learners/{learner}/bursaries', [BursariesController::class, 'index'])->name('learners.bursaries');
         Route::get('learners/{learner}/cv', [CvController::class, 'show'])->name('learners.cv');
         Route::put('learners/{learner}/cv', [CvController::class, 'save'])->middleware('throttle:30,1')->name('learners.cv.save');
