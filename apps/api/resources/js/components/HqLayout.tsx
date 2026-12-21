@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Alert, Logo } from './ui';
 
 interface Shared {
-    auth: { name: string; roles: string[]; can: Record<'integrations' | 'staff' | 'settings' | 'families' | 'audit' | 'plans' | 'grants' | 'payments' | 'refunds' | 'curriculum' | 'content' | 'content_edit' | 'ai' | 'schools' | 'safety' | 'insights', boolean> } | null;
+    auth: { name: string; roles: string[]; can: Record<'integrations' | 'staff' | 'settings' | 'families' | 'audit' | 'plans' | 'grants' | 'payments' | 'refunds' | 'curriculum' | 'content' | 'content_edit' | 'ai' | 'schools' | 'safety' | 'insights' | 'teachers', boolean> } | null;
     flash: { status?: string | null; error?: string | null };
     errors: Record<string, string>;
     [key: string]: unknown;
@@ -34,6 +34,7 @@ export default function HqLayout({ title, children, actions }: { title: string; 
             { href: '/hq/strengths', label: 'Strengths', show: !!auth?.can.content },
             { href: '/hq/discovery', label: 'Discovery', show: !!auth?.can.content },
             { href: '/hq/careers', label: 'Careers', show: !!auth?.can.content },
+            { href: '/hq/teachers', label: 'Teachers', show: !!auth?.can.teachers },
             { href: '/hq/bursaries', label: 'Bursaries', show: !!auth?.can.content },
             { href: '/hq/simulations', label: 'Simulations', show: !!auth?.can.content },
             { href: '/hq/universities', label: 'Universities', show: !!auth?.can.content },

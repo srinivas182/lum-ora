@@ -22,6 +22,8 @@ const numbered: Step[] = ['contact', 'code', 'about', 'pin', 'children', 'consen
 export default function SignUp() {
   const { signedIn } = useSession();
   const [step, setStep] = useState<Step>('role');
+  // Sprint 16B: teachers sign up here too, then apply on the teacher screen.
+  const [joinAs, setJoinAs] = useState<'parent' | 'teacher'>('parent');
   const [method, setMethod] = useState<ContactMethod>('phone');
   const [contact, setContact] = useState('');
   const [challenge, setChallenge] = useState<OtpChallenge | null>(null);
@@ -69,9 +71,10 @@ export default function SignUp() {
       {step === 'role' && (
         <>
           <Title sub="Pick the one that fits you best.">Who’s joining?</Title>
-          <RoleCard title="Parent or guardian" text="Set up your family and choose what each child can use." onPress={() => setStep('contact')} dark />
+          <RoleCard title="Parent or guardian" text="Set up your family and choose what each child can use." onPress={() => { setJoinAs('parent'); setStep('contact'); }} dark />
           <RoleCard title={`I’m ${OWN_LOGIN_MIN_AGE} or older`} text="Ask a parent to set up your account. Only they can give consent." onPress={() => setStep('teen')} />
-          <RoleCard title="School or teacher" text="School Hub and Experts are coming soon. Join the waitlist at lumora.co.za." onPress={() => setError('Join the School and Teacher waitlist on the Lumora website.')} />
+          <RoleCard title="Teacher" text="Apply to teach on Lumora. We check your ID, qualifications, SACE registration and police clearance." onPress={() => { setJoinAs('teacher'); setStep('contact'); }} />
+          <RoleCard title="School" text="Schools join through Lumora. Contact us at lumora.co.za." onPress={() => setError('Schools are set up by the Lumora team. Contact us on the Lumora website.')} />
           {error && <Notice>{error}</Notice>}
           <Button variant="link" label="Already have an account? Sign in" onPress={() => router.replace('/sign-in')} />
         </>
@@ -108,15 +111,19 @@ export default function SignUp() {
           </Field>
           <View style={styles.agree}>
             <Switch value={about.accept} onValueChange={(accept) => setAbout({ ...about, accept })} accessibilityLabel="I agree to the terms and privacy policy" />
-            <Text style={styles.agreeText}>I agree to the Lumora terms and privacy policy, and I am the parent or legal guardian of the children I add.</Text>
+            <Text style={styles.agreeText}>{joinAs === 'teacher' ? 'I agree to the Lumora terms and privacy policy, and that Lumora will check my ID, qualifications, SACE registration and police clearance before I can teach.' : 'I agree to the Lumora terms and privacy policy, and I am the parent or legal guardian of the children I add.'}</Text>
           </View>
           {error && <Notice tone="error">{error}</Notice>}
           <Button label="Continue" loading={busy} onPress={() => run(async () => {
             if (!about.name.trim()) throw new Error('Enter your name.');
             if (!about.accept) throw new Error('Please agree to the terms and privacy policy.');
             const res = await request<{ token: string; account: Account }>('POST', '/auth/register', {
-              verification_token: verification, name: about.name.trim(), password: about.password || null, accept_terms: true, device_name: device,
+              verification_token: verification, name: about.name.trim(), password: about.password || null, accept_terms: true, device_name: device, role: joinAs,
             });
+            if (joinAs === 'teacher') {
+              await signedIn(res.token, res.account);
+              return;
+            }
             setSession(res);
             setStep('pin');
           })} />

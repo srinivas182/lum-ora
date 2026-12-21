@@ -39,6 +39,7 @@ final class SessionController extends Controller
             'locale' => ['nullable', 'in:en,zu'],
             'accept_terms' => ['accepted'],
             'device_name' => ['nullable', 'string', 'max:80'],
+            'role' => ['nullable', 'in:parent,teacher'],
         ]);
 
         $verified = $this->otp->redeem($data['verification_token'], OtpPurpose::SignUp);
@@ -61,13 +62,8 @@ final class SessionController extends Controller
             return response()->json(['message' => 'This number or email already has a Lumora account. Sign in instead.', 'reason' => 'account_exists'], 409);
         }
 
-        $user = $this->accounts->registerParent($verified, [
-            'name' => $data['name'],
-            'email' => $email,
-            'phone' => $phone,
-            'password' => $data['password'] ?? null,
-            'locale' => $data['locale'] ?? 'en',
-        ]);
+        $details = ['name' => $data['name'], 'email' => $email, 'phone' => $phone, 'password' => $data['password'] ?? null, 'locale' => $data['locale'] ?? 'en'];
+        $user = ($data['role'] ?? 'parent') === 'teacher' ? $this->accounts->registerTeacher($verified, $details) : $this->accounts->registerParent($verified, $details);
         $this->accounts->recordLogin($user, 'register', 'app');
 
         return response()->json([

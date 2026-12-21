@@ -39,7 +39,24 @@ final class AccountService
      */
     public function registerParent(VerifiedDestination $verified, array $data): User
     {
-        return DB::transaction(function () use ($verified, $data): User {
+        return $this->register($verified, $data, Role::Parent);
+    }
+
+    /**
+     * Creates a teacher account (Sprint 16B). The teacher can sign in and
+     * apply; nothing reaches learners until HQ approves the application.
+     *
+     * @param  array{name: string, email?: string|null, phone?: string|null, password?: string|null, locale?: string|null}  $data
+     */
+    public function registerTeacher(VerifiedDestination $verified, array $data): User
+    {
+        return $this->register($verified, $data, Role::Teacher);
+    }
+
+    /** @param  array{name: string, email?: string|null, phone?: string|null, password?: string|null, locale?: string|null}  $data */
+    private function register(VerifiedDestination $verified, array $data, Role $role): User
+    {
+        return DB::transaction(function () use ($verified, $data, $role): User {
             $email = $verified->isEmail() ? $verified->value : (isset($data['email']) && $data['email'] !== '' ? mb_strtolower($data['email']) : null);
             $phone = $verified->isEmail() ? ($data['phone'] ?? null) : $verified->value;
 
@@ -57,11 +74,11 @@ final class AccountService
                 'terms_version' => self::TERMS_VERSION,
                 'terms_accepted_at' => now(),
             ])->save();
-            $user->assignRole(Role::Parent->value);
+            $user->assignRole($role->value);
 
             activity('account')->performedOn($user)->causedBy($user)
-                ->withProperties(['method' => $verified->isEmail() ? 'email' : 'phone'])
-                ->event('registered')->log('Parent account created');
+                ->withProperties(['method' => $verified->isEmail() ? 'email' : 'phone', 'role' => $role->value])
+                ->event('registered')->log($role === Role::Teacher ? 'Teacher account created' : 'Parent account created');
 
             return $user;
         });

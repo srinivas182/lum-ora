@@ -1,0 +1,196 @@
+import { Head, router } from '@inertiajs/react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Alert, Button, Card, Field, Logo, Select, Steps, TextInput } from '../../components/ui';
+import { api } from '../../lib/api';
+
+interface Doc { kind: string; label: string; uploaded: boolean; id?: number; name?: string; size?: number; status: string | null; note?: string | null }
+interface Profile {
+    id: number; status: string; display_name: string | null; bio: string | null; subjects: string[]; grades: string[]; languages: string[];
+    province: string | null; hourly_rate: number | null; sace_number: string | null; demo_url: string | null; demo_notes: string | null;
+    submitted_at: string | null; decided_at: string | null; decision_note: string | null; documents: Doc[]; missing: string[];
+}
+interface Options { subjects: { code: string; name: string }[]; grades: { code: string; name: string }[]; languages: string[]; provinces: Record<string, string>; rate: { min: number; max: number }; max_mb: number }
+interface Payload { profile: Profile; options: Options }
+
+const LANG: Record<string, string> = { en: 'English', zu: 'isiZulu', xh: 'isiXhosa', af: 'Afrikaans', st: 'Sesotho', tn: 'Setswana', nso: 'Sepedi', ts: 'Xitsonga', ss: 'siSwati', ve: 'Tshivenda', nr: 'isiNdebele' };
+const STATUS: Record<string, { tone: 'info' | 'success' | 'warning' | 'error'; text: string }> = {
+    draft: { tone: 'info', text: 'Complete the four steps, then send your application.' },
+    submitted: { tone: 'info', text: 'Application sent. The Lumora team is checking your documents and demo lesson, usually within 5 working days.' },
+    changes_requested: { tone: 'warning', text: 'Lumora asked for changes. See the note below, update what’s needed and send again.' },
+    approved: { tone: 'success', text: 'You’re approved to teach on Lumora. Bookings open when Ask a Teacher launches.' },
+    rejected: { tone: 'error', text: 'Your application was not approved.' },
+    suspended: { tone: 'error', text: 'Your teaching on Lumora is paused. Please contact support.' },
+};
+const STEPS = ['About you', 'What you teach', 'Documents', 'Demo lesson'];
+
+/**
+ * The teacher portal (Sprint 16B), the same steps as the app: profile, what
+ * you teach and your rate, four vetting documents, a demo lesson link, then
+ * send. Documents are encrypted and only Lumora's vetting team can open them.
+ */
+export default function Apply({ name }: { name: string }) {
+    const [data, setData] = useState<Payload | null>(null);
+    const [form, setForm] = useState<Profile | null>(null);
+    const [step, setStep] = useState(0);
+    const [error, setError] = useState<string | null>(null);
+    const [saved, setSaved] = useState<string | null>(null);
+    const [busy, setBusy] = useState(false);
+
+    const load = (p: Payload) => { setData(p); setForm(p.profile); };
+    useEffect(() => { void api<{ data: Payload }>('GET', '/api/v1/teacher/profile').then((r) => load(r.data)); }, []);
+
+    const editable = !!form && ['draft', 'changes_requested'].includes(form.status);
+    const run = async (task: () => Promise<void>) => {
+        setBusy(true);
+        setError(null);
+        setSaved(null);
+        try { await task(); } catch (e) { setError(e instanceof Error ? e.message : String(e)); } finally { setBusy(false); }
+    };
+    const save = (next?: number) => run(async () => {
+        if (!form) return;
+        const r = await api<{ data: Payload }>('PUT', '/api/v1/teacher/profile', {
+            display_name: form.display_name, bio: form.bio, subjects: form.subjects, grades: form.grades, languages: form.languages, province: form.province,
+            hourly_rate: form.hourly_rate, sace_number: form.sace_number, demo_url: form.demo_url, demo_notes: form.demo_notes,
+        });
+        load(r.data);
+        setSaved('Saved.');
+        if (next !== undefined) setStep(next);
+    });
+    const upload = (kind: string, file: File) => run(async () => {
+        const body = new FormData();
+        body.append('file', file);
+        load((await api<{ data: Payload }>('POST', `/api/v1/teacher/documents/${kind}`, body)).data);
+    });
+    const submit = () => run(async () => { load((await api<{ data: Payload }>('POST', '/api/v1/teacher/submit')).data); });
+    const toggle = (list: string[], v: string) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
+
+    return (
+        <>
+            <Head title="Teach on Lumora" />
+            <div className="min-h-screen bg-lumora-canvas">
+                <header className="sticky top-0 z-10 border-b border-lumora-line bg-white/85 backdrop-blur">
+                    <div className="mx-auto flex h-16 max-w-4xl items-center justify-between gap-4 px-5">
+                        <span className="flex items-center gap-3"><Logo size={30} /><span className="font-display font-extrabold">Teach on Lumora</span></span>
+                        <div className="flex items-center gap-3">
+                            <span className="hidden text-sm font-bold md:inline">{name}</span>
+                            <button type="button" onClick={() => router.post('/sign-out')} className="rounded-full px-3 py-2 text-sm font-bold text-lumora-muted ring-1 ring-lumora-line">Sign out</button>
+                        </div>
+                    </div>
+                </header>
+                <main id="lm-main" className="mx-auto max-w-4xl space-y-6 px-5 py-8">
+                    {data && form && (
+                        <>
+                            <Alert tone={STATUS[form.status]?.tone ?? 'info'}>{STATUS[form.status]?.text}</Alert>
+                            {form.decision_note && ['changes_requested', 'rejected', 'suspended'].includes(form.status) && <Card><p className="font-bold">Note from Lumora</p><p>{form.decision_note}</p></Card>}
+                            <Steps current={step + 1} total={STEPS.length} label={`Step ${step + 1} of ${STEPS.length}: ${STEPS[step]}`} />
+                            <nav className="flex flex-wrap gap-2" aria-label="Application steps">
+                                {STEPS.map((s, i) => (
+                                    <button key={s} type="button" onClick={() => setStep(i)} aria-current={step === i ? 'step' : undefined}
+                                        className={`rounded-full px-4 py-1 text-sm font-bold ${step === i ? 'bg-lumora-charcoal text-white' : 'bg-white ring-1 ring-lumora-line'}`}>{i + 1}. {s}</button>
+                                ))}
+                            </nav>
+                            {error && <Alert tone="error">{error}</Alert>}
+                            {saved && <p role="status" className="text-sm font-bold">{saved}</p>}
+
+                            {step === 0 && (
+                                <Card>
+                                    <div className="space-y-4">
+                                        <Field label="Name learners will see" htmlFor="dn"><TextInput id="dn" disabled={!editable} value={form.display_name ?? ''} maxLength={120} onChange={(e) => setForm({ ...form, display_name: e.target.value })} /></Field>
+                                        <Field label="About you" htmlFor="bio" hint="Your teaching experience and how you help learners. Up to 1,200 characters.">
+                                            <textarea id="bio" value={form.bio ?? ''} maxLength={1200} rows={5} onChange={(e) => setForm({ ...form, bio: e.target.value })} className="w-full rounded-2xl border-0 bg-white px-4 py-3 ring-1 ring-inset ring-lumora-line focus:ring-2 focus:ring-lumora-charcoal" />
+                                        </Field>
+                                        <Field label="Province" htmlFor="prov">
+                                            <Select id="prov" disabled={!editable} value={form.province ?? ''} onChange={(e) => setForm({ ...form, province: e.target.value || null })}>
+                                                <option value="">Choose…</option>
+                                                {Object.entries(data.options.provinces).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                                            </Select>
+                                        </Field>
+                                        <Field label="SACE registration number" htmlFor="sace" hint="South African Council for Educators. We check it against your certificate.">
+                                            <TextInput id="sace" inputMode="numeric" disabled={!editable} value={form.sace_number ?? ''} maxLength={12} onChange={(e) => setForm({ ...form, sace_number: e.target.value.replace(/\D/g, '') })} />
+                                        </Field>
+                                        <Button loading={busy} onClick={() => void save(1)}>Save and continue</Button>
+                                    </div>
+                                </Card>
+                            )}
+
+                            {step === 1 && (
+                                <Card>
+                                    <div className="space-y-5">
+                                        <Chips title="Subjects (up to 8)" items={data.options.subjects.map((s) => [s.code, s.name])} value={form.subjects} disabled={!editable} onToggle={(v) => setForm({ ...form, subjects: toggle(form.subjects, v) })} />
+                                        <Chips title="Grades" items={data.options.grades.map((g) => [g.code, g.name])} value={form.grades} disabled={!editable} onToggle={(v) => setForm({ ...form, grades: toggle(form.grades, v) })} />
+                                        <Chips title="Languages you teach in" items={data.options.languages.map((l) => [l, LANG[l] ?? l])} value={form.languages} onToggle={(v) => setForm({ ...form, languages: toggle(form.languages, v) })} />
+                                        <Field label={`Your rate per hour (R${data.options.rate.min}–R${data.options.rate.max})`} htmlFor="rate" hint="You can change it later. A 30-minute lesson costs half.">
+                                            <TextInput id="rate" inputMode="numeric" value={form.hourly_rate ?? ''} onChange={(e) => setForm({ ...form, hourly_rate: e.target.value ? Number(e.target.value.replace(/\D/g, '')) : null })} />
+                                        </Field>
+                                        <Button loading={busy} onClick={() => void save(2)}>Save and continue</Button>
+                                    </div>
+                                </Card>
+                            )}
+
+                            {step === 2 && (
+                                <Card>
+                                    <p className="text-sm text-lumora-muted">PDF, JPG or PNG, up to {data.options.max_mb} MB each. Documents are encrypted and only Lumora’s vetting team can open them.</p>
+                                    <ul className="mt-4 space-y-3">
+                                        {form.documents.map((d) => <DocRow key={d.kind} doc={d} editable={editable} busy={busy} onFile={(f) => void upload(d.kind, f)} />)}
+                                    </ul>
+                                    <div className="mt-5"><Button onClick={() => setStep(3)}>Continue</Button></div>
+                                </Card>
+                            )}
+
+                            {step === 3 && (
+                                <Card>
+                                    <div className="space-y-4">
+                                        <p className="text-sm">Record a 5–10 minute lesson for one of your grades, as if a learner were with you. Upload it as an <b>unlisted</b> video (YouTube, Vimeo, Google Drive or OneDrive) and paste the link here.</p>
+                                        <Field label="Demo lesson link" htmlFor="demo"><TextInput id="demo" type="url" disabled={!editable} value={form.demo_url ?? ''} placeholder="https://" onChange={(e) => setForm({ ...form, demo_url: e.target.value || null })} /></Field>
+                                        <Field label="What the lesson covers (optional)" htmlFor="dnotes"><TextInput id="dnotes" disabled={!editable} value={form.demo_notes ?? ''} maxLength={500} onChange={(e) => setForm({ ...form, demo_notes: e.target.value || null })} /></Field>
+                                        {editable && <Button variant="ghost" loading={busy} onClick={() => void save()}>Save</Button>}
+                                        {form.missing.length > 0 && editable && <Alert tone="warning">Still needed: {form.missing.join(', ')}.</Alert>}
+                                        {editable && <Button loading={busy} disabled={form.missing.length > 0} onClick={() => void submit()}>Send my application</Button>}
+                                    </div>
+                                </Card>
+                            )}
+                        </>
+                    )}
+                </main>
+            </div>
+        </>
+    );
+}
+
+function Chips({ title, items, value, onToggle, disabled }: { title: string; items: [string, string][]; value: string[]; onToggle: (v: string) => void; disabled?: boolean }) {
+    return (
+        <fieldset>
+            <legend className="mb-2 font-bold">{title}</legend>
+            <div className="flex flex-wrap gap-2">
+                {items.map(([k, label]) => (
+                    <button key={k} type="button" disabled={disabled} aria-pressed={value.includes(k)} onClick={() => onToggle(k)}
+                        className={`rounded-full px-3 py-1 text-sm font-bold ring-1 disabled:opacity-60 ${value.includes(k) ? 'bg-lumora-yellow/40 ring-lumora-charcoal' : 'bg-white ring-lumora-line'}`}>{label}</button>
+                ))}
+            </div>
+        </fieldset>
+    );
+}
+
+function DocRow({ doc, editable, busy, onFile }: { doc: Doc; editable: boolean; busy: boolean; onFile: (f: File) => void }) {
+    const input = useRef<HTMLInputElement>(null);
+    const badge: Record<string, ReactNode> = {
+        pending: <span className="rounded-full bg-slate-100 px-2 text-xs font-bold">Waiting for check</span>,
+        accepted: <span className="rounded-full bg-emerald-100 px-2 text-xs font-bold text-emerald-800">Accepted</span>,
+        rejected: <span className="rounded-full bg-red-100 px-2 text-xs font-bold text-red-800">Please upload again</span>,
+    };
+    return (
+        <li className="flex flex-wrap items-center gap-3 rounded-2xl bg-lumora-canvas p-3">
+            <div className="min-w-0 flex-1">
+                <p className="font-bold">{doc.label}</p>
+                <p className="text-sm text-lumora-muted">{doc.uploaded ? `${doc.name} · ${Math.round((doc.size ?? 0) / 1024)} KB` : 'Not uploaded yet'} {doc.status && badge[doc.status]}</p>
+                {doc.note && <p className="text-sm text-red-700">{doc.note}</p>}
+            </div>
+            {editable && (
+                <>
+                    <input ref={input} type="file" accept=".pdf,.jpg,.jpeg,.png" className="hidden" aria-label={`Upload ${doc.label}`} onChange={(e) => { const f = e.target.files?.[0]; if (f) onFile(f); e.target.value = ''; }} />
+                    <Button variant="ghost" loading={busy} onClick={() => input.current?.click()}>{doc.uploaded ? 'Replace' : 'Upload'}</Button>
+                </>
+            )}
+        </li>
+    );
+}

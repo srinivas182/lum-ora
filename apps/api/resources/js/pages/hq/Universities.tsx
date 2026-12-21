@@ -40,7 +40,7 @@ export default function Universities(props: Props) {
                     <nav aria-label="Universities" className="space-y-1">
                         {institutions.map((i) => (
                             <button key={i.slug} type="button" onClick={() => router.get('/hq/universities', { u: i.slug }, { preserveScroll: true })}
-                                className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-sm ${i.slug === current ? 'bg-lumora-ink text-white' : 'hover:bg-slate-100'}`}>
+                                className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-sm ${i.slug === current ? 'bg-lumora-charcoal text-white' : 'hover:bg-slate-100'}`}>
                                 <span className="font-semibold">{i.short_name} <span className="font-normal opacity-70">· {i.province}</span></span>
                                 <span className="text-xs opacity-80">{i.published}/{i.programmes}</span>
                             </button>

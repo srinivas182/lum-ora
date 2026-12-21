@@ -24,9 +24,12 @@ final class TokenIssuer
 
     public function forAccount(User $user, string $deviceName): string
     {
-        $abilities = $user->hasRole(Role::Learner->value) && ! $user->hasRole(Role::Parent->value)
-            ? ['learner-self']
-            : ['guardian'];
+        $abilities = match (true) {
+            $user->hasRole(Role::Parent->value) => ['guardian'],
+            $user->hasRole(Role::Learner->value) => ['learner-self'],
+            $user->hasRole(Role::Teacher->value) => ['teacher'], // Sprint 16B
+            default => ['guardian'],
+        };
 
         return $user->createToken($this->deviceName($deviceName), $abilities)->plainTextToken;
     }

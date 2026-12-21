@@ -242,6 +242,13 @@ All third-party providers are configured in **HQ → Integrations**, never in se
 - `Domain\Cv\DigitalCv`: `editable`, `save` (moderated), `document` (assembled from subjects, `learner_marks`, `StrengthMap::forLearner`, `Portfolio::show`, saved careers), `pdf` (Dompdf, remote resources off, Blade `cv.document`), `createLink` (max 5 live; notifies the parent, type `cv_shared`), `revoke`, `resolve` (counts views).
 - API `GET|PUT learners/{l}/cv`, `GET …/cv/pdf`, `POST …/cv/links`, `DELETE …/cv/links/{id}`; web `/learn/cv`, `/learn/cv/pdf`; public `/cv/{token}` and `/cv/{token}/pdf` (throttled, `X-Robots-Tag: noindex`). New dependency: `dompdf/dompdf` ^3.1; app: `expo-sharing`.
 
+## 4ah. Teacher onboarding and vetting (Sprint 16B)
+
+- `teacher_profiles` (status draft → submitted → changes_requested | approved | rejected | suspended; profile, subjects, grades, languages, province, `hourly_rate`, `sace_number`, demo link, demo scores, decision) and `teacher_documents` (kind `id_document`/`qualification`/`sace`/`police_clearance`; file on the private `local` disk encrypted with `Crypt::encryptString`; review status and note).
+- `Domain\Teachers\TeacherOnboarding`: `profile`, `rateRange` (settings `teacher_rate_min`/`teacher_rate_max`), `saveProfile` (locked fields after sending), `upload` (replace deletes the old file), `missing`, `submit`, `reviewDocument`, `scoreDemo`, `decide` (approve gates), `contents` (decrypt for HQ), `view`.
+- `AccountService::registerTeacher`; web and API register take `role: teacher`; `TokenIssuer` gives teacher-only accounts the `teacher` ability; web sign-in sends teachers to `/teach`; the app session has a `teacher` status routed to `/teach`.
+- API `GET|PUT teacher/profile`, `POST teacher/documents/{kind}`, `POST teacher/submit`. HQ `/hq/teachers` (gate `hq.teachers`: admin, support), `/hq/teachers/documents/{id}` (GET opens, PUT reviews), `/hq/teachers/{id}/demo`, `/hq/teachers/{id}/decision`. App: `expo-document-picker`.
+
 ## 5. API
 
 Versioned under `/api/v1`, JSON, rate-limited to 120 requests per minute per user or IP.

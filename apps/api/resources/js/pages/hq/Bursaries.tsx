@@ -32,7 +32,7 @@ export default function Bursaries(props: Props) {
                 <div className="flex flex-wrap gap-2">
                     {tabs.map(([k, l]) => (
                         <button key={k} type="button" onClick={() => router.get('/hq/bursaries', { show: k }, { preserveScroll: true })}
-                            className={`rounded-full px-4 py-1 text-sm font-bold ${show === k ? 'bg-lumora-ink text-white' : 'bg-slate-100'}`}>{l}</button>
+                            className={`rounded-full px-4 py-1 text-sm font-bold ${show === k ? 'bg-lumora-charcoal text-white' : 'bg-slate-100'}`}>{l}</button>
                     ))}
                     {canEdit && !adding && <span className="ml-auto"><Button onClick={() => setAdding(true)}>Add a bursary</Button></span>}
                 </div>

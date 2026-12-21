@@ -15,7 +15,7 @@ import { getItem, keys, setItem } from '@/lib/storage';
  * The parent's token stays on the device so the parent can come back after
  * the PIN; a child session token can never manage the family or consents.
  */
-type Status = 'loading' | 'signedOut' | 'picker' | 'learner';
+type Status = 'loading' | 'signedOut' | 'picker' | 'learner' | 'teacher';
 
 interface SessionValue {
   status: Status;
@@ -46,6 +46,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   useEffect(() => setLocale(account?.locale), [account]); // Sprint 7E: tr() follows the account
 
   const isTeen = (a: Account | null) => !!a && a.roles.includes('learner') && !a.roles.includes('parent');
+  // Sprint 16B: a teacher-only account goes to the teacher screens.
+  const isTeacher = (a: Account | null) => !!a && a.roles.includes('teacher') && !a.roles.includes('parent') && !a.roles.includes('learner');
 
   const clear = useCallback(async () => {
     await Promise.all([setItem(keys.guardianToken, null), setItem(keys.learnerToken, null), setItem(keys.learnerUuid, null)]);
@@ -65,6 +67,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         const { data } = await request<{ data: Account }>('GET', '/auth/me', undefined, token);
         setGuardianToken(token);
         setAccount(data);
+        if (isTeacher(data)) return setStatus('teacher');
         if (isTeen(data) && data.learners[0]) {
           setLearner(data.learners[0]);
           return setStatus('learner');
@@ -86,7 +89,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     await setItem(keys.guardianToken, token);
     setGuardianToken(token);
     setAccount(next);
-    if (isTeen(next) && next.learners[0]) {
+    if (isTeacher(next)) {
+      setStatus('teacher');
+    } else if (isTeen(next) && next.learners[0]) {
       setLearner(next.learners[0]);
       setStatus('learner');
     } else {
