@@ -406,6 +406,15 @@
       "hint": "Explore a science career in Careers"
     },
     {
+      "key": "laptop",
+      "slot": "held",
+      "name": "Laptop",
+      "unlock": "milestone",
+      "world": "future",
+      "milestone": "career_explored",
+      "hint": "Explore a computing career in Careers"
+    },
+    {
       "key": "trophy",
       "slot": "held",
       "name": "Trophy",

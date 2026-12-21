@@ -56,6 +56,9 @@ export default function CareersScreen() {
   return (
     <WorldScreen footer={<WorldNav />}>
       <Text style={[styles.h1, { color: c.text }]} accessibilityRole="header">{t('careers.all')}</Text>
+      <Pressable accessibilityRole="link" onPress={() => router.push('/subject-guide')} style={[styles.chip, { borderColor: c.border, backgroundColor: c.accentSoft, alignSelf: 'flex-start', minHeight: world.touchTarget, justifyContent: 'center' }]}>
+        <Text style={[styles.chipText, { color: c.text }]}>🧭 {t('sg.open')}</Text>
+      </Pressable>
       <Pressable accessibilityRole="link" onPress={() => router.push('/aps')} style={[styles.chip, { borderColor: c.border, backgroundColor: c.accentSoft, alignSelf: 'flex-start', minHeight: world.touchTarget, justifyContent: 'center' }]}>
         <Text style={[styles.chipText, { color: c.text }]}>🎓 {t('aps.open')}</Text>
       </Pressable>

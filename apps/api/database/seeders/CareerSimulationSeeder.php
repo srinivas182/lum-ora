@@ -18,7 +18,7 @@ class CareerSimulationSeeder extends Seeder
     /** @return list<array<string, mixed>> */
     public static function simulations(): array
     {
-        return [self::civilEngineer()];
+        return [self::civilEngineer(), self::nurse(), self::softwareDeveloper()];
     }
 
     public function run(): void
@@ -90,6 +90,112 @@ class CareerSimulationSeeder extends Seeder
                     'turns' => 4],
                 ['kind' => 'narrate', 'place' => ['en' => 'Site office · 16:30'], 'text' => ['en' => 'You write today’s site diary: the pour moved to Thursday after a soil check, the design load checked, and a safety plan agreed with the school. Civil engineers do this every day: they solve problems with maths and science, and they talk to people. In six weeks, the first learners will walk across your bridge with dry feet.']],
                 ['kind' => 'reflect', 'text' => ['en' => 'What part of today would you most like to do again, and why?']],
+            ],
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private static function nurse(): array
+    {
+        return [
+            'key' => 'nurse-community-clinic',
+            'career' => 'registered-nurse-community-health',
+            'title' => ['en' => 'A day as a clinic nurse', 'zu' => 'Usuku njengomhlengikazi womtholampilo'],
+            'summary' => ['en' => 'Run the morning at a busy community clinic: decide who is seen first, and help patients understand their care.', 'zu' => 'Phatha ekuseni emtholampilo womphakathi omatasa: nquma ukuthi ubani obonwa kuqala, usize iziguli ziqonde ukunakekelwa kwazo.'],
+            'worlds' => ['rising', 'future'],
+            'minutes' => 15,
+            'outfit' => ['top' => 'lab-coat'],
+            'scenes' => [
+                ['kind' => 'narrate', 'place' => ['en' => 'Community clinic · 07:00'], 'text' => ['en' => 'You put on your coat and check the clinic is ready: clean beds, the medicine fridge at the right temperature, and the blood-pressure machine charged. Outside, the queue is already long. Community nurses care for whole neighbourhoods: babies, older people, and everyone in between.']],
+                ['kind' => 'decide', 'place' => ['en' => 'The waiting room · 07:30'], 'text' => ['en' => 'Three people arrive at once: a man with a small cut on his hand, a mother whose baby has had a high fever and is very sleepy, and a woman here to collect her monthly medicine. Who do you see first?'],
+                    'options' => [
+                        ['text' => ['en' => 'The man with the cut: it’s quick.'], 'feedback' => ['en' => 'Quick jobs are tempting, but nurses use triage: the person in the most danger goes first. A very sleepy baby with a high fever could be seriously ill, so the baby is seen first.'], 'best' => false],
+                        ['text' => ['en' => 'The baby with the fever.'], 'feedback' => ['en' => 'Yes. That’s triage: a high fever with a baby who is hard to wake is a danger sign. You check the baby right away, and the others wait safely.'], 'best' => true],
+                        ['text' => ['en' => 'Whoever arrived first.'], 'feedback' => ['en' => 'First come, first served feels fair, but in health care it can put lives at risk. Nurses see the sickest person first. It’s called triage.'], 'best' => false],
+                    ]],
+                ['kind' => 'roleplay', 'place' => ['en' => 'Consulting room · 08:00'],
+                    'character' => ['name' => 'Mama Zanele', 'role' => ['en' => 'Mother of baby Lwazi'], 'icon' => '👩🏾‍🍼'],
+                    'persona' => 'Mama Zanele is a worried young mother. Her baby Lwazi (8 months) has had a fever since last night and is very sleepy. She is scared and talks quickly. She calms down when the nurse speaks kindly, explains what they are checking, and tells her what happens next.',
+                    'goal' => 'The learner calms the mother kindly, asks at least one useful question (e.g. how long the fever has lasted, whether the baby is drinking, any rash or fits) and explains a next step (e.g. checking temperature and breathing, or that a doctor or ambulance will see the baby urgently).',
+                    'opening' => ['en' => 'Sister, please help! Lwazi has been hot all night and now he won’t wake up properly. What’s wrong with him?'],
+                    'scripted' => [
+                        ['en' => 'Okay… okay. He started getting hot last night. He only drank a little milk this morning.'],
+                        ['en' => 'Thank you for explaining. What happens now? Will he be alright?'],
+                        ['en' => 'Thank you, Sister. I feel better knowing what’s happening. I’ll stay right here with him.'],
+                    ],
+                    'turns' => 4],
+                ['kind' => 'decide', 'place' => ['en' => 'Medicine room · 10:00'], 'text' => ['en' => 'A child weighs 20 kg. The medicine’s dose is 15 mg for every kilogram of body weight. How much medicine should the child get?'],
+                    'options' => [
+                        ['text' => ['en' => '35 mg'], 'feedback' => ['en' => 'That adds the numbers. A dose “per kilogram” means you multiply: 15 mg × 20 kg = 300 mg.'], 'best' => false],
+                        ['text' => ['en' => '300 mg'], 'feedback' => ['en' => 'Correct: 15 × 20 = 300 mg. Nurses always double-check doses, often with a second nurse, because a mistake with medicine can be dangerous.'], 'best' => true],
+                        ['text' => ['en' => '150 mg'], 'feedback' => ['en' => 'Not quite: that would be for a 10 kg child. For 20 kg it’s 15 × 20 = 300 mg. Always check the weight you are using.'], 'best' => false],
+                    ]],
+                ['kind' => 'roleplay', 'place' => ['en' => 'Chronic care room · 11:30'],
+                    'character' => ['name' => 'Tat’ uMthembu', 'role' => ['en' => 'Patient collecting blood-pressure tablets'], 'icon' => '👴🏾'],
+                    'persona' => 'Tat’ uMthembu is a friendly 68-year-old man who collects blood-pressure tablets every month. He admits he sometimes skips them when he feels fine, and he does not understand why he needs them when nothing hurts. He respects a nurse who explains simply and kindly, without scolding.',
+                    'goal' => 'The learner explains simply why blood-pressure tablets must be taken every day even when he feels well (high blood pressure has no symptoms but can cause a stroke or heart problems) and suggests one practical way to remember (e.g. same time every day, with breakfast, a reminder or a pill box).',
+                    'opening' => ['en' => 'Morning, nurse. Here’s my card for the tablets. Between you and me, I don’t take them every day. I feel fine, so why must I?'],
+                    'scripted' => [
+                        ['en' => 'Hmm. But nothing hurts. How can it be bad if I can’t feel it?'],
+                        ['en' => 'I see. But I forget sometimes. Any ideas how to remember?'],
+                        ['en' => 'That I can do. Thank you, nurse, you explained it better than anyone before.'],
+                    ],
+                    'turns' => 4],
+                ['kind' => 'narrate', 'place' => ['en' => 'Clinic office · 15:30'], 'text' => ['en' => 'You write up your notes. Baby Lwazi went to the hospital by ambulance and is getting treatment. Tat’ uMthembu promised to take his tablets with breakfast. Nurses use science, careful maths and kindness every day, and to become a registered nurse in South Africa you study a four-year nursing degree or diploma.']],
+                ['kind' => 'reflect', 'text' => ['en' => 'Which moment today mattered most to you, and why?']],
+            ],
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private static function softwareDeveloper(): array
+    {
+        return [
+            'key' => 'software-developer-booking-app',
+            'career' => 'software-developer',
+            'title' => ['en' => 'A day as a software developer', 'zu' => 'Usuku njengonjiniyela wesofthiwe'],
+            'summary' => ['en' => 'Build a booking app so patients can book a clinic visit by phone instead of queuing for hours.', 'zu' => 'Yakha uhlelo lokubhuka ukuze iziguli zibhuke ukuvakashela umtholampilo ngocingo esikhundleni sokulinda amahora.'],
+            'worlds' => ['rising', 'future'],
+            'minutes' => 15,
+            'outfit' => ['held' => 'laptop'],
+            'scenes' => [
+                ['kind' => 'narrate', 'place' => ['en' => 'Team stand-up · 09:00'], 'text' => ['en' => 'You open your laptop and join the team’s morning stand-up: each person says what they did yesterday, what they’ll do today, and what’s blocking them. Your team is building an app so patients can book a time at the clinic instead of queuing from 5 a.m.']],
+                ['kind' => 'decide', 'place' => ['en' => 'Planning · 09:30'], 'text' => ['en' => 'Many patients have cheap phones with little data. Which do you build first?'],
+                    'options' => [
+                        ['text' => ['en' => 'A beautiful app with videos and animations.'], 'feedback' => ['en' => 'It would look great, but videos use lots of data and slow phones would struggle. The people who need it most might not be able to use it.'], 'best' => false],
+                        ['text' => ['en' => 'A simple, light version that works on any phone, even by SMS or USSD.'], 'feedback' => ['en' => 'Great thinking. Developers start with the users: a light app (or a USSD menu like *120#) reaches everyone. You can add extras later.'], 'best' => true],
+                        ['text' => ['en' => 'Only an iPhone app.'], 'feedback' => ['en' => 'Most South Africans use Android phones, and many use basic phones. Building only for iPhone would leave most patients out.'], 'best' => false],
+                    ]],
+                ['kind' => 'roleplay', 'place' => ['en' => 'Video call · 11:00'],
+                    'character' => ['name' => 'Sister Nkosi', 'role' => ['en' => 'Clinic manager (the client)'], 'icon' => '👩🏽‍⚕️'],
+                    'persona' => 'Sister Nkosi manages the clinic and is the client for the app. She is practical and busy. She is not technical and gets impatient with jargon. She worries that older patients will not manage an app and that the clinic will be overbooked.',
+                    'goal' => 'The learner asks Sister Nkosi at least one clear question about what she needs (e.g. how many patients per hour, opening times, what older patients use) and explains the plan in plain words, including how patients without smartphones can still book (e.g. SMS/USSD or booking at the front desk).',
+                    'opening' => ['en' => 'Hello! I only have ten minutes. Tell me, how will this app help my patients? Half of them are older people with old phones.'],
+                    'scripted' => [
+                        ['en' => 'Good question. We can see about 12 patients an hour, from 7 until 4. Can the app stop us from getting too many?'],
+                        ['en' => 'And my older patients, the ones without smartphones?'],
+                        ['en' => 'That makes sense, and you explained it without the computer talk. Let’s try it next month.'],
+                    ],
+                    'turns' => 4],
+                ['kind' => 'decide', 'place' => ['en' => 'Coding · 13:30'], 'text' => ['en' => 'You write the rule that stops overbooking. The clinic sees 12 patients an hour and is open from 07:00 to 16:00. How many booking slots should the app offer in a day?'],
+                    'options' => [
+                        ['text' => ['en' => '96'], 'feedback' => ['en' => 'That’s 8 hours. From 07:00 to 16:00 is 9 hours, so 9 × 12 = 108. Off-by-one mistakes like this are some of the most common bugs in code!'], 'best' => false],
+                        ['text' => ['en' => '108'], 'feedback' => ['en' => 'Yes: 9 hours × 12 = 108 slots. In code you might write slots = hours * patientsPerHour, then test it with real opening times.'], 'best' => true],
+                        ['text' => ['en' => '21'], 'feedback' => ['en' => 'That adds the hours and patients. You need to multiply: 9 hours × 12 patients an hour = 108 slots.'], 'best' => false],
+                    ]],
+                ['kind' => 'roleplay', 'place' => ['en' => 'Bug report · 15:00'],
+                    'character' => ['name' => 'Thabo', 'role' => ['en' => 'Tester on your team'], 'icon' => '🧑🏾‍💻'],
+                    'persona' => 'Thabo is a friendly tester. He found a bug: two patients can book the same 10:00 slot if they press the button at the same moment. He wants to know how the developer will fix it and how they will check the fix works. He likes clear, step-by-step thinking.',
+                    'goal' => 'The learner suggests a sensible way to fix or prevent the double booking (e.g. check the slot is still free before saving, lock the slot, let only one booking per slot) and one way to test it (e.g. try booking the same slot twice at once, write a test).',
+                    'opening' => ['en' => 'Hey! Bad news: I booked 10:00 on two phones at exactly the same time and both worked. Now two patients have the same slot. How do we fix it?'],
+                    'scripted' => [
+                        ['en' => 'Nice idea. But how will we know for sure the fix works?'],
+                        ['en' => 'Okay. And what should the second patient see when the slot is taken?'],
+                        ['en' => 'Sharp. I’ll write that up as a test and we’ll check it together tomorrow. Good debugging!'],
+                    ],
+                    'turns' => 4],
+                ['kind' => 'narrate', 'place' => ['en' => 'End of the day · 17:00'], 'text' => ['en' => 'You push your code, and the team reviews it. Software developers solve problems with logic and maths, but most of the job is understanding people: users, clients and teammates. Many study computer science, IT or software engineering, and some start with a short coding course or a learnership.']],
+                ['kind' => 'reflect', 'text' => ['en' => 'If you could build one app to help your community, what would it do?']],
             ],
         ];
     }

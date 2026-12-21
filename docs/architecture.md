@@ -220,6 +220,16 @@ All third-party providers are configured in **HQ → Integrations**, never in se
 - API: `learners/{l}/simulations`, `/simulations/{key}`, `/simulations/{key}/runs`, `/simulation-runs/{run}/scene|choices|say|finish`; play only in the learner's own session; voice uses the Lum AI voice permission (browser speech on the web, `lum/transcribe` in the app).
 - Flagged runs feed HQ → Safety as source `sim_flag`. HQ → Simulations shows scripts, goals and usage, with a publish switch.
 
+## 4ad. APS and programmes within reach (Sprint 14A)
+
+- `Domain\Universities\Aps` (pure): `level(percent)` on the national bands, `points(percent, scale)`, `score(marks, rules)` (best *N* excluding LO, then LO exclude/include/half), `check(marks, aps, minAps, mathsLitAps, requirements)` → meets/close/not_yet with `aps_short` and per-group `missing`.
+- `learner_marks` (current, target per subject). `Domain\Universities\MyAps::report()` returns marks (falling back to the learner's subjects), APS for every active institution now and aimed-for, and verified programmes with `now` and `target` checks. API `GET learners/{l}/aps`, `PUT learners/{l}/aps/marks`; not for 1–7; schools have no route to marks.
+
+## 4ae. Subject-choice guide and launch simulations (Sprint 14B)
+
+- `Domain\Careers\SubjectGuide`: options (Maths choices, FET electives, saved careers then Strength Map matches) and `compare(combos, careers)` using `career_subjects` (required/helpful; Technical Maths gives "partly" for a Mathematics requirement; languages always met); warnings `maths_lit`, `tech_maths`, `no_science`. API `GET learners/{l}/subject-guide`, `POST …/compare`.
+- `CareerSimulationSeeder` now seeds the nurse and software developer simulations; the `laptop` avatar item (held, future, `career_explored`) was added to the shared catalogue and drawn in `@lumora/avatar`.
+
 ## 5. API
 
 Versioned under `/api/v1`, JSON, rate-limited to 120 requests per minute per user or IP.

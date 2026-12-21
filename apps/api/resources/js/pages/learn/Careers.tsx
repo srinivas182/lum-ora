@@ -48,7 +48,10 @@ export default function Careers({ learner }: LearnPageProps) {
         <LearnLayout title={t('careers.all')} active="explore">
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <h1 className="font-display text-3xl font-extrabold">{t('careers.all')}</h1>
+                <div className="flex flex-wrap gap-2">
+                <Link href="/learn/subject-guide" className="rounded-2xl px-4 py-2 font-bold" style={{ background: w.colors.accentSoft, color: w.colors.text }}>🧭 {t('sg.open')}</Link>
                 <Link href="/learn/aps" className="rounded-2xl px-4 py-2 font-bold" style={{ background: w.colors.accentSoft, color: w.colors.text }}>🎓 {t('aps.open')}</Link>
+                </div>
             </div>
             <div className="flex flex-wrap gap-2">
                 <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('careers.search')} aria-label={t('careers.search')}

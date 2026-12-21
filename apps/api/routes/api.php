@@ -33,6 +33,7 @@ use App\Http\Controllers\Api\V1\Learning\SimulationsController;
 use App\Http\Controllers\Api\V1\Learning\SparkCardsController;
 use App\Http\Controllers\Api\V1\Learning\SpeechController;
 use App\Http\Controllers\Api\V1\Learning\StrengthMapController;
+use App\Http\Controllers\Api\V1\Learning\SubjectGuideController;
 use App\Http\Controllers\Api\V1\Learning\SubjectsController;
 use App\Http\Controllers\Api\V1\Learning\WorkbenchController;
 use App\Http\Controllers\Api\V1\MetaController;
@@ -153,6 +154,8 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         Route::get('learners/{learner}/careers', [CareersController::class, 'index'])->name('learners.careers.index');
         Route::get('learners/{learner}/careers/{career:slug}', [CareersController::class, 'show'])->withoutScopedBindings()->name('learners.careers.show');
         Route::get('learners/{learner}/aps', [ApsController::class, 'show'])->name('learners.aps');
+        Route::get('learners/{learner}/subject-guide', [SubjectGuideController::class, 'show'])->name('learners.subject-guide');
+        Route::post('learners/{learner}/subject-guide/compare', [SubjectGuideController::class, 'compare'])->middleware('throttle:60,1')->name('learners.subject-guide.compare');
         Route::put('learners/{learner}/aps/marks', [ApsController::class, 'save'])->middleware('throttle:30,1')->name('learners.aps.marks');
         Route::get('learners/{learner}/simulations', [SimulationsController::class, 'index'])->name('learners.simulations.index');
         Route::get('learners/{learner}/simulations/{simulation:key}', [SimulationsController::class, 'show'])->withoutScopedBindings()->name('learners.simulations.show');

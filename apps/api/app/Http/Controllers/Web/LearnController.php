@@ -157,6 +157,12 @@ final class LearnController extends Controller
         return $this->page($request, 'learn/Career', ['slug' => $slug]);
     }
 
+    /** The Grade 9 subject-choice guide (Sprint 14B). */
+    public function subjectGuide(Request $request): Response|RedirectResponse
+    {
+        return $this->page($request, 'learn/SubjectGuide');
+    }
+
     /** My APS (Sprint 14A). */
     public function aps(Request $request): Response|RedirectResponse
     {
