@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Web;
 
 use App\Domain\Access\Role;
+use App\Domain\Cv\DigitalCv;
 use App\Domain\Identity\OtpPurpose;
 use App\Domain\Identity\OtpService;
 use App\Domain\Identity\ParentPinService;
@@ -15,6 +16,7 @@ use App\Models\LearnerProfile;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response as HttpResponse;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
@@ -161,6 +163,25 @@ final class LearnController extends Controller
     public function subjectGuide(Request $request): Response|RedirectResponse
     {
         return $this->page($request, 'learn/SubjectGuide');
+    }
+
+    /** The digital CV (Sprint 16A). */
+    public function cv(Request $request): Response|RedirectResponse
+    {
+        return $this->page($request, 'learn/Cv');
+    }
+
+    /** The CV as a PDF download, in the learner's own web session (Sprint 16A). */
+    public function cvPdf(Request $request, DigitalCv $cv): HttpResponse|RedirectResponse
+    {
+        $user = $this->user($request);
+        $learner = $this->teenLearner($user) ?? $this->childInMode($user);
+        if ($learner === null) {
+            return redirect('/learn');
+        }
+        abort_unless($cv->allowed($learner), 404);
+
+        return response($cv->pdf($learner), 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'attachment; filename="'.$cv->filename($learner).'"', 'Cache-Control' => 'no-store']);
     }
 
     /** The bursary finder (Sprint 15). */

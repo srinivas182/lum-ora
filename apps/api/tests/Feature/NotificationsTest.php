@@ -161,7 +161,7 @@ it('reminds learners gently only on days without learning', function () {
 it('lets HQ set defaults and template names, read approval status from Meta, and create web push keys', function () {
     [$admin, $secret] = staffWith2fa();
     signInHq($admin, $secret);
-    $this->get('/hq/notifications')->assertOk()->assertInertia(fn ($p) => $p->component('hq/Notifications')->has('types', 13));
+    $this->get('/hq/notifications')->assertOk()->assertInertia(fn ($p) => $p->component('hq/Notifications')->has('types', 14));
 
     $this->put('/hq/notifications/types/weekly_summary', ['defaults' => ['whatsapp', 'email'], 'active' => true, 'templates' => ['en' => ['name' => 'lumora_summary'], 'zu' => ['name' => 'lumora_summary_zu']]])->assertSessionHasNoErrors();
     $this->put('/hq/notifications/types/safety_alert', ['defaults' => [], 'active' => false]);
