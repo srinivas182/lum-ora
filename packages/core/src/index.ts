@@ -12,3 +12,4 @@ export * from './labs';
 export * from './school';
 export * from './games';
 export * from './breaks';
+export * from './study';

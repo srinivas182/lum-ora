@@ -1,7 +1,7 @@
-import { careerSpeech, nqfLabel } from '@lumora/core';
+import { careerSpeech, nqfLabel, requirementText, shortDate } from '@lumora/core';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { CareerVideo, WhyThis } from '@/components/careers';
 import { WorldScreen } from '@/components/ui';
 import { WorldNav } from '@/components/world-nav';
@@ -99,6 +99,34 @@ export default function CareerScreen() {
                   </View>
                 ))}
                 <Text style={[styles.small, { color: c.textMuted }]}>{t('careers.paths.note')}</Text>
+              </Section>
+              <Section title={t('careers.study')}>
+                {page.where_to_study.length === 0 && <Text style={[styles.small, { color: c.textMuted }]}>{t('careers.study.empty')}</Text>}
+                {page.where_to_study.map((p) => (
+                  <View key={p.id} style={[styles.path, { backgroundColor: c.backgroundAlt }]}>
+                    <Text style={[styles.bold, { color: c.text }]}>{p.institution.short_name ?? p.institution.name} · {p.name}</Text>
+                    <Text style={[styles.small, { color: c.text }]}>
+                      {t(`careers.study.q.${p.qualification}`)}
+                      {p.duration_years ? ` · ${t('careers.study.years', { n: p.duration_years })}` : ''}
+                      {p.min_aps !== null ? ` · ${t('careers.study.aps', { n: p.min_aps })}` : ''}
+                      {p.aps_maths_lit !== null ? ` · ${t('careers.study.apsMl', { n: p.aps_maths_lit })}` : ''}
+                    </Text>
+                    {p.requirements.length > 0 && (
+                      <Text style={[styles.small, { color: c.text }]}>
+                        <Text style={styles.bold}>{t('careers.study.needs')}: </Text>
+                        {p.requirements.map((g) => requirementText(g, (n) => t('careers.study.level', { n }), t('careers.study.or'))).join('; ')}
+                      </Text>
+                    )}
+                    <Text style={[styles.small, { color: p.stale ? c.accentText : c.textMuted }]}>
+                      {p.stale ? t('careers.study.stale') : t('careers.study.verified', { year: p.requirements_year ?? '', date: shortDate(p.verified_at) })}
+                    </Text>
+                    {p.source_url && (
+                      <Pressable accessibilityRole="link" onPress={() => void Linking.openURL(p.source_url ?? '')}>
+                        <Text style={[styles.small, { color: c.accentText, textDecorationLine: 'underline' }]}>{t('careers.study.source')}</Text>
+                      </Pressable>
+                    )}
+                  </View>
+                ))}
               </Section>
               {page.sources.length > 0 && (
                 <Text style={[styles.small, { color: c.textMuted }]}>

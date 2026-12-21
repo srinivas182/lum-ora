@@ -724,6 +724,21 @@ export const en = {
   'parent.break.help': "Lumi suggests a short break after this much learning. It is never a lock.",
   'a11y.textSize': "Text size",
   'a11y.skip': "Skip to content",
+  "careers.study": "Where to study",
+  "careers.study.aps": "APS {n}+",
+  "careers.study.apsMl": "APS {n}+ with Maths Literacy",
+  "careers.study.years": "{n} years",
+  "careers.study.needs": "You need",
+  "careers.study.or": " or ",
+  "careers.study.level": "level {n}",
+  "careers.study.verified": "Checked against the {year} prospectus on {date}.",
+  "careers.study.stale": "Not checked recently: check with the university.",
+  "careers.study.source": "University page",
+  "careers.study.empty": "University programmes for this career are being added.",
+  "careers.study.q.degree": "Degree",
+  "careers.study.q.extended_degree": "Extended degree",
+  "careers.study.q.diploma": "Diploma",
+  "careers.study.q.higher_certificate": "Higher Certificate",
 } as const;
 
 export type Strings = { [K in keyof typeof en]: string };

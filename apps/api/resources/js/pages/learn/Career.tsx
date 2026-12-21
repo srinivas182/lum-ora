@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { careerSpeech, nqfLabel } from '@lumora/core';
+import { careerSpeech, nqfLabel, requirementText, shortDate } from '@lumora/core';
 import { worlds } from '@lumora/tokens';
 import { useEffect, useState } from 'react';
 import { WhyThis } from '../../components/Careers';
@@ -70,6 +70,29 @@ export default function Career({ learner, slug }: LearnPageProps & { slug: strin
                                     ))}
                                 </ul>
                                 <p className="mt-2 text-xs" style={{ color: w.colors.textMuted }}>{t('careers.paths.note')}</p>
+                            </Section>
+                            <Section title={t('careers.study')}>
+                                {c.where_to_study.length === 0 && <p className="text-sm" style={{ color: w.colors.textMuted }}>{t('careers.study.empty')}</p>}
+                                <ul className="space-y-2">
+                                    {c.where_to_study.map((p) => (
+                                        <li key={p.id} className="rounded-2xl p-3" style={{ background: w.colors.backgroundAlt }}>
+                                            <p className="font-bold">{p.institution.short_name ?? p.institution.name} · {p.name}</p>
+                                            <p className="text-sm">
+                                                {t(`careers.study.q.${p.qualification}`)}
+                                                {p.duration_years ? ` · ${t('careers.study.years', { n: p.duration_years })}` : ''}
+                                                {p.min_aps !== null ? ` · ${t('careers.study.aps', { n: p.min_aps })}` : ''}
+                                                {p.aps_maths_lit !== null ? ` · ${t('careers.study.apsMl', { n: p.aps_maths_lit })}` : ''}
+                                            </p>
+                                            {p.requirements.length > 0 && (
+                                                <p className="text-sm"><b>{t('careers.study.needs')}:</b> {p.requirements.map((g) => requirementText(g, (n) => t('careers.study.level', { n }), t('careers.study.or'))).join('; ')}</p>
+                                            )}
+                                            <p className="mt-1 text-xs" style={{ color: p.stale ? w.colors.accentText : w.colors.textMuted }}>
+                                                {p.stale ? t('careers.study.stale') : t('careers.study.verified', { year: p.requirements_year ?? '', date: shortDate(p.verified_at) })}
+                                                {p.source_url && <> · <a href={p.source_url} target="_blank" rel="noreferrer" className="underline">{t('careers.study.source')}</a></>}
+                                            </p>
+                                        </li>
+                                    ))}
+                                </ul>
                             </Section>
                             {c.sources.length > 0 && (
                                 <p className="text-xs" style={{ color: w.colors.textMuted }}>
