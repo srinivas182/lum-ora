@@ -1,3 +1,4 @@
+import { Link } from '@inertiajs/react';
 import { worlds } from '@lumora/tokens';
 import { useEffect, useState } from 'react';
 import { CareerTile, HelperTile } from '../../components/Careers';
@@ -45,7 +46,10 @@ export default function Careers({ learner }: LearnPageProps) {
 
     return (
         <LearnLayout title={t('careers.all')} active="explore">
-            <h1 className="font-display text-3xl font-extrabold">{t('careers.all')}</h1>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+                <h1 className="font-display text-3xl font-extrabold">{t('careers.all')}</h1>
+                <Link href="/learn/aps" className="rounded-2xl px-4 py-2 font-bold" style={{ background: w.colors.accentSoft, color: w.colors.text }}>🎓 {t('aps.open')}</Link>
+            </div>
             <div className="flex flex-wrap gap-2">
                 <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('careers.search')} aria-label={t('careers.search')}
                     className="min-w-0 flex-1 border px-4 py-3" style={{ borderColor: w.colors.border, borderRadius: w.radius.md, background: w.colors.surface }} />

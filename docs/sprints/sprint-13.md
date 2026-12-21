@@ -1,6 +1,6 @@
 # Sprint 13 · Career simulations and university data
 
-Phase 2 (Guide) · Weeks 27–28 · Teams A and B · **Status: complete (13A PR #50, 13B merged 21 Dec 2026)**
+Phase 2 (Guide) · Weeks 27–28 · Teams A and B · **Status: complete (13A PR #50, 13B PR #51)**
 
 ---
 
@@ -89,7 +89,7 @@ Phase 2 (Guide) · Weeks 27–28 · Teams A and B · **Status: complete (13A PR 
 
 No programme data is invented: the list fills as Lumora's data owner enters or imports the 2027 prospectuses.
 
-## 3b. What 13B delivered
+## 3b. What 13B delivered (PR #51)
 
 | Spec item | Delivered |
 |---|---|

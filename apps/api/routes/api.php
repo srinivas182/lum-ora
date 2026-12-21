@@ -13,6 +13,7 @@ use App\Http\Controllers\Api\V1\Family\ConsentController;
 use App\Http\Controllers\Api\V1\Family\DataExportController;
 use App\Http\Controllers\Api\V1\Family\LearnerController;
 use App\Http\Controllers\Api\V1\Family\OwnLoginController;
+use App\Http\Controllers\Api\V1\Learning\ApsController;
 use App\Http\Controllers\Api\V1\Learning\AssessmentController;
 use App\Http\Controllers\Api\V1\Learning\AvatarController;
 use App\Http\Controllers\Api\V1\Learning\CalendarController;
@@ -151,6 +152,8 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         Route::get('learners/{learner}/evidence/{evidence:uuid}', [WorkbenchController::class, 'file'])->withoutScopedBindings()->name('learners.evidence.show');
         Route::get('learners/{learner}/careers', [CareersController::class, 'index'])->name('learners.careers.index');
         Route::get('learners/{learner}/careers/{career:slug}', [CareersController::class, 'show'])->withoutScopedBindings()->name('learners.careers.show');
+        Route::get('learners/{learner}/aps', [ApsController::class, 'show'])->name('learners.aps');
+        Route::put('learners/{learner}/aps/marks', [ApsController::class, 'save'])->middleware('throttle:30,1')->name('learners.aps.marks');
         Route::get('learners/{learner}/simulations', [SimulationsController::class, 'index'])->name('learners.simulations.index');
         Route::get('learners/{learner}/simulations/{simulation:key}', [SimulationsController::class, 'show'])->withoutScopedBindings()->name('learners.simulations.show');
         Route::post('learners/{learner}/simulations/{simulation:key}/runs', [SimulationsController::class, 'start'])->withoutScopedBindings()->middleware(['learning.time'])->name('learners.simulations.start');

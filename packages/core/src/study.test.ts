@@ -11,3 +11,10 @@ describe('study helpers', () => {
     expect(shortDate(null)).toBe('');
   });
 });
+
+describe('nscLevel', () => {
+  it('uses the national bands', async () => {
+    const { nscLevel } = await import('./study');
+    expect([100, 80, 79, 70, 60, 50, 40, 30, 29, 0].map(nscLevel)).toEqual([7, 7, 6, 6, 5, 4, 3, 2, 1, 1]);
+  });
+});

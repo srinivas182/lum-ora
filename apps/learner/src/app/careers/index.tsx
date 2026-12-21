@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { CareerTile, HelperTile } from '@/components/careers';
@@ -55,6 +56,9 @@ export default function CareersScreen() {
   return (
     <WorldScreen footer={<WorldNav />}>
       <Text style={[styles.h1, { color: c.text }]} accessibilityRole="header">{t('careers.all')}</Text>
+      <Pressable accessibilityRole="link" onPress={() => router.push('/aps')} style={[styles.chip, { borderColor: c.border, backgroundColor: c.accentSoft, alignSelf: 'flex-start', minHeight: world.touchTarget, justifyContent: 'center' }]}>
+        <Text style={[styles.chipText, { color: c.text }]}>🎓 {t('aps.open')}</Text>
+      </Pressable>
       <TextInput value={q} onChangeText={setQ} placeholder={t('careers.search')} accessibilityLabel={t('careers.search')} placeholderTextColor={c.textMuted}
         style={[styles.input, { borderColor: c.border, backgroundColor: c.surface, color: c.text, borderRadius: world.radius.md, minHeight: world.touchTarget }]} />
       <View style={styles.chips}>
