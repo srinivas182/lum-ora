@@ -130,7 +130,7 @@ final class LessonBooking
     public function search(LearnerProfile $learner, array $f): array
     {
         $grade = Grade::query()->whereKey($learner->grade_id)->value('code');
-        $q = TeacherProfile::query()->where('status', 'approved');
+        $q = TeacherProfile::query()->where('status', 'approved')->where('kind', 'teacher');
         if (! ($f['any_grade'] ?? false) && $grade !== null) {
             $q->whereJsonContains('grades', $grade);
         }

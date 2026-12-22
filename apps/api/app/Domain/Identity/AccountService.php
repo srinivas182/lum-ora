@@ -53,6 +53,16 @@ final class AccountService
         return $this->register($verified, $data, Role::Teacher);
     }
 
+    /**
+     * Sprint 20A: a mentor signs up, then applies in the same portal as teachers.
+     *
+     * @param  array{name: string, email?: string|null, phone?: string|null, password?: string|null, locale?: string|null}  $data
+     */
+    public function registerMentor(VerifiedDestination $verified, array $data): User
+    {
+        return $this->register($verified, $data, Role::Mentor);
+    }
+
     /** @param  array{name: string, email?: string|null, phone?: string|null, password?: string|null, locale?: string|null}  $data */
     private function register(VerifiedDestination $verified, array $data, Role $role): User
     {

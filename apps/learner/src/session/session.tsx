@@ -47,7 +47,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const isTeen = (a: Account | null) => !!a && a.roles.includes('learner') && !a.roles.includes('parent');
   // Sprint 16B: a teacher-only account goes to the teacher screens.
-  const isTeacher = (a: Account | null) => !!a && a.roles.includes('teacher') && !a.roles.includes('parent') && !a.roles.includes('learner');
+  const isTeacher = (a: Account | null) => !!a && (a.roles.includes('teacher') || a.roles.includes('mentor')) && !a.roles.includes('parent') && !a.roles.includes('learner');
 
   const clear = useCallback(async () => {
     await Promise.all([setItem(keys.guardianToken, null), setItem(keys.learnerToken, null), setItem(keys.learnerUuid, null)]);

@@ -28,6 +28,7 @@ final class TokenIssuer
             $user->hasRole(Role::Parent->value) => ['guardian'],
             $user->hasRole(Role::Learner->value) => ['learner-self'],
             $user->hasRole(Role::Teacher->value) => ['teacher'], // Sprint 16B
+            $user->hasRole(Role::Mentor->value) => ['teacher'], // Sprint 20A: mentors use the same portal API
             default => ['guardian'],
         };
 

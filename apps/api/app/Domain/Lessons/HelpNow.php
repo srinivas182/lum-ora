@@ -197,7 +197,7 @@ final class HelpNow
     {
         $grade = (string) $learner->grade?->code;
 
-        return TeacherProfile::query()->with('user')->where('status', 'approved')->where('on_duty_until', '>', now())->get()
+        return TeacherProfile::query()->with('user')->where('status', 'approved')->where('kind', 'teacher')->where('on_duty_until', '>', now())->get()
             ->filter(fn (TeacherProfile $t): bool => $subjectCode === null ? in_array($grade, $t->grades ?? [], true) : $this->teaches($t, $subjectCode, $grade))->values();
     }
 

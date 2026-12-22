@@ -12,6 +12,7 @@ use App\Domain\Lessons\LessonReviews;
 use App\Domain\Lessons\LessonRoom;
 use App\Domain\Teachers\TeacherOnboarding;
 use App\Http\Controllers\Controller;
+use App\Models\Career;
 use App\Models\Grade;
 use App\Models\HelpRequest;
 use App\Models\Lesson;
@@ -21,6 +22,7 @@ use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 
 /** A teacher's own application (Sprint 16B): the same on the website and the app. */
 final class TeacherController extends Controller
@@ -109,6 +111,7 @@ final class TeacherController extends Controller
     public function duty(Request $request, HelpNow $help): JsonResponse
     {
         $profile = $this->approved($request);
+        abort_if($profile->kind === 'mentor', 404); // Help Now is for teachers
         if ($request->isMethod('put')) {
             $help->setDuty($profile, (bool) $request->validate(['on' => ['required', 'boolean']])['on']);
         }
@@ -118,7 +121,9 @@ final class TeacherController extends Controller
 
     public function acceptHelp(Request $request, HelpRequest $helpRequest, HelpNow $help): JsonResponse
     {
-        $lesson = $help->accept($this->approved($request), $helpRequest);
+        $profile = $this->approved($request);
+        abort_if($profile->kind === 'mentor', 404);
+        $lesson = $help->accept($profile, $helpRequest);
 
         return response()->json(['data' => $this->booking->view($lesson)]);
     }
@@ -170,6 +175,9 @@ final class TeacherController extends Controller
                 'languages' => TeacherOnboarding::LANGUAGES,
                 'provinces' => config('lumora.provinces'),
                 'rate' => $this->onboarding->rateRange(),
+                // Sprint 20A: what mentors can talk about.
+                'areas' => DB::table('strength_areas')->orderBy('sort')->get(['key', 'name', 'icon'])->map(fn (object $a): array => ['key' => (string) $a->key, 'name' => (string) (json_decode((string) $a->name, true)['en'] ?? $a->key), 'icon' => (string) $a->icon])->all(),
+                'careers' => Career::query()->where('status', 'published')->orderBy('title')->get(['slug', 'title'])->map(fn (Career $c): array => ['slug' => $c->slug, 'title' => $c->title])->all(),
                 'max_mb' => TeacherOnboarding::MAX_BYTES / 1024 / 1024,
             ],
         ];
@@ -178,7 +186,7 @@ final class TeacherController extends Controller
     private function teacher(Request $request): User
     {
         $user = $request->user();
-        abort_unless($user instanceof User && $user->hasRole(Role::Teacher->value), 403);
+        abort_unless($user instanceof User && $user->hasAnyRole([Role::Teacher->value, Role::Mentor->value]), 403); // Sprint 20A: mentors share the portal
 
         return $user;
     }
