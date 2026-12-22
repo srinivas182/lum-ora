@@ -21,6 +21,7 @@ use App\Http\Controllers\Api\V1\Learning\BursariesController;
 use App\Http\Controllers\Api\V1\Learning\CalendarController;
 use App\Http\Controllers\Api\V1\Learning\CareersController;
 use App\Http\Controllers\Api\V1\Learning\CoachController;
+use App\Http\Controllers\Api\V1\Learning\CompetitionController;
 use App\Http\Controllers\Api\V1\Learning\CvController;
 use App\Http\Controllers\Api\V1\Learning\DiscoveryController;
 use App\Http\Controllers\Api\V1\Learning\ExamController;
@@ -244,6 +245,9 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         Route::post('learners/{learner}/exams/{exam:uuid}/pause', [ExamController::class, 'pause'])->withoutScopedBindings()->name('learners.exams.pause');
         Route::post('learners/{learner}/exams/{exam:uuid}/resume', [ExamController::class, 'resume'])->withoutScopedBindings()->name('learners.exams.resume');
         Route::post('learners/{learner}/exams/{exam:uuid}/finish', [ExamController::class, 'finish'])->withoutScopedBindings()->name('learners.exams.finish');
+        Route::get('learners/{learner}/competitions', [CompetitionController::class, 'index'])->name('learners.competitions');
+        Route::post('learners/{learner}/competitions/{competition:uuid}/enter', [CompetitionController::class, 'enter'])->withoutScopedBindings()->middleware('throttle:20,1')->name('learners.competitions.enter');
+        Route::post('learners/{learner}/competitions/{competition:uuid}/withdraw', [CompetitionController::class, 'withdraw'])->withoutScopedBindings()->middleware('throttle:20,1')->name('learners.competitions.withdraw');
         Route::get('learners/{learner}/revision', [RevisionController::class, 'show'])->name('learners.revision');
         Route::put('learners/{learner}/revision/exams', [RevisionController::class, 'exams'])->middleware('throttle:20,1')->name('learners.revision.exams');
         Route::post('learners/{learner}/revision/suggested', [RevisionController::class, 'suggested'])->middleware('throttle:20,1')->name('learners.revision.suggested');

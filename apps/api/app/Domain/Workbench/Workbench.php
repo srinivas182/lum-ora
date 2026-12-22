@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domain\Workbench;
 
 use App\Domain\Badges\Badges;
+use App\Domain\Competitions\Competitions;
 use App\Domain\Strengths\StrengthMap;
 use App\Domain\Workbench\Code\CodeEngine;
 use App\Models\Challenge;
@@ -61,6 +62,9 @@ final class Workbench
     public function available(LearnerProfile $learner, Challenge $challenge): bool
     {
         $skill = $challenge->level->skill;
+        if ($skill->key === 'competitions') { // Sprint 19C: a competition's canvas, open to eligible learners while it runs
+            return $challenge->status === 'published' && app(Competitions::class)->canWork($learner, $challenge);
+        }
         $age = $learner->age();
         if ($challenge->status !== 'published' || $skill->status !== 'published' || $age < $skill->age_from || $age > $skill->age_to) {
             return false;

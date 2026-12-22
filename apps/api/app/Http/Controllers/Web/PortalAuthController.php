@@ -85,7 +85,7 @@ final class PortalAuthController extends Controller
         ]);
 
         // Parents, teens with their own login, and School Hub staff (Sprint 10D). HQ staff use /hq.
-        $parentsOnly = fn (?User $u): bool => $u !== null && $this->accounts->canUseCodeSignIn($u) && $u->hasAnyRole([Role::Parent->value, Role::Learner->value, Role::SchoolAdmin->value, Role::SchoolEducator->value, Role::Teacher->value]);
+        $parentsOnly = fn (?User $u): bool => $u !== null && $this->accounts->canUseCodeSignIn($u) && $u->hasAnyRole([Role::Parent->value, Role::Learner->value, Role::SchoolAdmin->value, Role::SchoolEducator->value, Role::Teacher->value, Role::Judge->value]);
 
         if (! empty($data['verification_token'])) {
             $verified = $this->otp->redeem($data['verification_token'], OtpPurpose::SignIn);
@@ -108,6 +108,7 @@ final class PortalAuthController extends Controller
             $user->hasRole(Role::Parent->value) => '/parent',
             $user->hasRole(Role::Learner->value) => '/learn',
             $user->hasRole(Role::Teacher->value) => '/teach',
+            $user->hasRole(Role::Judge->value) => '/judge',
             default => '/school',
         };
 

@@ -6,6 +6,8 @@ import { createClient } from '@lumora/api-client';
 
 export { ApiError, MASTERY_LABEL, messageOf } from '@lumora/api-client';
 export type {
+  CompetitionView,
+  CompetitionAward,
   LessonRoomJoin,
   ExamDate,
   RevisionSession,

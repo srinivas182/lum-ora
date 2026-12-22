@@ -183,6 +183,12 @@ final class LearnController extends Controller
         return $this->page($request, 'learn/Revision');
     }
 
+    /** Competitions (Sprint 19C). */
+    public function competitions(Request $request): Response|RedirectResponse
+    {
+        return $this->page($request, 'learn/Competitions');
+    }
+
     public function exam(Request $request, string $exam): Response|RedirectResponse
     {
         return $this->page($request, 'learn/Exam', ['examUuid' => $exam]);

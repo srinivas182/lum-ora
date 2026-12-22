@@ -842,3 +842,14 @@ export interface GamesView {
   world: WorldKey;
 }
 export interface GamePlayReply { level: number; previous: number; celebrate: Celebration[] }
+
+/** Sprint 19C: a competition as a learner or parent sees it. */
+export interface CompetitionView {
+  uuid: string; title: string; brief: string; engine: 'design' | 'code'; prize: string; rules: string;
+  opens_at: string; closes_at: string; age_from: number; age_to: number; grades: string[] | null;
+  state: 'soon' | 'open' | 'judging' | 'results'; rubric: { key: string; label: string; weight: number }[];
+  challenge: string | null; eligible: boolean;
+  entry: { uuid: string; status: 'draft' | 'awaiting_parent' | 'submitted' | 'withdrawn'; submitted_at: string | null; award: CompetitionAward | null } | null;
+  results: { award: CompetitionAward; first_name: string; grade: string }[] | null;
+}
+export type CompetitionAward = 'winner' | 'runner_up' | 'third' | 'mention';

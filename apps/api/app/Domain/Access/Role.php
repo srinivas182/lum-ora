@@ -17,6 +17,7 @@ enum Role: string
     case Mentor = 'mentor';
     case SchoolAdmin = 'school_admin';
     case SchoolEducator = 'school_educator';
+    case Judge = 'judge';
 
     /** Lumora HQ team roles: web console only, password + mandatory 2FA, never phone codes. */
     public function isStaff(): bool

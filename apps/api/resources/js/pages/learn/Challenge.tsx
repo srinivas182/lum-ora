@@ -177,7 +177,7 @@ export default function Challenge({ learner, challengeUuid }: LearnPageProps & {
     if (c.engine === 'lab' || c.engine === 'make' || c.engine === 'code' || c.engine === 'design') {
         return (
             <LearnLayout title={c.title} active="build">
-                <Link href="/learn/build" className="font-bold underline" style={{ color: w.colors.accentText }}>← {c.skill.icon} {c.skill.name}</Link>
+                <Link href={c.skill.key === 'competitions' ? '/learn/competitions' : '/learn/build'} className="font-bold underline" style={{ color: w.colors.accentText }}>← {c.skill.icon} {c.skill.name}</Link>
                 <header className="flex flex-wrap items-start gap-3">
                     <div className="flex-1"><h1 className="font-display text-3xl font-extrabold">{c.title}</h1><p className="font-semibold" style={{ color: w.colors.textMuted }}>{c.brief}</p></div>
                     <button type="button" onClick={() => speak(`${c.title}. ${c.brief}`, locale)} className="rounded-full border px-4 py-2 font-bold" style={{ borderColor: w.colors.border, minHeight: w.touchTarget }}>🔊 {t('careers.listen')}</button>
@@ -191,7 +191,7 @@ export default function Challenge({ learner, challengeUuid }: LearnPageProps & {
     const viewProps = { scene, design, cursor, tool, weak, testing, onCell, label: c.title };
     return (
         <LearnLayout title={c.title} active="build">
-            <Link href="/learn/build" className="font-bold underline" style={{ color: w.colors.accentText }}>← {c.skill.icon} {c.skill.name}</Link>
+            <Link href={c.skill.key === 'competitions' ? '/learn/competitions' : '/learn/build'} className="font-bold underline" style={{ color: w.colors.accentText }}>← {c.skill.icon} {c.skill.name}</Link>
             <header className="flex flex-wrap items-start gap-3">
                 <div className="flex-1">
                     <h1 className="font-display text-3xl font-extrabold">{c.title}</h1>
