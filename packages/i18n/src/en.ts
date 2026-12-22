@@ -1071,6 +1071,18 @@ export const en = {
   "rev.round.last": "Last check",
   "rev.min": "{n} min",
   "rev.calendarKey": "Planned revision",
+  "code.run": "Run",
+  "code.test": "Check my code",
+  "code.output": "Output",
+  "code.palette": "Add a line",
+  "code.reset": "Start again",
+  "code.world": "World {n}",
+  "code.editor": "Your code",
+  "code.empty": "Nothing said yet. Use say(…) to show something.",
+  "code.ranOk": "It ran without errors.",
+  "code.line": "Line {n}: {message}",
+  "code.speed": "Slow motion",
+  "code.help": "Lumora Code: like JavaScript. One command per line.",
 } as const;
 
 export type Strings = { [K in keyof typeof en]: string };

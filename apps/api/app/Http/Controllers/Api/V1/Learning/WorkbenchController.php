@@ -91,6 +91,12 @@ final class WorkbenchController extends Controller
 
             return ['evidence' => array_values($data['design']['evidence']), 'reflection' => trim((string) ($data['design']['reflection'] ?? ''))];
         }
+        if ($challenge->engine === 'code') {
+            // Sprint 19A: a Lumora Code program (run again on the server when tested).
+            $data = $request->validate(['design' => ['required', 'array:code'], 'design.code' => ['present', 'nullable', 'string', 'max:20000']]);
+
+            return ['code' => (string) ($data['design']['code'] ?? '')];
+        }
         if ($challenge->engine === 'lab') {
             $data = $request->validate([
                 'design' => ['required', 'array:trials,answer'],

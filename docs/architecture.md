@@ -315,6 +315,17 @@ All third-party providers are configured in **HQ → Integrations**, never in se
   - `suggest` takes 10 weekdays before the end of the current term, from `school_terms`, or the end of the quarter when there's no row.
   - `afterResults` runs after `AssessmentFinished` and `ExamEngine::finish`, if the learner has exam dates.
 - **Calendar.** `CalendarController` adds `revision` (planned dates in the month), which both calendars show as a ring.
+
+## 4ao. Code lab: Lumora Code (Sprint 19A)
+
+- **The language.** It is defined once, with two matching implementations: `packages/core/src/code.ts` (`tokenize`, `parse`, `runCode`, `checkCode`) and `app/Domain/Workbench/Code/LumoraCode.php` together with `CodeEngine`.
+  - The AST nodes are plain records with the same keys on both sides.
+  - Values are numbers, text, booleans, `null`, and lists (`CodeList` in PHP, so lists are shared by reference).
+  - Equality compares the shown text and the type. A step is counted for every statement and every expression node, in the same order in both.
+- **Parity.** `code.fixtures.json` (runs and checks) is asserted by Vitest and by Pest (`tests/Unit/LumoraCodeTest.php`).
+- **Challenge data.** `engine = 'code'` uses `scene` `{kind: robot|output, worlds?: [{width, height, walls, start{x,y,dir}, goal}]}`, `tests` `[goal | painted{cells} | output{lines} | uses{what} | max_lines{lines}]`, and `start`/`solution` `{code}`.
+  - `Workbench::evaluate` calls `CodeEngine::check`, and the attempt's design is `{code}`.
+  - `CodingSkillSeeder` (run from a migration and from `DatabaseSeeder`) refuses to seed a challenge whose reference program fails.
 ## 5. API
 
 Versioned under `/api/v1`, JSON, rate-limited to 120 requests per minute per user or IP.
