@@ -14,3 +14,4 @@ export * from './games';
 export * from './breaks';
 export * from './study';
 export * from './code';
+export * from './design';

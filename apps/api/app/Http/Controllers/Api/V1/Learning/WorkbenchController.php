@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\V1\Learning;
 
 use App\Domain\Learners\LearnerSession;
+use App\Domain\Workbench\DesignEngine;
 use App\Domain\Workbench\MakeAndShow;
 use App\Domain\Workbench\Workbench;
 use App\Http\Controllers\Controller;
@@ -90,6 +91,26 @@ final class WorkbenchController extends Controller
             ]);
 
             return ['evidence' => array_values($data['design']['evidence']), 'reflection' => trim((string) ($data['design']['reflection'] ?? ''))];
+        }
+        if ($challenge->engine === 'design') {
+            // Sprint 19B: a design document (shapes, text, icons on an artboard).
+            $data = $request->validate([
+                'design' => ['required', 'array:background,elements'], 'design.background' => ['required', 'string', 'regex:/^#[0-9a-fA-F]{6}$/'],
+                'design.elements' => ['present', 'array', 'list', 'max:'.DesignEngine::MAX_ELEMENTS],
+                'design.elements.*.id' => ['required', 'string', 'max:24'], 'design.elements.*.type' => ['required', Rule::in(['rect', 'ellipse', 'text', 'icon'])],
+                'design.elements.*.x' => ['required', 'numeric', 'between:-2000,4000'], 'design.elements.*.y' => ['required', 'numeric', 'between:-2000,4000'],
+                'design.elements.*.w' => ['required', 'numeric', 'between:1,4000'], 'design.elements.*.h' => ['required', 'numeric', 'between:1,4000'],
+                'design.elements.*.fill' => ['required', 'string', 'regex:/^#[0-9a-fA-F]{6}$/'], 'design.elements.*.text' => ['nullable', 'string', 'max:200'],
+                'design.elements.*.size' => ['nullable', 'numeric', 'between:8,160'], 'design.elements.*.bold' => ['nullable', 'boolean'], 'design.elements.*.align' => ['nullable', Rule::in(['left', 'center'])],
+                'design.elements.*.icon' => ['nullable', 'string', 'max:8'], 'design.elements.*.role' => ['nullable', Rule::in(['headline', 'body', 'cta', 'logo'])],
+            ]);
+            $num = fn ($v): int|float => (float) $v == (int) $v ? (int) $v : round((float) $v, 1);
+
+            return ['background' => strtolower($data['design']['background']), 'elements' => array_map(fn (array $e): array => array_filter([
+                'id' => $e['id'], 'type' => $e['type'], 'x' => $num($e['x']), 'y' => $num($e['y']), 'w' => $num($e['w']), 'h' => $num($e['h']), 'fill' => strtolower($e['fill']),
+                'text' => isset($e['text']) ? strip_tags((string) $e['text']) : null, 'size' => isset($e['size']) ? $num($e['size']) : null, 'bold' => isset($e['bold']) ? (bool) $e['bold'] : null,
+                'align' => $e['align'] ?? null, 'icon' => $e['icon'] ?? null, 'role' => $e['role'] ?? null,
+            ], fn ($v): bool => $v !== null), $data['design']['elements'])];
         }
         if ($challenge->engine === 'code') {
             // Sprint 19A: a Lumora Code program (run again on the server when tested).

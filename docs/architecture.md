@@ -326,6 +326,17 @@ All third-party providers are configured in **HQ → Integrations**, never in se
 - **Challenge data.** `engine = 'code'` uses `scene` `{kind: robot|output, worlds?: [{width, height, walls, start{x,y,dir}, goal}]}`, `tests` `[goal | painted{cells} | output{lines} | uses{what} | max_lines{lines}]`, and `start`/`solution` `{code}`.
   - `Workbench::evaluate` calls `CodeEngine::check`, and the attempt's design is `{code}`.
   - `CodingSkillSeeder` (run from a migration and from `DatabaseSeeder`) refuses to seed a challenge whose reference program fails.
+
+## 4ap. Design canvas (Sprint 19B)
+
+- **The document.** `{background, elements: [{id, type: rect|ellipse|text|icon, x, y, w, h, fill, text?, size?, bold?, align?, icon?, role?: headline|body|cta|logo}]}` on a `scene.artboard {w, h, label}`. It is validated in `WorkbenchController::design`.
+- **The checks.** `checkDesign()` in `design.ts` is mirrored by `DesignEngine::check`, and `design.fixtures.json` keeps them identical.
+  - Contrast follows WCAG 2.1: relative luminance, then (L1 + 0.05) / (L2 + 0.05) rounded to 2 decimals.
+  - "Behind" is the topmost rectangle or ellipse under the text's centre, or else the background.
+  - Large text means at least 24 units, or at least 19 units in bold.
+  - `wrapText` lays out text in the same way on web and app.
+- **Skill.** `DesignSkillSeeder` runs from a migration and from `DatabaseSeeder`, and verifies every reference design.
+- **Portfolio.** `Portfolio::projects` returns `code {kind, program}` and `design {artboard, doc}`; both portfolio components draw them.
 ## 5. API
 
 Versioned under `/api/v1`, JSON, rate-limited to 120 requests per minute per user or IP.

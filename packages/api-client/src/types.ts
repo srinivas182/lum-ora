@@ -815,6 +815,9 @@ export interface PortfolioProject {
   build?: { scene: unknown; design: unknown; stats: Record<string, unknown> | null };
   lab?: { model: string | null; variables: { key: string; label?: Record<string, string>; unit?: string }[]; results: Record<string, number>[]; question: Record<string, string> | null; answer: Record<string, string> | null };
   make?: { evidence: Omit<MakeEvidence, 'status' | 'reason'>[]; reflection: string | null };
+  /** Sprint 19: the program, or the design. */
+  code?: { kind: 'robot' | 'output'; program: string };
+  design?: { artboard: { w: number; h: number; label: string } | null; doc: unknown };
 }
 export interface PortfolioBadge { key: string; icon: string; title: { en: string; zu: string }; about: { en: string; zu: string }; earned_at?: string }
 export interface PortfolioView {
