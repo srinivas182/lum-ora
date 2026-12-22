@@ -2,6 +2,7 @@ import { lessonTime, rands, sastDay } from '@lumora/core';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Alert, Linking, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { HelpNowCard, RateLesson, RatingLine } from '@/components/help-now';
 import { WorldScreen } from '@/components/ui';
 import { useT } from '@/i18n/use-t';
 import { messageOf, request, type AskTeacherHome, type LessonView, type TeacherDetail } from '@/lib/api';
@@ -75,6 +76,7 @@ export default function TeachersScreen() {
         </View>
       )}
       {home && open && base && <Booking teacher={open} home={home} base={base} token={token} lumSummary={handoff?.summary ?? null} onDone={(m) => { setOpen(null); setMessage(m); dropHandoff(); load(); }} />}
+      {home && !open && base && learner && <HelpNowCard base={base} token={token} summary={handoff?.summary ?? null} learnerUuid={learner.uuid} />}
       {home && !open && (
         <View style={{ gap: 12 }}>
           <View style={styles.wrap}>
@@ -92,6 +94,7 @@ export default function TeachersScreen() {
                 </View>
               </View>
               <Text style={[styles.small, { color: c.textMuted }]}>{t('tch.languages', { langs: x.languages.map((l) => LANG[l] ?? l).join(', ') })}</Text>
+              <RatingLine rating={x.rating} color={c.text} />
               <Text style={[styles.bold, { color: c.text }]}>{t('tch.rate', { n: x.hourly_rate })} · {x.next_free ? t('tch.next', { when: lessonTime(x.next_free) }) : t('tch.noTimes')}</Text>
               <Pressable accessibilityRole="button" onPress={() => { if (base) request<{ data: TeacherDetail }>('GET', `${base}/teachers/${x.id}`, undefined, token).then((r) => setOpen(r.data)).catch((e) => setError(messageOf(e))); }}
                 style={[styles.button, { backgroundColor: c.primary, minHeight: world.touchTarget }]}>
@@ -119,6 +122,7 @@ export default function TeachersScreen() {
             {home.lessons.past.slice(0, 8).map((l) => (
               <View key={l.uuid}>
                 <Text style={[styles.small, { color: c.text }]}>{lessonTime(l.starts_at)} · {l.subject} · {tk(`tch.st.${l.status}`)}</Text>
+                {base && <RateLesson base={base} token={token} lesson={l} onDone={() => { setMessage(t('rate.thanks')); load(); }} />}
                 {l.has_recording && <Pressable accessibilityRole="button" onPress={() => watch(l)}><Text style={[styles.small, { color: c.accentText, fontFamily: fontFamily.bodyBold }]}>{t('room.watch')}</Text></Pressable>}
                 {l.status === 'completed' && !!l.dispute_until && new Date(l.dispute_until) > new Date() && (
                   <Pressable accessibilityRole="button" onPress={() => setDisputing(l.uuid)}><Text style={[styles.small, { color: c.accentText, fontFamily: fontFamily.bodyBold }]}>{t('tch.question2')}</Text></Pressable>
@@ -183,6 +187,7 @@ function Booking({ teacher, home, base, token, onDone, lumSummary }: { teacher: 
         <Text style={[styles.initials, { backgroundColor: c.accentSoft, color: c.text }]}>{teacher.initials}</Text>
         <View style={{ flex: 1 }}>
           <Text style={[styles.h1, { color: c.text }]}>{teacher.name}</Text>
+          <RatingLine rating={teacher.rating} color={c.text} />
           <Text style={[styles.small, { color: c.text }]}>{t('tch.rate', { n: teacher.hourly_rate })}</Text>
         </View>
       </View>

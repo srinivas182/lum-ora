@@ -28,6 +28,7 @@ final class LearnerResource extends JsonResource
             'display_name' => $this->display_name ?? $this->first_name,
             'date_of_birth' => $this->date_of_birth->toDateString(),
             'age' => $this->age(),
+            'help_now_allowed' => (bool) $this->help_now_allowed,
             'world' => $this->world()->toArray(),
             'grade' => $this->whenLoaded('grade', fn () => $this->grade?->only(['code', 'name'])),
             'home_language' => $this->home_language,

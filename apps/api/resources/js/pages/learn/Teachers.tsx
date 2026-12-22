@@ -1,6 +1,7 @@
 import { lessonTime, rands, sastDay } from '@lumora/core';
 import { worlds } from '@lumora/tokens';
 import { useEffect, useMemo, useState } from 'react';
+import { HelpNowCard, RateLesson, RatingLine } from '../../components/HelpNow';
 import LearnLayout, { type LearnPageProps } from '../../components/LearnLayout';
 import { api, type AskTeacherHome, type LessonView, type TeacherCard, type TeacherDetail } from '../../lib/api';
 import { useT } from '../../lib/i18n';
@@ -95,6 +96,8 @@ export default function Teachers({ learner }: LearnPageProps) {
                             </>
                         )}
                     </div>
+                    <div className="space-y-4">
+                    <HelpNowCard base={base} colours={w.colors} summary={handoff?.summary ?? null} onMatched={load} />
                     <aside className="space-y-3 border p-4" style={box}>
                         <h2 className="font-display text-xl font-extrabold">{t('tch.lessons')}</h2>
                         <p className="text-sm font-bold">{t('tch.wallet', { n: rands(home.wallet_cents) })}</p>
@@ -113,6 +116,7 @@ export default function Teachers({ learner }: LearnPageProps) {
                         {home.lessons.past.slice(0, 8).map((l) => (
                             <div key={l.uuid} className="text-sm">
                                 <p>{lessonTime(l.starts_at)} · {l.subject} · {tk(`tch.st.${l.status}`)}</p>
+                                <RateLesson base={base} lesson={l} onDone={() => { setMessage(t('rate.thanks')); load(); }} />
                                 {l.has_recording && <button type="button" className="mr-3 text-xs font-bold underline" onClick={() => void watch(l)}>{t('room.watch')}</button>}
                                 {l.status === 'completed' && l.dispute_until && new Date(l.dispute_until) > new Date() && (
                                     <button type="button" className="text-xs font-bold underline" onClick={() => setDisputing(disputing === l.uuid ? null : l.uuid)}>{t('tch.question2')}</button>
@@ -127,6 +131,7 @@ export default function Teachers({ learner }: LearnPageProps) {
                             </div>
                         ))}
                     </aside>
+                    </div>
                 </div>
             )}
         </LearnLayout>
@@ -147,6 +152,7 @@ function TeacherTile({ x, t, w, onOpen }: { x: TeacherCard; t: T; w: W; onOpen: 
                 </div>
             </div>
             <p className="text-sm" style={{ color: w.colors.textMuted }}>{t('tch.languages', { langs: x.languages.map((l) => LANG[l] ?? l).join(', ') })}{x.lessons_taught ? ` · ${t('tch.taught', { n: x.lessons_taught })}` : ''}</p>
+            <RatingLine rating={x.rating} />
             <p className="text-sm font-bold">{t('tch.rate', { n: x.hourly_rate })} · {x.next_free ? t('tch.next', { when: lessonTime(x.next_free) }) : t('tch.noTimes')}</p>
             <button type="button" onClick={onOpen} className="mt-auto rounded-2xl px-4 py-2 font-bold" style={{ background: w.colors.primary, color: w.colors.onPrimary }}>{t('tch.view')}</button>
         </li>
@@ -188,6 +194,7 @@ function Booking({ teacher, home, base, t, w, onBack, onDone, lumSummary }: { te
                 <span aria-hidden className="grid h-14 w-14 place-items-center rounded-full font-display text-xl font-extrabold" style={{ background: w.colors.accentSoft }}>{teacher.initials}</span>
                 <div>
                     <h2 className="font-display text-2xl font-extrabold">{teacher.name}</h2>
+                    <RatingLine rating={teacher.rating} />
                     <p className="text-sm">{t('tch.rate', { n: teacher.hourly_rate })} · {t('tch.languages', { langs: teacher.languages.map((l) => LANG[l] ?? l).join(', ') })}</p>
                 </div>
             </div>

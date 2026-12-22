@@ -204,6 +204,7 @@ Route::prefix('hq')->name('hq.')->group(function (): void {
         Route::get('/payouts/{month}.csv', [HqLessonsController::class, 'export'])->name('payouts.export');
         Route::put('/payouts/{payout}/paid', [HqLessonsController::class, 'paid'])->whereNumber('payout')->name('payouts.paid');
         Route::post('/wallet/credit', [HqLessonsController::class, 'credit'])->name('wallet.credit');
+        Route::put('/reviews/{review}', [HqLessonsController::class, 'review'])->whereNumber('review')->name('reviews.decide');
         Route::get('/teachers', [HqTeachersController::class, 'index'])->name('teachers');
         Route::get('/teachers/documents/{document}', [HqTeachersController::class, 'document'])->whereNumber('document')->name('teachers.document');
         Route::put('/teachers/documents/{document}', [HqTeachersController::class, 'reviewDocument'])->whereNumber('document')->name('teachers.document.review');

@@ -2,7 +2,7 @@ import { Head, router } from '@inertiajs/react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Alert, Button, Card, Field, Logo, Select, Steps, TextInput } from '../../components/ui';
 import { lessonTime, rands } from '@lumora/core';
-import { api, type LessonLists, type LessonView } from '../../lib/api';
+import { api, messageOf, type LessonLists, type LessonView, type TeacherDuty, type TeacherRating, type TeacherReview } from '../../lib/api';
 
 interface Doc { kind: string; label: string; uploaded: boolean; id?: number; name?: string; size?: number; status: string | null; note?: string | null }
 interface Profile {
@@ -227,6 +227,7 @@ function Teaching() {
     const times = Array.from({ length: 33 }, (_, i) => `${String(6 + Math.floor(i / 2)).padStart(2, '0')}:${i % 2 ? '30' : '00'}`);
     return (
         <div className="grid gap-6 md:grid-cols-2">
+            <Duty onAccepted={load} />
             <Earnings />
             <Card>
                 <h2 className="font-display text-xl font-extrabold">Your weekly hours</h2>
@@ -314,6 +315,69 @@ function Earnings() {
                 </div>
             )}
             {note && <p role="status" className="mt-2 text-sm font-bold">{note}</p>}
+        </Card>
+    );
+}
+
+/** Sprint 18A: Help Now duty. Requests appear while on duty; the first teacher to accept gets the session. */
+function Duty({ onAccepted }: { onAccepted: () => void }) {
+    const [duty, setDuty] = useState<TeacherDuty | null>(null);
+    const [error, setError] = useState<string | null>(null);
+    const [reviews, setReviews] = useState<{ summary: TeacherRating; reviews: TeacherReview[] } | null>(null);
+    const [replyFor, setReplyFor] = useState<number | null>(null);
+    const [reply, setReply] = useState('');
+    const load = () => void api<{ data: TeacherDuty }>('GET', '/api/v1/teacher/duty').then((r) => setDuty(r.data)).catch(() => undefined);
+    useEffect(() => {
+        load();
+        void api<{ data: { summary: TeacherRating; reviews: TeacherReview[] } }>('GET', '/api/v1/teacher/reviews').then((r) => setReviews(r.data)).catch(() => undefined);
+    }, []);
+    useEffect(() => { if (!duty?.on_duty) return; const t = setInterval(load, 8000); return () => clearInterval(t); }, [duty?.on_duty]);
+    if (!duty) return null;
+    const toggle = () => void api<{ data: TeacherDuty }>('PUT', '/api/v1/teacher/duty', { on: !duty.on_duty }).then((r) => setDuty(r.data)).catch((e) => setError(messageOf(e)));
+    const accept = async (uuid: string) => {
+        setError(null);
+        try {
+            const r = await api<{ data: LessonView }>('POST', `/api/v1/teacher/help-requests/${uuid}/accept`);
+            window.location.href = `/teach/lessons/${r.data.uuid}/room`;
+            onAccepted();
+        } catch (e) { setError(messageOf(e)); load(); }
+    };
+    return (
+        <Card>
+            <div className="flex items-center justify-between gap-3">
+                <h2 className="font-display text-xl font-extrabold">⚡ Help Now</h2>
+                <button type="button" role="switch" aria-checked={duty.on_duty} onClick={toggle} className={`rounded-full px-4 py-2 text-sm font-bold ${duty.on_duty ? 'bg-emerald-600 text-white' : 'bg-slate-100'}`}>
+                    {duty.on_duty ? 'On duty' : "I'm on duty"}
+                </button>
+            </div>
+            <p className="text-sm text-lumora-muted">{duty.on_duty && duty.until ? `Learners can ask you for 15-minute help until ${new Date(duty.until).toLocaleTimeString('en-ZA', { hour: '2-digit', minute: '2-digit' })}. Keep this page open.` : 'Go on duty to get 15-minute Help Now sessions in your subjects. Duty ends after 4 hours.'}</p>
+            {error && <p role="alert" className="mt-2 text-sm font-bold text-red-700">{error}</p>}
+            {duty.on_duty && duty.requests.length === 0 && <p className="mt-3 text-sm">No one is asking right now.</p>}
+            <ul className="mt-3 space-y-2">
+                {duty.requests.map((r) => (
+                    <li key={r.uuid} className="rounded-2xl bg-amber-50 p-3 ring-1 ring-amber-200">
+                        <p className="font-bold">{r.subject} · Grade {r.grade} · {r.first_name}</p>
+                        <p className="text-sm">“{r.question}”</p>
+                        {r.lum_summary && <p className="text-sm text-lumora-muted">From Lum AI: {r.lum_summary}</p>}
+                        <Button onClick={() => void accept(r.uuid)}>Accept · you earn R{rands(r.net_cents)}</Button>
+                    </li>
+                ))}
+            </ul>
+            {reviews && (
+                <div className="mt-4 border-t border-lumora-line pt-3">
+                    <h3 className="font-bold">Your ratings {reviews.summary.average !== null ? `· ★ ${reviews.summary.average.toFixed(1)} (${reviews.summary.count})` : `· ${reviews.summary.count} so far (shown from 3)`}</h3>
+                    <ul className="mt-2 space-y-2 text-sm">
+                        {reviews.reviews.filter((r) => r.comment).slice(0, 5).map((r) => (
+                            <li key={r.id}>
+                                <span style={{ color: '#F5B301' }}>{'★'.repeat(r.rating)}</span> “{r.comment}”
+                                {r.reply ? <p className="text-lumora-muted">You replied: {r.reply}</p> : replyFor === r.id ? (
+                                    <span className="mt-1 flex gap-2"><TextInput aria-label="Your reply" value={reply} maxLength={500} onChange={(e) => setReply(e.target.value)} /><Button onClick={() => void api<{ data: { reviews: TeacherReview[] } }>('POST', `/api/v1/teacher/reviews/${r.id}/reply`, { reply }).then((x) => { setReviews({ ...reviews, reviews: x.data.reviews }); setReplyFor(null); setReply(''); }).catch((e) => setError(messageOf(e)))}>Reply</Button></span>
+                                ) : <button type="button" className="ml-2 underline" onClick={() => setReplyFor(r.id)}>Reply once</button>}
+                            </li>
+                        ))}
+                    </ul>
+                </div>
+            )}
         </Card>
     );
 }

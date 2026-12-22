@@ -25,6 +25,7 @@ use Illuminate\Support\Carbon;
  * @property int|null $grade_id
  * @property array<string, mixed>|null $onboarding
  * @property Carbon|null $onboarded_at
+ * @property bool $help_now_allowed
  * @property string $home_language
  * @property int|null $break_minutes
  * @property array<string, mixed>|null $avatar
@@ -71,6 +72,7 @@ class LearnerProfile extends Model
             'avatar' => 'array',
             'avatar_updated_at' => 'datetime',
             'onboarded_at' => 'datetime',
+            'help_now_allowed' => 'boolean',
             'onboarding' => 'array',
             'daily_target' => 'integer',
             'weekly_goal' => 'integer',

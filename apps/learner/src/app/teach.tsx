@@ -1,10 +1,10 @@
 import { lessonTime, rands } from '@lumora/core';
 import * as DocumentPicker from 'expo-document-picker';
-import { useEffect, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { Alert, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button, Field, Input, Notice } from '@/components/ui';
-import { messageOf, request, type LessonLists, type LessonView } from '@/lib/api';
+import { messageOf, request, type LessonLists, type LessonView, type TeacherDuty, type TeacherRating, type TeacherReview } from '@/lib/api';
 import { router } from 'expo-router';
 import { useSession } from '@/session/session';
 import { fontFamily } from '@/theme/world';
@@ -193,6 +193,7 @@ function Teaching({ token }: { token: string | null }) {
   const set = (i: number, patch: Partial<Window>) => setWindows(windows.map((x, j) => (j === i ? { ...x, ...patch } : x)));
   return (
     <View style={{ gap: 12 }}>
+      <Duty token={token} onAccepted={load} />
       <Earnings token={token} />
       <View style={styles.card}>
         <Text style={styles.label}>Your weekly hours</Text>
@@ -233,6 +234,44 @@ function Teaching({ token }: { token: string | null }) {
           </View>
         ))}
       </View>
+    </View>
+  );
+}
+
+/** Sprint 18A: Help Now duty, incoming requests and ratings (the same as the website). */
+function Duty({ token, onAccepted }: { token: string | null; onAccepted: () => void }) {
+  const [duty, setDuty] = useState<TeacherDuty | null>(null);
+  const [reviews, setReviews] = useState<{ summary: TeacherRating; reviews: TeacherReview[] } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const load = useCallback(() => { request<{ data: TeacherDuty }>('GET', '/teacher/duty', undefined, token).then((r) => setDuty(r.data)).catch(() => undefined); }, [token]);
+  useEffect(() => { load(); request<{ data: { summary: TeacherRating; reviews: TeacherReview[] } }>('GET', '/teacher/reviews', undefined, token).then((r) => setReviews(r.data)).catch(() => undefined); }, [load, token]);
+  useEffect(() => { if (!duty?.on_duty) return; const t = setInterval(load, 8000); return () => clearInterval(t); }, [duty?.on_duty, load]);
+  if (!duty) return null;
+  const accept = (uuid: string) => {
+    setError(null);
+    request<{ data: LessonView }>('POST', `/teacher/help-requests/${uuid}/accept`, {}, token)
+      .then((r) => { onAccepted(); router.push({ pathname: '/lesson-room/[uuid]', params: { uuid: r.data.uuid, as: 'teacher' } }); })
+      .catch((e) => { setError(messageOf(e)); load(); });
+  };
+  return (
+    <View style={styles.card}>
+      <View style={styles.wrap}>
+        <Text style={[styles.label, { flex: 1 }]}>⚡ Help Now</Text>
+        <Switch accessibilityLabel="I'm on duty" value={duty.on_duty} onValueChange={(on) => { request<{ data: TeacherDuty }>('PUT', '/teacher/duty', { on }, token).then((r) => setDuty(r.data)).catch((e) => setError(messageOf(e))); }} trackColor={{ true: '#039855', false: '#E3E7EE' }} />
+      </View>
+      <Text style={styles.small}>{duty.on_duty && duty.until ? `On duty until ${new Date(duty.until).toLocaleTimeString('en-ZA', { hour: '2-digit', minute: '2-digit' })}. Learners can ask you for 15-minute help.` : 'Go on duty to get 15-minute Help Now sessions in your subjects. Duty ends after 4 hours.'}</Text>
+      {error && <Text style={[styles.small, { color: '#B42318' }]}>{error}</Text>}
+      {duty.on_duty && duty.requests.length === 0 && <Text style={styles.small}>No one is asking right now.</Text>}
+      {duty.requests.map((r) => (
+        <View key={r.uuid} style={[styles.doc, { backgroundColor: '#FFFAEB' }]}>
+          <Text style={styles.label}>{r.subject} · Grade {r.grade} · {r.first_name}</Text>
+          <Text style={styles.small}>“{r.question}”</Text>
+          {!!r.lum_summary && <Text style={styles.small}>From Lum AI: {r.lum_summary}</Text>}
+          <Button label={`Accept · you earn R${rands(r.net_cents)}`} onPress={() => accept(r.uuid)} />
+        </View>
+      ))}
+      {reviews && <Text style={styles.label}>Your ratings {reviews.summary.average !== null ? `· ★ ${reviews.summary.average.toFixed(1)} (${reviews.summary.count})` : `· ${reviews.summary.count} so far (shown from 3)`}</Text>}
+      {reviews?.reviews.filter((r) => r.comment).slice(0, 5).map((r) => <Text key={r.id} style={styles.small}>{'★'.repeat(r.rating)} “{r.comment}”{r.reply ? `\nYou replied: ${r.reply}` : ''}</Text>)}
     </View>
   );
 }

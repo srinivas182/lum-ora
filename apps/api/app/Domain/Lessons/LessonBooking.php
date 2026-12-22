@@ -165,7 +165,8 @@ final class LessonBooking
 
         return ['id' => $t->id, 'name' => (string) $t->display_name, 'bio' => $t->bio, 'subjects' => collect($t->subjects ?? [])->map(fn (string $c): array => ['code' => $c, 'name' => (string) ($subjects[$c] ?? $c)])->values()->all(),
             'grades' => $t->grades ?? [], 'languages' => $t->languages ?? [], 'province' => $t->province, 'hourly_rate' => (int) $t->hourly_rate,
-            'price_30' => $this->price($t, 30), 'price_60' => $this->price($t, 60), 'initials' => collect(explode(' ', (string) $t->display_name))->map(fn (string $p): string => mb_substr($p, 0, 1))->filter()->take(2)->implode('')];
+            'price_30' => $this->price($t, 30), 'price_60' => $this->price($t, 60), 'initials' => collect(explode(' ', (string) $t->display_name))->map(fn (string $p): string => mb_substr($p, 0, 1))->filter()->take(2)->implode(''),
+            'rating' => app(LessonReviews::class)->summary($t), 'on_duty' => $t->on_duty_until !== null && $t->on_duty_until->isFuture()];
     }
 
     public function price(TeacherProfile $t, int $minutes): int
@@ -288,7 +289,7 @@ final class LessonBooking
         $l->loadMissing(['teacher', 'learner', 'subject']);
         $start = $l->starts_at->copy()->setTimezone(LearningDays::ZONE);
 
-        return ['uuid' => $l->uuid, 'status' => $l->status, 'starts_at' => $start->toIso8601String(), 'ends_at' => $l->endsAt()->setTimezone(LearningDays::ZONE)->toIso8601String(), 'minutes' => $l->minutes,
+        return ['uuid' => $l->uuid, 'kind' => $l->kind ?? 'lesson', 'status' => $l->status, 'can_review' => app(LessonReviews::class)->canReview($l), 'starts_at' => $start->toIso8601String(), 'ends_at' => $l->endsAt()->setTimezone(LearningDays::ZONE)->toIso8601String(), 'minutes' => $l->minutes,
             'subject' => $l->subject->name, 'teacher' => ['id' => $l->teacher->id, 'name' => (string) $l->teacher->display_name], 'learner' => ['uuid' => $l->learner->uuid, 'first_name' => $l->learner->first_name],
             'price_cents' => $l->price_cents, 'note' => $l->note, 'lum_summary' => $l->lum_summary, 'paid' => $l->paid,
             'can_cancel' => in_array($l->status, self::BUSY, true) && $l->starts_at->isFuture(), 'free_cancel' => $l->status === 'awaiting_parent' || $l->starts_at->diffInHours(now(), true) >= self::CANCEL_FREE_HOURS,

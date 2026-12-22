@@ -53,6 +53,8 @@ final class PlatformSettings
         'teacher_rate_max' => ['label' => 'Teachers: highest hourly rate (R)', 'help' => 'Default R600.', 'default' => 600, 'min' => 100, 'max' => 5000],
         // Sprint 17: Lumora's share of each lesson.
         'teacher_commission_percent' => ['label' => 'Teachers: Lumora commission (%)', 'help' => 'Taken from each lesson when it is released to the teacher. Default 20%.', 'default' => 20, 'min' => 0, 'max' => 60],
+        // Sprint 18A: Help Now, a 15-minute session with an on-duty teacher.
+        'help_now_price' => ['label' => 'Help Now: price per 15-minute session (R)', 'help' => 'Held from the family lesson wallet when a teacher accepts. Default R60.', 'default' => 60, 'min' => 10, 'max' => 500],
         'careers_recheck_months' => ['label' => 'Careers: re-check every (months)', 'help' => 'Each career is written and fact-checked again after this long. Default 12.', 'default' => 12, 'min' => 3, 'max' => 36],
     ];
 

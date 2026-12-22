@@ -32,6 +32,8 @@ export interface Learner {
   display_name: string;
   date_of_birth: string;
   age: number;
+  /** Sprint 18A: the parent's Help Now switch (matters under 13). */
+  help_now_allowed?: boolean;
   world: LearnerWorld;
   grade: { code: string; name: string } | null;
   home_language: string;
@@ -665,14 +667,23 @@ export interface ApsReport { marks: ApsMark[]; has_target: boolean; universities
 export interface TeacherCard {
   id: number; name: string; bio: string | null; subjects: { code: string; name: string }[]; grades: string[]; languages: string[]; province: string | null;
   hourly_rate: number; price_30: number; price_60: number; initials: string; lessons_taught?: number; next_free?: string | null;
+  rating: TeacherRating; on_duty: boolean;
 }
 export interface TeacherDetail extends TeacherCard { slots: { '30': string[]; '60': string[] } }
 export type LessonStatus = 'awaiting_parent' | 'confirmed' | 'completed' | 'released' | 'disputed' | 'refunded' | 'cancelled';
 export interface LessonView {
-  uuid: string; status: LessonStatus; starts_at: string; ends_at: string; minutes: number; subject: string; teacher: { id: number; name: string }; learner: { uuid: string; first_name: string };
+  uuid: string; kind: 'lesson' | 'help_now'; can_review: boolean; status: LessonStatus; starts_at: string; ends_at: string; minutes: number; subject: string; teacher: { id: number; name: string }; learner: { uuid: string; first_name: string };
   price_cents: number; note: string | null; lum_summary: string | null; paid: boolean; can_cancel: boolean; free_cancel: boolean; joinable_from: string; can_join: boolean; has_recording: boolean;
   dispute_until: string | null; disputed: boolean; cancel_reason: string | null;
 }
+/** Sprint 18A: verified ratings (the average shows from 3) and Help Now. */
+export interface TeacherRating { average: number | null; count: number; reviews: { rating: number; comment: string; reply: string | null; by: string; when: string }[] }
+export interface HelpRequestView { uuid: string; status: 'open' | 'matched' | 'expired' | 'cancelled'; subject: string; question: string; expires_at: string; lesson: LessonView | null }
+export interface HelpNowHome { allowed: boolean; needs_parent_switch: boolean; price_cents: number; minutes: number; teachers_on_duty: number; subjects: { code: string; name: string }[]; wallet_cents: number; request: HelpRequestView | null }
+export interface HelpOffer { uuid: string; subject: string; grade: string; first_name: string; question: string; lum_summary: string | null; expires_at: string; net_cents: number }
+export interface TeacherDuty { on_duty: boolean; until: string | null; requests: HelpOffer[] }
+export interface TeacherReview { id: number; rating: number; comment: string | null; reply: string | null; when: string }
+
 /** Sprint 17C: what the live room needs to connect. */
 export interface LessonRoomJoin { url: string; token: string; room: string; identity: string; recorded: boolean; ends_at: string }
 export interface LessonLists { upcoming: LessonView[]; past: LessonView[] }

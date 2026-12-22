@@ -5,12 +5,15 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\V1;
 
 use App\Domain\Access\Role;
+use App\Domain\Lessons\HelpNow;
 use App\Domain\Lessons\LessonBooking;
 use App\Domain\Lessons\LessonMoney;
+use App\Domain\Lessons\LessonReviews;
 use App\Domain\Lessons\LessonRoom;
 use App\Domain\Teachers\TeacherOnboarding;
 use App\Http\Controllers\Controller;
 use App\Models\Grade;
+use App\Models\HelpRequest;
 use App\Models\Lesson;
 use App\Models\Subject;
 use App\Models\TeacherProfile;
@@ -100,6 +103,39 @@ final class TeacherController extends Controller
         abort_if($url === null, 404, 'There is no recording for this lesson yet.');
 
         return response()->json(['data' => ['url' => $url]]);
+    }
+
+    /** Sprint 18A: Help Now duty, open requests, accept. */
+    public function duty(Request $request, HelpNow $help): JsonResponse
+    {
+        $profile = $this->approved($request);
+        if ($request->isMethod('put')) {
+            $help->setDuty($profile, (bool) $request->validate(['on' => ['required', 'boolean']])['on']);
+        }
+
+        return response()->json(['data' => ['on_duty' => $help->onDuty($profile->refresh()), 'until' => $profile->on_duty_until?->toIso8601String(), 'requests' => $help->openFor($profile)]]);
+    }
+
+    public function acceptHelp(Request $request, HelpRequest $helpRequest, HelpNow $help): JsonResponse
+    {
+        $lesson = $help->accept($this->approved($request), $helpRequest);
+
+        return response()->json(['data' => $this->booking->view($lesson)]);
+    }
+
+    public function reviews(Request $request, LessonReviews $reviews): JsonResponse
+    {
+        $profile = $this->approved($request);
+
+        return response()->json(['data' => ['summary' => $reviews->summary($profile), 'reviews' => $reviews->forTeacher($profile)]]);
+    }
+
+    public function reply(Request $request, int $review, LessonReviews $reviews): JsonResponse
+    {
+        $profile = $this->approved($request);
+        $reviews->reply($profile, $review, (string) $request->validate(['reply' => ['required', 'string', 'min:2', 'max:500']])['reply']);
+
+        return response()->json(['data' => ['reviews' => $reviews->forTeacher($profile)]]);
     }
 
     public function earnings(Request $request): JsonResponse

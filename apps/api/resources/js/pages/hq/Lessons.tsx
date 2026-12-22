@@ -6,7 +6,8 @@ import { Button, Card, Field, TextInput } from '../../components/ui';
 
 interface Dispute { uuid: string; starts_at: string; minutes: number; subject: string; teacher: { name: string }; learner: { first_name: string }; price_cents: number; recording_url: string | null; dispute_reason: string | null; disputed_at: string | null; note: string | null }
 interface Payout { id: number; teacher: string; month: string; lessons: number; gross_cents: number; commission_cents: number; net_cents: number; status: string; bank_reference: string | null; paid_at: string | null; bank: string | null }
-interface Props { disputes: Dispute[]; payouts: Payout[]; months: string[]; month: string | null; totals: { held_cents: number; to_pay_cents: number; this_month: string } }
+interface Review { id: number; rating: number; comment: string; flagged: boolean; by: string; teacher: string; at: string }
+interface Props { reviews: Review[]; disputes: Dispute[]; payouts: Payout[]; months: string[]; month: string | null; totals: { held_cents: number; to_pay_cents: number; this_month: string } }
 
 /** Rand amounts as "R1 216.00": space thousands, point decimals (locale-independent). */
 const R = (c: number) => { const [whole, part] = (Math.abs(c) / 100).toFixed(2).split('.'); return `${c < 0 ? '−' : ''}R${whole.replace(/\B(?=(\d{3})+(?!\d))/g, ' ')}.${part}`; };
@@ -16,7 +17,7 @@ const R = (c: number) => { const [whole, part] = (Math.abs(c) / 100).toFixed(2).
  * pay monthly teacher payouts (CSV for the bank, then mark paid with the
  * bank reference), and credit EFT payments to a family's lesson wallet.
  */
-export default function Lessons({ disputes, payouts, months, month, totals }: Props) {
+export default function Lessons({ reviews, disputes, payouts, months, month, totals }: Props) {
     const lastMonth = (() => { const [y, m] = totals.this_month.split('-').map(Number); const d = new Date(Date.UTC(y, m - 2, 1)); return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`; })();
     const [build, setBuild] = useState(lastMonth);
     const [refs, setRefs] = useState<Record<number, string>>({});
@@ -35,6 +36,23 @@ export default function Lessons({ disputes, payouts, months, month, totals }: Pr
                     <p className="text-sm text-lumora-muted">The family raised a question within 48 hours. Watch the recording if there is one, then refund the wallet or release to the teacher. The note is sent to the family.</p>
                     {disputes.length === 0 && <p className="mt-3 text-sm">Nothing to settle.</p>}
                     <ul className="mt-3 space-y-3">{disputes.map((d) => <DisputeRow key={d.uuid} d={d} />)}</ul>
+                </Card>
+
+                <Card>
+                    <h2 className="font-display text-xl font-extrabold">Review comments waiting ({reviews.length})</h2>
+                    <p className="text-sm text-lumora-muted">Only sessions both people joined can be rated. Stars count straight away; a comment shows on the teacher’s profile only once you approve it. Contact details are removed automatically.</p>
+                    {reviews.length === 0 && <p className="mt-3 text-sm">Nothing waiting.</p>}
+                    <ul className="mt-3 space-y-2">
+                        {reviews.map((r) => (
+                            <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-slate-50 p-3">
+                                <span><span className="font-bold">{r.teacher}</span> · <span style={{ color: '#F5B301' }}>{'★'.repeat(r.rating)}</span> · by a {r.by}{r.flagged && <span className="ml-2 rounded-full bg-red-100 px-2 py-0.5 text-xs font-bold text-red-800">Flagged by moderation</span>}<br /><span className="text-sm">“{r.comment}”</span></span>
+                                <span className="flex gap-2">
+                                    <Button onClick={() => router.put(`/hq/reviews/${r.id}`, { approve: true }, { preserveScroll: true })}>Approve</Button>
+                                    <Button variant="ghost" onClick={() => router.put(`/hq/reviews/${r.id}`, { approve: false }, { preserveScroll: true })}>Hide comment</Button>
+                                </span>
+                            </li>
+                        ))}
+                    </ul>
                 </Card>
 
                 <Card>

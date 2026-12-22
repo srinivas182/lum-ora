@@ -30,6 +30,7 @@ use Illuminate\Support\Carbon;
  * @property ?Carbon $submitted_at
  * @property ?Carbon $decided_at
  * @property ?int $decided_by_user_id
+ * @property ?Carbon $on_duty_until
  * @property ?string $decision_note
  * @property-read User $user
  */
@@ -39,7 +40,7 @@ class TeacherProfile extends Model
 
     protected function casts(): array
     {
-        return ['subjects' => 'array', 'grades' => 'array', 'languages' => 'array', 'demo_scores' => 'array', 'submitted_at' => 'datetime', 'decided_at' => 'datetime'];
+        return ['subjects' => 'array', 'grades' => 'array', 'languages' => 'array', 'demo_scores' => 'array', 'submitted_at' => 'datetime', 'decided_at' => 'datetime', 'on_duty_until' => 'datetime'];
     }
 
     /** @return BelongsTo<User, $this> */

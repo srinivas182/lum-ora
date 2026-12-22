@@ -5,6 +5,7 @@ use App\Domain\Billing\BillingService;
 use App\Domain\Bursaries\Bursaries;
 use App\Domain\Content\ContentCoverage;
 use App\Domain\Identity\TokenIssuer;
+use App\Domain\Lessons\HelpNow;
 use App\Domain\Lessons\LessonBooking;
 use App\Domain\Lessons\LessonMoney;
 use App\Domain\Mastery\MasteryService;
@@ -121,3 +122,6 @@ Schedule::command('career-videos:run')->everyTenMinutes()->name('career-videos')
 // Sprint 11D: new flags reach the Trust & Safety queue every 10 minutes (and when HQ opens it).
 Schedule::call(fn () => app(SafetyQueue::class)->sync())
     ->name('safety-sync')->everyTenMinutes()->withoutOverlapping();
+
+// Sprint 18A: lapse Help Now requests nobody took within 3 minutes (nothing is charged).
+Schedule::call(fn () => app(HelpNow::class)->sweep())->everyMinute()->name('help-now-sweep')->withoutOverlapping();
