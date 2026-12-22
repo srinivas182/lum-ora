@@ -335,9 +335,58 @@ function Teaching() {
                         </li>
                     ))}
                 </ul>
-                {lessons && lessons.past.length > 0 && <p className="mt-3 text-sm text-lumora-muted">{lessons.past.length} earlier lessons</p>}
+                {lessons && lessons.past.length > 0 && (
+                    <>
+                        <h3 className="mt-4 font-bold">Earlier · write notes</h3>
+                        <p className="text-xs text-lumora-muted">After each session, write what you talked about and next steps. The learner and their parent read them. You can change them for 48 hours.</p>
+                        <ul className="mt-2 space-y-2">
+                            {lessons.past.filter((l) => !['cancelled', 'refunded', 'awaiting_parent'].includes(l.status)).slice(0, 10).map((l) => <PastSession key={l.uuid} l={l} onSaved={load} />)}
+                        </ul>
+                    </>
+                )}
             </Card>
         </div>
+    );
+}
+
+/** Sprint 20B: notes and next steps after a session, linked to Lumora careers or skills only. */
+function PastSession({ l, onSaved }: { l: LessonView; onSaved: () => void }) {
+    const [open, setOpen] = useState(false);
+    const [summary, setSummary] = useState(l.notes?.summary ?? '');
+    const [next, setNext] = useState(l.notes?.next_steps ?? '');
+    const [links, setLinks] = useState(l.notes?.links ?? []);
+    const [options, setOptions] = useState<{ type: 'career' | 'skill'; ref: string; title: string }[]>([]);
+    const [pick, setPick] = useState('');
+    const [error, setError] = useState<string | null>(null);
+    useEffect(() => { if (open && options.length === 0) void api<{ data: { options: { note_links: { type: 'career' | 'skill'; ref: string; title: string }[] } } }>('GET', '/api/v1/teacher/profile').then((r) => setOptions(r.data.options.note_links)); }, [open, options.length]);
+    const save = async () => {
+        setError(null);
+        try { await api('PUT', `/api/v1/teacher/lessons/${l.uuid}/notes`, { summary, next_steps: next || null, links }); setOpen(false); onSaved(); } catch (e) { setError(messageOf(e)); }
+    };
+    return (
+        <li className="rounded-2xl bg-lumora-canvas p-3 text-sm">
+            <p><b>{lessonTime(l.starts_at)}</b> · {l.subject} with {l.learner.first_name}</p>
+            {l.notes && !open && <p className="mt-1 text-lumora-muted">Notes: {l.notes.summary}</p>}
+            <button type="button" className="mt-1 text-xs font-bold underline" onClick={() => setOpen(!open)}>{l.notes ? 'Edit notes' : 'Write notes'}</button>
+            {open && (
+                <div className="mt-2 space-y-2">
+                    <textarea aria-label="What you talked about" placeholder="What you talked about" value={summary} maxLength={2000} rows={3} onChange={(e) => setSummary(e.target.value)} className="w-full rounded-xl border border-lumora-line p-2" />
+                    <textarea aria-label="Next steps for the learner" placeholder="Next steps for the learner" value={next} maxLength={1000} rows={2} onChange={(e) => setNext(e.target.value)} className="w-full rounded-xl border border-lumora-line p-2" />
+                    <div className="flex flex-wrap gap-2">{links.map((k) => <button key={k.type + k.ref} type="button" onClick={() => setLinks(links.filter((x) => x !== k))} className="rounded-full bg-lumora-yellow/40 px-3 py-0.5 text-xs font-bold">{options.find((o) => o.ref === k.ref)?.title ?? k.ref} ✕</button>)}</div>
+                    {links.length < 6 && (
+                        <div className="flex gap-2">
+                            <Select aria-label="Link a Lumora career or skill" value={pick} onChange={(e) => setPick(e.target.value)}>
+                                <option value="">Link a Lumora career or skill…</option>
+                                {options.map((o) => <option key={o.type + o.ref} value={`${o.type}:${o.ref}`}>{o.type === 'career' ? 'Career' : 'Skill'}: {o.title}</option>)}
+                            </Select>
+                            <Button variant="ghost" disabled={!pick} onClick={() => { const [type, ref] = pick.split(':') as ['career' | 'skill', string]; setLinks([...links, { type, ref }]); setPick(''); }}>Add</Button>
+                        </div>
+                    )}
+                    {error && <Alert tone="error">{error}</Alert>}
+                    <Button disabled={summary.trim().length < 10} onClick={() => void save()}>Save notes</Button>
+                </div>
+            )}
+        </li>
     );
 }
 

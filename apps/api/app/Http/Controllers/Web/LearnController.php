@@ -183,6 +183,12 @@ final class LearnController extends Controller
         return $this->page($request, 'learn/Revision');
     }
 
+    /** Mentors (Sprint 20B), ages 13–18. */
+    public function mentors(Request $request): Response|RedirectResponse
+    {
+        return $this->page($request, 'learn/Mentors');
+    }
+
     /** Competitions (Sprint 19C). */
     public function competitions(Request $request): Response|RedirectResponse
     {

@@ -45,7 +45,7 @@ final class AskTeacherController extends Controller
     public function show(LearnerProfile $learner, TeacherProfile $teacher): JsonResponse
     {
         $this->allowed($learner);
-        abort_unless($teacher->status === 'approved', 404);
+        abort_unless($teacher->status === 'approved' && $teacher->kind === 'teacher', 404);
 
         return response()->json(['data' => $this->booking->card($teacher) + ['slots' => ['30' => $this->booking->slots($teacher, 30), '60' => $this->booking->slots($teacher, 60)]]]);
     }
@@ -56,7 +56,7 @@ final class AskTeacherController extends Controller
         $this->allowed($learner);
         $data = $request->validate(['teacher_id' => ['required', 'integer'], 'subject' => ['required', 'string'], 'starts_at' => ['required', 'date'], 'minutes' => ['required', 'integer'],
             'note' => ['nullable', 'string', 'max:500'], 'lum_summary' => ['nullable', 'string', 'max:1500']]);
-        $teacher = TeacherProfile::query()->findOrFail($data['teacher_id']);
+        $teacher = TeacherProfile::query()->where('kind', 'teacher')->findOrFail($data['teacher_id']);
         $lesson = $this->booking->book($learner, $this->user($request), LearnerSession::isLearner($request->user(), $learner), $teacher, $data['subject'], $data['starts_at'], (int) $data['minutes'], $data['note'] ?? null, $data['lum_summary'] ?? null);
 
         return response()->json(['data' => $this->booking->view($lesson)], 201);

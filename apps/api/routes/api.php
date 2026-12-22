@@ -32,6 +32,7 @@ use App\Http\Controllers\Api\V1\Learning\LearningPlanController;
 use App\Http\Controllers\Api\V1\Learning\LessonController;
 use App\Http\Controllers\Api\V1\Learning\LumController;
 use App\Http\Controllers\Api\V1\Learning\MasteryController;
+use App\Http\Controllers\Api\V1\Learning\MentorController;
 use App\Http\Controllers\Api\V1\Learning\OnboardingController;
 use App\Http\Controllers\Api\V1\Learning\PlacementController;
 use App\Http\Controllers\Api\V1\Learning\PortfolioController;
@@ -245,6 +246,10 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         Route::post('learners/{learner}/exams/{exam:uuid}/pause', [ExamController::class, 'pause'])->withoutScopedBindings()->name('learners.exams.pause');
         Route::post('learners/{learner}/exams/{exam:uuid}/resume', [ExamController::class, 'resume'])->withoutScopedBindings()->name('learners.exams.resume');
         Route::post('learners/{learner}/exams/{exam:uuid}/finish', [ExamController::class, 'finish'])->withoutScopedBindings()->name('learners.exams.finish');
+        Route::get('learners/{learner}/mentors', [MentorController::class, 'index'])->name('learners.mentors');
+        Route::get('learners/{learner}/mentors/{mentor}', [MentorController::class, 'show'])->withoutScopedBindings()->whereNumber('mentor')->name('learners.mentors.show');
+        Route::post('learners/{learner}/mentoring', [MentorController::class, 'book'])->middleware('throttle:20,1')->name('learners.mentoring.book');
+        Route::put('teacher/lessons/{lesson:uuid}/notes', [TeacherController::class, 'notes'])->middleware('throttle:30,1')->name('teacher.lessons.notes');
         Route::get('learners/{learner}/competitions', [CompetitionController::class, 'index'])->name('learners.competitions');
         Route::post('learners/{learner}/competitions/{competition:uuid}/enter', [CompetitionController::class, 'enter'])->withoutScopedBindings()->middleware('throttle:20,1')->name('learners.competitions.enter');
         Route::post('learners/{learner}/competitions/{competition:uuid}/withdraw', [CompetitionController::class, 'withdraw'])->withoutScopedBindings()->middleware('throttle:20,1')->name('learners.competitions.withdraw');

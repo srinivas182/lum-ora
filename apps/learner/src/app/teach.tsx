@@ -278,7 +278,36 @@ function Teaching({ token }: { token: string | null }) {
             {l.can_cancel && <Pressable accessibilityRole="button" onPress={() => cancel(l)}><Text style={styles.link}>Cancel</Text></Pressable>}
           </View>
         ))}
+        {lessons && lessons.past.length > 0 && <Text style={styles.label}>Earlier · write notes</Text>}
+        {lessons?.past.filter((l) => !['cancelled', 'refunded', 'awaiting_parent'].includes(l.status)).slice(0, 10).map((l) => <PastSession key={l.uuid} l={l} token={token} onSaved={load} />)}
       </View>
+    </View>
+  );
+}
+
+/** Sprint 20B: notes and next steps after a session (the same as the website; links to careers and skills are added on the website). */
+function PastSession({ l, token, onSaved }: { l: LessonView; token: string | null; onSaved: () => void }) {
+  const [open, setOpen] = useState(false);
+  const [summary, setSummary] = useState(l.notes?.summary ?? '');
+  const [next, setNext] = useState(l.notes?.next_steps ?? '');
+  const [error, setError] = useState<string | null>(null);
+  const save = () => {
+    setError(null);
+    request('PUT', `/teacher/lessons/${l.uuid}/notes`, { summary, next_steps: next || null, links: l.notes?.links ?? [] }, token).then(() => { setOpen(false); onSaved(); }).catch((e) => setError(messageOf(e)));
+  };
+  return (
+    <View style={styles.doc}>
+      <Text style={styles.small}>{lessonTime(l.starts_at)} · {l.subject} with {l.learner.first_name}</Text>
+      {!!l.notes && !open && <Text style={styles.small}>Notes: {l.notes.summary}</Text>}
+      <Pressable accessibilityRole="button" onPress={() => setOpen(!open)}><Text style={styles.link}>{l.notes ? 'Edit notes' : 'Write notes'}</Text></Pressable>
+      {open && (
+        <View style={{ gap: 8 }}>
+          <Field label="What you talked about"><Input multiline value={summary} maxLength={2000} onChangeText={setSummary} style={{ minHeight: 80 }} /></Field>
+          <Field label="Next steps for the learner"><Input multiline value={next} maxLength={1000} onChangeText={setNext} style={{ minHeight: 60 }} /></Field>
+          {error && <Notice tone="error">{error}</Notice>}
+          <Button label="Save notes" disabled={summary.trim().length < 10} onPress={save} />
+        </View>
+      )}
     </View>
   );
 }

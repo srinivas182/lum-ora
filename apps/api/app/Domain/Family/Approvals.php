@@ -45,7 +45,7 @@ final class Approvals
         if ($learner->guardian !== null) {
             $what = match ($kind) {
                 'subjects' => 'change their subjects',
-                'lesson' => 'book a lesson with a teacher',
+                'lesson' => 'book a lesson or mentoring session',
                 'competition' => 'enter “'.(string) ($payload['title'] ?? 'a competition').'”',
                 default => 'move to the '.ucfirst((string) ($payload['plan'] ?? 'Premium')).' plan',
             };
@@ -114,11 +114,18 @@ final class Approvals
     private function summary(string $kind, array $payload): string
     {
         if ($kind === 'lesson') {
-            $l = DB::table('lessons')->join('teacher_profiles', 'teacher_profiles.id', '=', 'lessons.teacher_profile_id')->join('subjects', 'subjects.id', '=', 'lessons.subject_id')
-                ->where('lessons.uuid', (string) ($payload['lesson'] ?? ''))->first(['lessons.starts_at', 'lessons.minutes', 'lessons.price_cents', 'subjects.name as subject', 'teacher_profiles.display_name']);
+            $l = DB::table('lessons')->join('teacher_profiles', 'teacher_profiles.id', '=', 'lessons.teacher_profile_id')->leftJoin('subjects', 'subjects.id', '=', 'lessons.subject_id')
+                ->where('lessons.uuid', (string) ($payload['lesson'] ?? ''))->first(['lessons.kind', 'lessons.focus', 'lessons.starts_at', 'lessons.minutes', 'lessons.price_cents', 'subjects.name as subject', 'teacher_profiles.display_name', 'teacher_profiles.job_title']);
+            if ($l === null) {
+                return 'A lesson with a teacher';
+            }
+            $when = Carbon::parse((string) $l->starts_at)->setTimezone('Africa/Johannesburg')->format('D j M H:i');
+            $cost = (int) $l->price_cents > 0 ? 'R'.number_format($l->price_cents / 100, 2, '.', ' ').' from the lesson wallet' : 'free (volunteer mentor)';
+            if ($l->kind === 'mentoring') { // Sprint 20B
+                return sprintf('Mentoring with %s (%s) about “%s”, %s (%d min), %s. Recorded in the Lumora room; no contact details are shared.', $l->display_name, (string) $l->job_title, (string) $l->focus, $when, $l->minutes, $cost);
+            }
 
-            return $l === null ? 'A lesson with a teacher' : sprintf('%s lesson with %s, %s (%d min), R%s from the lesson wallet', $l->subject, $l->display_name,
-                Carbon::parse((string) $l->starts_at)->setTimezone('Africa/Johannesburg')->format('D j M H:i'), $l->minutes, number_format($l->price_cents / 100, 2, '.', ' '));
+            return sprintf('%s lesson with %s, %s (%d min), %s', $l->subject, $l->display_name, $when, $l->minutes, $cost);
         }
         if ($kind === 'competition') {
             return 'Enter the competition “'.(string) ($payload['title'] ?? '').'”. Judges see an anonymous code only; winners are shown by first name and grade.';

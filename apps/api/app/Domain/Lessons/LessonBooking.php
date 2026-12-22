@@ -189,15 +189,25 @@ final class LessonBooking
         if (! in_array($start->toIso8601String(), $this->slots($teacher, $minutes, self::MAX_AHEAD_DAYS), true)) {
             throw ValidationException::withMessages(['starts_at' => 'That time isn’t free any more. Choose another.']);
         }
-        $payer = $learner->guardian ?? throw ValidationException::withMessages(['wallet' => 'A grown-up needs to set up the lesson wallet first.']);
         // Under 13, a booking made in the child's own session waits for the grown-up.
         $needsParent = $learner->age() < self::APPROVAL_AGE && $byLearner;
 
-        $lesson = DB::transaction(function () use ($learner, $by, $teacher, $subjectCode, $start, $minutes, $note, $lumSummary, $payer, $needsParent): Lesson {
+        return $this->place($learner, $by, $teacher, ['kind' => 'lesson', 'subject_id' => Subject::query()->where('code', $subjectCode)->value('id')], $start, $minutes, $note, $lumSummary, $needsParent);
+    }
+
+    /**
+     * Creates the booking (a lesson, or a mentoring session from Sprint 20B), holds the price unless a grown-up must approve first.
+     *
+     * @param  array{kind: string, subject_id?: mixed, focus?: string|null}  $what
+     */
+    public function place(LearnerProfile $learner, User $by, TeacherProfile $teacher, array $what, Carbon $start, int $minutes, ?string $note, ?string $lumSummary, bool $needsParent): Lesson
+    {
+        $payer = $learner->guardian ?? throw ValidationException::withMessages(['wallet' => 'A grown-up needs to set up the lesson wallet first.']);
+        $lesson = DB::transaction(function () use ($learner, $by, $teacher, $what, $start, $minutes, $note, $lumSummary, $payer, $needsParent): Lesson {
             DB::table('teacher_profiles')->where('id', $teacher->id)->lockForUpdate()->first();
-            $lesson = Lesson::query()->create([
+            $lesson = Lesson::query()->create($what + [
                 'teacher_profile_id' => $teacher->id, 'learner_profile_id' => $learner->id, 'booked_by_user_id' => $by->id, 'payer_user_id' => $payer->id,
-                'subject_id' => Subject::query()->where('code', $subjectCode)->value('id'), 'starts_at' => $start->copy()->utc(), 'minutes' => $minutes,
+                'starts_at' => $start->copy()->utc(), 'minutes' => $minutes,
                 'price_cents' => $this->price($teacher, $minutes), 'commission_percent' => $this->settings->int('teacher_commission_percent'),
                 'status' => $needsParent ? 'awaiting_parent' : 'confirmed', 'note' => $note !== null ? mb_substr($note, 0, 500) : null, 'lum_summary' => $lumSummary,
                 'hold_expires_at' => $needsParent ? now()->addHours(24) : null,
@@ -290,7 +300,7 @@ final class LessonBooking
         $start = $l->starts_at->copy()->setTimezone(LearningDays::ZONE);
 
         return ['uuid' => $l->uuid, 'kind' => $l->kind ?? 'lesson', 'status' => $l->status, 'can_review' => app(LessonReviews::class)->canReview($l), 'starts_at' => $start->toIso8601String(), 'ends_at' => $l->endsAt()->setTimezone(LearningDays::ZONE)->toIso8601String(), 'minutes' => $l->minutes,
-            'subject' => $l->subject->name, 'teacher' => ['id' => $l->teacher->id, 'name' => (string) $l->teacher->display_name], 'learner' => ['uuid' => $l->learner->uuid, 'first_name' => $l->learner->first_name],
+            'subject' => $l->topicLabel(), 'focus' => $l->focus, 'notes' => $l->notes !== null ? ['summary' => $l->notes->summary, 'next_steps' => $l->notes->next_steps, 'links' => $l->notes->links ?? [], 'written_at' => $l->notes->created_at->toIso8601String()] : null, 'teacher' => ['id' => $l->teacher->id, 'name' => (string) $l->teacher->display_name], 'learner' => ['uuid' => $l->learner->uuid, 'first_name' => $l->learner->first_name],
             'price_cents' => $l->price_cents, 'note' => $l->note, 'lum_summary' => $l->lum_summary, 'paid' => $l->paid,
             'can_cancel' => in_array($l->status, self::BUSY, true) && $l->starts_at->isFuture(), 'free_cancel' => $l->status === 'awaiting_parent' || $l->starts_at->diffInHours(now(), true) >= self::CANCEL_FREE_HOURS,
             'joinable_from' => $l->starts_at->copy()->subMinutes(10)->setTimezone(LearningDays::ZONE)->toIso8601String(), 'can_join' => $l->status === 'confirmed' && now()->gte($l->starts_at->copy()->subMinutes(10)) && now()->lt($l->endsAt()), 'has_recording' => $l->recording_status === 'ready',
@@ -315,7 +325,7 @@ final class LessonBooking
      */
     private function split($q): array
     {
-        $all = $q->with(['teacher', 'learner', 'subject'])->where('starts_at', '>=', now()->subDays(120))->orderBy('starts_at')->limit(200)->get();
+        $all = $q->with(['teacher', 'learner', 'subject', 'notes'])->where('starts_at', '>=', now()->subDays(120))->orderBy('starts_at')->limit(200)->get();
         $upcoming = $all->filter(fn (Lesson $l): bool => in_array($l->status, self::BUSY, true) && $l->endsAt()->isFuture());
 
         return ['upcoming' => $upcoming->map(fn (Lesson $l): array => $this->view($l))->values()->all(),
@@ -327,10 +337,12 @@ final class LessonBooking
         $lesson->loadMissing(['teacher.user', 'learner', 'subject']);
         $price = 'R'.number_format($lesson->price_cents / 100, 2, '.', ' ');
         if ($lesson->payer_user_id !== null && ($payer = User::query()->find($lesson->payer_user_id)) !== null) {
-            $this->notifier->send($payer, 'lesson_update', ['title' => "{$lesson->learner->first_name} booked a lesson: {$when}", 'body' => "{$lesson->subject->name} with {$lesson->teacher->display_name}. {$price} is held from the lesson wallet.", 'url' => '/parent']);
+            $money = $lesson->price_cents > 0 ? " {$price} is held from the lesson wallet." : ' It’s free: the mentor volunteers.';
+            $this->notifier->send($payer, 'lesson_update', ['title' => "{$lesson->learner->first_name} booked ".($lesson->kind === 'mentoring' ? 'a mentoring session' : 'a lesson').": {$when}", 'body' => "{$lesson->topicLabel()} with {$lesson->teacher->display_name}.{$money}", 'url' => '/parent']);
         }
-        $this->notifier->send($lesson->learner, 'lesson_update', ['title' => "Lesson booked: {$when}", 'body' => "{$lesson->subject->name} with {$lesson->teacher->display_name}.", 'url' => '/learn/teachers']);
-        $this->notifier->send($lesson->teacher->user, 'lesson_update', ['title' => "New lesson: {$when}", 'body' => "{$lesson->subject->name} with {$lesson->learner->first_name}.", 'url' => '/teach']);
+        $back = $lesson->kind === 'mentoring' ? '/learn/mentors' : '/learn/teachers';
+        $this->notifier->send($lesson->learner, 'lesson_update', ['title' => ($lesson->kind === 'mentoring' ? 'Mentoring booked' : 'Lesson booked').": {$when}", 'body' => "{$lesson->topicLabel()} with {$lesson->teacher->display_name}.", 'url' => $back]);
+        $this->notifier->send($lesson->teacher->user, 'lesson_update', ['title' => ($lesson->kind === 'mentoring' ? 'New mentoring session' : 'New lesson').": {$when}", 'body' => "{$lesson->topicLabel()} with {$lesson->learner->first_name}.", 'url' => '/teach']);
     }
 
     private function when(Lesson $l): string

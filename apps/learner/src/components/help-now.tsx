@@ -124,6 +124,7 @@ export function ChildLessonsCard({ learner, token }: { learner: Learner; token: 
           <Text style={styles.bold}>{lessonTime(l.starts_at)} · {l.subject} · {l.teacher.name}</Text>
           <Text style={styles.small}>{tr(`tch.st.${l.status}` as Parameters<typeof tr>[0])}{l.kind === 'help_now' ? ` · ${tr('help.title')}` : ''}</Text>
           {!!l.lum_summary && <Text style={styles.small}>“{l.lum_summary}”</Text>}
+          {!!l.notes && <Text style={styles.small}>{`${tr('men.notes')}: ${l.notes.summary}${l.notes.next_steps ? `\n${tr('men.next')}: ${l.notes.next_steps}` : ''}`}</Text>}
           {l.has_recording && <Pressable accessibilityRole="button" onPress={() => { request<{ data: { url: string } }>('GET', `${base}/lessons/${l.uuid}/recording`, undefined, token).then((r) => Linking.openURL(r.data.url)).catch((e) => setError(messageOf(e))); }}><Text style={styles.link}>{tr('room.watch')}</Text></Pressable>}
           <RateLesson base={base} token={token} lesson={l} onDone={load} />
         </View>
