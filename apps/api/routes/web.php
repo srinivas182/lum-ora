@@ -9,6 +9,7 @@ use App\Http\Controllers\Web\Hq\HqAuthController;
 use App\Http\Controllers\Web\Hq\HqBadgesController;
 use App\Http\Controllers\Web\Hq\HqBursariesController;
 use App\Http\Controllers\Web\Hq\HqCareersController;
+use App\Http\Controllers\Web\Hq\HqCompetitionsController;
 use App\Http\Controllers\Web\Hq\HqConsoleController;
 use App\Http\Controllers\Web\Hq\HqContentController;
 use App\Http\Controllers\Web\Hq\HqCurriculumController;
@@ -27,6 +28,7 @@ use App\Http\Controllers\Web\Hq\HqStaffController;
 use App\Http\Controllers\Web\Hq\HqStrengthsController;
 use App\Http\Controllers\Web\Hq\HqTeachersController;
 use App\Http\Controllers\Web\Hq\HqUniversitiesController;
+use App\Http\Controllers\Web\Judge\JudgePortalController;
 use App\Http\Controllers\Web\LearnController;
 use App\Http\Controllers\Web\ParentPortalController;
 use App\Http\Controllers\Web\PeachPaymentController;
@@ -84,6 +86,7 @@ Route::middleware(['auth', 'role:parent|learner'])->prefix('learn')->name('learn
     Route::get('/teachers', [LearnController::class, 'teachers'])->name('teachers');
     Route::get('/exams', [LearnController::class, 'exams'])->name('exams');
     Route::get('/revision', [LearnController::class, 'revision'])->name('revision');
+    Route::get('/competitions', [LearnController::class, 'competitions'])->name('competitions');
     Route::get('/exams/{exam}', [LearnController::class, 'exam'])->whereUuid('exam')->name('exams.show');
     Route::get('/lessons/{lesson}/room', [LearnController::class, 'lessonRoom'])->whereUuid('lesson')->name('lessons.room');
     Route::get('/cv/pdf', [LearnController::class, 'cvPdf'])->middleware('throttle:20,1')->name('cv.pdf');
@@ -217,6 +220,11 @@ Route::prefix('hq')->name('hq.')->group(function (): void {
         Route::get('/exams', [HqExamsController::class, 'index'])->name('exams');
         Route::post('/exams', [HqExamsController::class, 'save'])->name('exams.store');
         Route::put('/exams/{paper}', [HqExamsController::class, 'save'])->whereNumber('paper')->name('exams.update');
+        Route::get('/competitions', [HqCompetitionsController::class, 'index'])->name('competitions');
+        Route::post('/competitions', [HqCompetitionsController::class, 'save'])->name('competitions.store');
+        Route::put('/competitions/{competition:uuid}', [HqCompetitionsController::class, 'save'])->name('competitions.update');
+        Route::post('/competitions/{competition:uuid}/judges', [HqCompetitionsController::class, 'judge'])->name('competitions.judges');
+        Route::post('/competitions/{competition:uuid}/publish', [HqCompetitionsController::class, 'publish'])->name('competitions.publish');
         Route::get('/bursaries', [HqBursariesController::class, 'index'])->name('bursaries');
         Route::post('/bursaries', [HqBursariesController::class, 'save'])->name('bursaries.store');
         Route::post('/bursaries/import', [HqBursariesController::class, 'import'])->name('bursaries.import');
@@ -278,3 +286,9 @@ Route::middleware('throttle:60,1')->group(function (): void {
 // Sprint 16B: the teacher portal.
 Route::middleware('auth')->get('/teach', [TeachPortalController::class, 'index'])->name('teach');
 Route::middleware('auth')->get('/teach/lessons/{lesson}/room', [TeachPortalController::class, 'room'])->whereUuid('lesson')->name('teach.room');
+
+// Sprint 19C: the judging portal (website only).
+Route::middleware(['auth', 'role:judge'])->prefix('judge')->name('judge.')->group(function (): void {
+    Route::get('/', [JudgePortalController::class, 'index'])->name('home');
+    Route::put('/entries/{entry:uuid}', [JudgePortalController::class, 'score'])->middleware('throttle:60,1')->name('score');
+});

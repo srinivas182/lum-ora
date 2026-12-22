@@ -7,7 +7,7 @@ import { WeekStrip } from '../../components/LearningCalendar';
 import { LumPanel } from '../../components/LumPanel';
 import LearnLayout, { type LearnPageProps } from '../../components/LearnLayout';
 import { Lumi } from '../../components/ui';
-import { api, MASTERY_LABEL, type AvatarState, type LearnerHomeView, type RevisionSession, type RevisionView } from '../../lib/api';
+import { api, MASTERY_LABEL, type AvatarState, type LearnerHomeView, type CompetitionView, type RevisionSession, type RevisionView } from '../../lib/api';
 import { speak } from '../../lib/speech';
 import { useT } from '../../lib/i18n';
 import { tr } from '../../lib/i18n';
@@ -128,6 +128,7 @@ export default function Home({ learner }: LearnPageProps) {
                 </Link>
             )}
             {world !== 'little' && !home?.rest?.resting && <TodayRevision learnerUuid={learner.uuid} />}
+            {world !== 'little' && !home?.rest?.resting && <OpenCompetitions learnerUuid={learner.uuid} />}
             {world !== 'little' && !home?.rest?.resting && (
                 <Link href="/learn/exams" className="flex items-center gap-4 border p-4" style={{ background: w.colors.surface, borderColor: w.colors.border, borderRadius: w.radius.lg }}>
                     <span aria-hidden className="text-4xl">📝</span>
@@ -282,6 +283,20 @@ function LearnBlocks({ home, world }: { home: LearnerHomeView; world: keyof type
             </div>
             {extras}
         </>
+    );
+}
+
+/** Sprint 19C: open competitions this learner can enter. */
+function OpenCompetitions({ learnerUuid }: { learnerUuid: string }) {
+    const t = useT();
+    const [n, setN] = useState(0);
+    useEffect(() => { void api<{ data: CompetitionView[] }>('GET', `/api/v1/learners/${learnerUuid}/competitions`).then((r) => setN(r.data.filter((c) => c.state === 'open' && c.eligible && c.entry?.status !== 'submitted').length)).catch(() => undefined); }, [learnerUuid]);
+    if (n === 0) return null;
+    return (
+        <Link href="/learn/competitions" className="flex items-center gap-4 rounded-[var(--lm-radius-lg)] border border-amber-200 bg-amber-50 p-4">
+            <span aria-hidden className="text-4xl">🏆</span>
+            <span className="flex-1"><span className="block font-display text-xl font-extrabold">{t('comp.home')}</span><span className="block text-sm">{t('comp.homeSub', { n })}</span></span>
+        </Link>
     );
 }
 

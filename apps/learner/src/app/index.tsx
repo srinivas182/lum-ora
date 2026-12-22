@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { Avatar } from '@/components/avatar';
+import { OpenCompetitions } from '@/components/open-competitions';
 import { TodayRevision } from '@/components/today-revision';
 import { DoorCard } from '@/components/door-card';
 import { GrewUp } from '@/components/grew-up';
@@ -118,6 +119,7 @@ export default function Home() {
         </Pressable>
       )}
       {world.key !== 'little' && !home?.rest?.resting && learner && <TodayRevision learnerUuid={learner.uuid} />}
+      {world.key !== 'little' && !home?.rest?.resting && learner && <OpenCompetitions learnerUuid={learner.uuid} />}
       {world.key !== 'little' && !home?.rest?.resting && (
         <Pressable accessibilityRole="link" onPress={() => router.push('/exams')} style={[styles.discovery, { backgroundColor: c.surface, borderColor: c.border, borderRadius: world.radius.lg }]}>
           <Text style={{ fontSize: 32 }}>📝</Text>

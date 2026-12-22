@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Family;
 
+use App\Domain\Competitions\Competitions;
 use App\Domain\Curriculum\LearnerSubjects;
 use App\Domain\Lessons\LessonBooking;
 use App\Domain\Notifications\Notifier;
@@ -36,7 +37,7 @@ final class Approvals
                 DB::rollBack();
             }
         }
-        if ($kind !== 'lesson') { // several lesson requests can wait at once (Sprint 17A)
+        if (! in_array($kind, ['lesson', 'competition'], true)) { // several lesson (17A) or competition (19C) requests can wait at once
             DB::table('approvals')->where('learner_profile_id', $learner->id)->where('kind', $kind)->where('status', 'pending')->update(['status' => 'cancelled', 'updated_at' => now()]);
         }
         $uuid = (string) Str::uuid();
@@ -45,6 +46,7 @@ final class Approvals
             $what = match ($kind) {
                 'subjects' => 'change their subjects',
                 'lesson' => 'book a lesson with a teacher',
+                'competition' => 'enter “'.(string) ($payload['title'] ?? 'a competition').'”',
                 default => 'move to the '.ucfirst((string) ($payload['plan'] ?? 'Premium')).' plan',
             };
             $this->notifier->send($learner->guardian, 'approval_request', ['title' => "{$learner->first_name} asked to {$what}", 'body' => 'Open Lumora to approve or decline.', 'url' => "/parent/children/{$learner->uuid}"]);
@@ -75,6 +77,9 @@ final class Approvals
         if ($approval->kind === 'lesson') {
             app(LessonBooking::class)->parentDecided((string) ($payload['lesson'] ?? ''), $parent, $approve);
         }
+        if ($approval->kind === 'competition') {
+            app(Competitions::class)->parentDecided((string) ($payload['entry'] ?? ''), $approve);
+        }
         if ($approve && $approval->kind === 'plan') {
             $next = "/parent/children/{$learner->uuid}?tab=plan"; // the parent pays; nothing is charged here
         }
@@ -86,6 +91,7 @@ final class Approvals
             'body' => match ($approval->kind) {
                 'subjects' => $approve ? 'Your new subjects are ready.' : 'Your subjects stay the same for now.',
                 'lesson' => $approve ? 'Your lesson is booked.' : 'That lesson won’t go ahead.',
+                'competition' => $approve ? 'Your entry is in. Good luck!' : 'Your entry wasn’t sent. You can change it and try again.',
                 default => $approve ? 'Your grown-up will set up the new plan.' : 'Your plan stays the same for now.',
             },
             'url' => '/learn/me',
@@ -113,6 +119,9 @@ final class Approvals
 
             return $l === null ? 'A lesson with a teacher' : sprintf('%s lesson with %s, %s (%d min), R%s from the lesson wallet', $l->subject, $l->display_name,
                 Carbon::parse((string) $l->starts_at)->setTimezone('Africa/Johannesburg')->format('D j M H:i'), $l->minutes, number_format($l->price_cents / 100, 2, '.', ' '));
+        }
+        if ($kind === 'competition') {
+            return 'Enter the competition “'.(string) ($payload['title'] ?? '').'”. Judges see an anonymous code only; winners are shown by first name and grade.';
         }
         if ($kind === 'plan') {
             return 'Move to '.ucfirst((string) ($payload['plan'] ?? 'Premium')).(isset($payload['note']) ? ': “'.mb_substr((string) $payload['note'], 0, 140).'”' : '');

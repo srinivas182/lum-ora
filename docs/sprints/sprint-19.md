@@ -1,6 +1,6 @@
 # Sprint 19 · More skills, competitions and release
 
-Phase 2 (Guide) · Weeks 39–40 · Teams A and B · **Status: spec written 22 Dec 2026 (go-ahead for Sprints 17–20 given 21 Dec 2026); in build. The Release 2.0 rollout moves to hardening and launch, as agreed.**
+Phase 2 (Guide) · Weeks 39–40 · Teams A and B · **Status: done (19A PR #64, 19B PR #65, 19C PR #66). Spec written 22 Dec 2026 (go-ahead for Sprints 17–20 given 21 Dec 2026). The Release 2.0 rollout moves to hardening and launch, as agreed.**
 
 ---
 
@@ -80,3 +80,19 @@ Tests: `LumoraCodeTest` (25, shared fixtures), `CodeLabTest` (3), and the core V
 | Portfolio | A design shows as the artwork; a code challenge from 19A now shows its program instead of an empty grid (fix), on web and app. |
 
 Tests: `DesignEngineTest` (8, shared fixtures), `DesignCanvasTest` (2), and the core Vitest fixtures (8). Full suite: 585 passing.
+
+## 3c. What 19C delivered (PR #66)
+
+| Spec item | Status |
+|---|---|
+| HQ set-up (S19-4) | Done. HQ → Competitions sets the title, brief, prize and rules (English, with optional isiZulu), the kind (design with a poster, phone or logo canvas, or coding), ages 8–18, optional grades, opening, closing and judging dates, and a scoring rubric of 2–6 criteria with weights. Competitions can be saved as a draft or go live. Each one gets its own hidden canvas, so it never appears among the skills. |
+| Eligibility | Live and inside the dates, within the age range and grades, and never the Little world (1–7). Only eligible learners can open the canvas. |
+| Entries | Learners make the entry on the same design canvas or code lab as the skills, then **Submit my entry**. The competition's own checks must pass (for design: everything on the artboard and readable contrast). Each entry gets an anonymous code (E-1234). Learners can resend their latest version or withdraw until the closing date. |
+| Parent approval (S19-4a) | Under 13, an entry from the child's own session waits for the parent in the usual approvals list ("Enter the competition …"). If the parent says no, or answers after closing, the entry is not sent. From 13, or when a parent enters for the child, it goes straight in and the parent is told. |
+| Judging (S19-4b) | Judges are added by email in HQ. An existing account gets the judge role; otherwise a judge account is created and they sign in with an email code. Lumora staff can't judge. Judges use the **judging portal** (`/judge`, website only). Each entry goes to 2 judges in rotation. Judges see only the code and the work, never a name, age, school or photo, and score each criterion from 1 to 5 with an optional comment. **I know who made this** passes the entry to the next judge. Judging opens after the closing date and ends on the judging date. |
+| Scores and results (S19-4c) | Each judge's score is the weighted mean scaled to 100, and the entry score is the average across judges. Entries where judges are more than 25 points apart are flagged **check**. HQ chooses winner, runner-up, third and special mentions, then publishes. Entrants and parents are told; results show first name and grade only. |
+| Learner pages (web and app) | Competitions page: open, judging and results states, the prize, closing date, how judges score and the rules, entry status, and the winners. Home shows "Competitions are open" when there is one to enter. The canvas's back link returns to Competitions. English and isiZulu. |
+
+Not in this sprint: competitions built on the 3D builder, science lab or Make & show (design and coding only for now).
+
+Tests: `CompetitionsTest` (4: eligibility and Little world, entries with parent approval and failed checks, judging with conflicts and scoring then publishing, HQ set-up and judges). `NotificationsTest` now counts 18 types (new: `competition`). Full suite: 589 passing.

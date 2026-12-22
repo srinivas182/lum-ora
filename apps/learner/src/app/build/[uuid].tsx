@@ -159,7 +159,7 @@ export default function ChallengeScreen() {
   if ((ch.engine === 'lab' || ch.engine === 'make' || ch.engine === 'code' || ch.engine === 'design') && learner) {
     return (
       <WorldScreen>
-        <Pressable accessibilityRole="link" onPress={() => (router.canGoBack() ? router.back() : router.replace('/build'))} style={{ minHeight: 40, justifyContent: 'center' }}>
+        <Pressable accessibilityRole="link" onPress={() => (router.canGoBack() ? router.back() : router.replace(ch.skill.key === 'competitions' ? '/competitions' : '/build'))} style={{ minHeight: 40, justifyContent: 'center' }}>
           <Text style={[styles.bold, { color: c.accentText }]}>← {ch.skill.icon} {ch.skill.name}</Text>
         </Pressable>
         <Text style={[styles.h1, { color: c.text }]} accessibilityRole="header">{ch.title}</Text>
