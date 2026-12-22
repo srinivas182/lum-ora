@@ -25,6 +25,7 @@ use App\Domain\Integrations\Testers\S3Tester;
 use App\Domain\Lum\ChunkIndexer;
 use App\Domain\Mastery\MasteryService;
 use App\Domain\Messaging\MessageRouter;
+use App\Domain\Plan\RevisionPlanner;
 use App\Domain\Progress\LearningDays;
 use App\Models\AssessmentAttempt;
 use App\Models\CoachSession;
@@ -103,6 +104,7 @@ class AppServiceProvider extends ServiceProvider
             if ($attempt !== null) {
                 app(LearningDays::class)->completed($attempt->learner_profile_id, $attempt->finished_at);
                 app(MasteryService::class)->afterAssessment($attempt);
+                app(RevisionPlanner::class)->afterResults($attempt->learner_profile_id); // Sprint 18C
             }
         });
 

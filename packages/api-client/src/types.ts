@@ -492,6 +492,8 @@ export interface CalendarView {
   days: { date: string; minutes: number; items: number }[];
   week: LearningWeek;
   can_set_goal: boolean;
+  /** Sprint 18C: days with planned revision this month. */
+  revision?: string[];
 }
 
 /** Sprint 5C: Lum AI. */
@@ -695,6 +697,11 @@ export interface ExamResult {
 }
 export type ExamQuestion = AssessmentQuestion & { section: string; marks: number };
 export interface ExamView extends ExamSummary { question: ExamQuestion | null; result: ExamResult | null }
+
+/** Sprint 18C: the revision planner. */
+export interface ExamDate { id: number; subject: string; subject_code: string; label: string | null; date: string; days: number; source: 'learner' | 'school' }
+export interface RevisionSession { uuid: string; date: string; minutes: number; round: 'first' | 'again' | 'last'; reason: string | null; status: 'planned' | 'done' | 'skipped'; topic: { uuid: string; title: string }; subject: string }
+export interface RevisionView { exams: ExamDate[]; suggested: { subject: string; subject_code: string; date: string }[]; sessions: RevisionSession[]; today: RevisionSession[]; per_day: number }
 
 /** Sprint 17C: what the live room needs to connect. */
 export interface LessonRoomJoin { url: string; token: string; room: string; identity: string; recorded: boolean; ends_at: string }

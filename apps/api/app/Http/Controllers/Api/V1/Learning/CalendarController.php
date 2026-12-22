@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\V1\Learning;
 
 use App\Domain\Learners\AgeWorld;
+use App\Domain\Plan\RevisionPlanner;
 use App\Domain\Progress\LearningDays;
 use App\Http\Controllers\Controller;
 use App\Models\LearnerProfile;
@@ -23,7 +24,9 @@ final class CalendarController extends Controller
         Gate::authorize('view', $learner);
         $month = $request->validate(['month' => ['nullable', 'date_format:Y-m']])['month'] ?? now(LearningDays::ZONE)->format('Y-m');
 
-        return response()->json(['data' => $this->days->month($learner, $month) + ['can_set_goal' => $this->canSetGoal($request->user(), $learner)]]);
+        return response()->json(['data' => $this->days->month($learner, $month) + ['can_set_goal' => $this->canSetGoal($request->user(), $learner),
+            // Sprint 18C: days with planned revision.
+            'revision' => app(RevisionPlanner::class)->plannedDays($learner, $month)]]);
     }
 
     /** 1–7 days: the parent always; the learner too from Sunrise Trail up (Little Builders' goal is the parent's). */

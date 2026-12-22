@@ -83,6 +83,7 @@ Route::middleware(['auth', 'role:parent|learner'])->prefix('learn')->name('learn
     Route::get('/cv', [LearnController::class, 'cv'])->name('cv');
     Route::get('/teachers', [LearnController::class, 'teachers'])->name('teachers');
     Route::get('/exams', [LearnController::class, 'exams'])->name('exams');
+    Route::get('/revision', [LearnController::class, 'revision'])->name('revision');
     Route::get('/exams/{exam}', [LearnController::class, 'exam'])->whereUuid('exam')->name('exams.show');
     Route::get('/lessons/{lesson}/room', [LearnController::class, 'lessonRoom'])->whereUuid('lesson')->name('lessons.room');
     Route::get('/cv/pdf', [LearnController::class, 'cvPdf'])->middleware('throttle:20,1')->name('cv.pdf');

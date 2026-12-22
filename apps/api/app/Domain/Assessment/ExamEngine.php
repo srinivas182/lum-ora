@@ -7,6 +7,7 @@ namespace App\Domain\Assessment;
 use App\Domain\Billing\EntitlementService;
 use App\Domain\Content\Interactions;
 use App\Domain\Curriculum\LearnerSubjects;
+use App\Domain\Plan\RevisionPlanner;
 use App\Domain\Progress\LearningDays;
 use App\Domain\Universities\Aps;
 use App\Models\ContentItem;
@@ -248,6 +249,8 @@ final class ExamEngine
             'review' => $review,
         ];
         $a->forceFill(['status' => 'done', 'finished_at' => now(), 'marks_got' => round($got, 2), 'marks_total' => $total, 'score' => $percent, 'result' => $result])->save();
+        app(LearningDays::class)->completed($a->learner_profile_id, now());
+        app(RevisionPlanner::class)->afterResults($a->learner_profile_id); // Sprint 18C
 
         return $result;
     }

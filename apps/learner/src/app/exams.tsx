@@ -52,6 +52,7 @@ export default function ExamsScreen() {
       </Pressable>
       <Text accessibilityRole="header" style={[styles.h1, { color: c.text }]}>{t('exam.open')}</Text>
       <Text style={[styles.body, { color: c.text }]}>{t('exam.intro')}</Text>
+      <Pressable accessibilityRole="link" onPress={() => router.push('/revision')}><Text style={[styles.bold, { color: c.accentText, textDecorationLine: 'underline' }]}>🗓️ {t('rev.open')}</Text></Pressable>
       {error && <Text accessibilityRole="alert" style={[styles.bold, { color: c.accentText }]}>{error}</Text>}
       {o && !o.allowed && <Text style={[styles.bold, styles.note, { backgroundColor: c.accentSoft, color: c.text }]}>{t('exam.premium')}</Text>}
       {o?.open && <Button label={`▶ ${t('exam.carryOn', { title: o.open.title })}`} onPress={() => router.push({ pathname: '/exam/[uuid]', params: { uuid: o.open!.uuid } })} />}

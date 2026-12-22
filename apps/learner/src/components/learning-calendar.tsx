@@ -66,6 +66,7 @@ export function MonthCalendar() {
   }, [learner, month, token]);
   if (!data || !learner) return null;
   const learned = new Map(data.days.map((d) => [d.date, d]));
+  const planned = new Set(data.revision ?? []);
   const label = `${tr('ui.months').split(',')[Number(month.slice(5, 7)) - 1] ?? ''} ${month.slice(0, 4)}`;
   return (
     <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border, borderRadius: world.radius.lg }]} accessibilityLabel={tr('ui.my-learning-days')}>
@@ -74,7 +75,7 @@ export function MonthCalendar() {
         <View style={styles.nav}>
           <Pressable accessibilityRole="button" accessibilityLabel={tr('ui.previous-month')} onPress={() => setMonth(shiftMonth(month, -1))} style={styles.navBtn}><Text style={[styles.h2, { color: c.text }]}>‹</Text></Pressable>
           <Text style={[styles.small, { color: c.text, fontSize: 14 }]}>{label}</Text>
-          <Pressable accessibilityRole="button" accessibilityLabel={tr('ui.next-month')} disabled={month >= today.slice(0, 7)} onPress={() => setMonth(shiftMonth(month, 1))} style={[styles.navBtn, month >= today.slice(0, 7) && { opacity: 0.3 }]}><Text style={[styles.h2, { color: c.text }]}>›</Text></Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel={tr('ui.next-month')} disabled={month >= shiftMonth(today.slice(0, 7), 3)} onPress={() => setMonth(shiftMonth(month, 1))} style={[styles.navBtn, month >= shiftMonth(today.slice(0, 7), 3) && { opacity: 0.3 }]}><Text style={[styles.h2, { color: c.text }]}>›</Text></Pressable>
         </View>
       </View>
       <View style={styles.row}>{DAY().map((d, i) => <Text key={i} style={[styles.cellHead, { color: c.textMuted }]}>{d}</Text>)}</View>
@@ -85,9 +86,9 @@ export function MonthCalendar() {
             return (
               <View key={i} style={styles.cell}>
                 {d && (
-                  <View accessible accessibilityLabel={`${d}${day ? `, ${tr('ui.learned-minutes', { n: day.minutes })}` : ''}`}
-                    style={[styles.date, { backgroundColor: day ? c.accent : 'transparent', borderColor: d === today ? c.primary : 'transparent' }]}>
-                    <Text style={[styles.dateText, { color: day ? '#FFFFFF' : d > today ? c.border : c.text }]}>{Number(d.slice(8))}</Text>
+                  <View accessible accessibilityLabel={`${d}${day ? `, ${tr('ui.learned-minutes', { n: day.minutes })}` : ''}${planned.has(d) ? `, ${tr('rev.calendarKey')}` : ''}`}
+                    style={[styles.date, { backgroundColor: day ? c.accent : 'transparent', borderColor: d === today ? c.primary : planned.has(d) && !day ? c.accent : 'transparent' }]}>
+                    <Text style={[styles.dateText, { color: day ? '#FFFFFF' : d > today && !planned.has(d) ? c.border : c.text }]}>{Number(d.slice(8))}</Text>
                   </View>
                 )}
               </View>
@@ -96,6 +97,7 @@ export function MonthCalendar() {
         </View>
       ))}
       <Text style={[styles.body, { color: c.textMuted }]}>{tr('ui.month-line', { n: data.days.length })}</Text>
+      {planned.size > 0 && <Text style={[styles.body, { color: c.text }]}>◯ {tr('rev.calendarKey')}</Text>}
       {data.can_set_goal && (
         <View style={{ gap: 6 }}>
           <Text style={[styles.small, { color: c.text, fontSize: 14 }]}>{tr('ui.my-weekly-goal-learning-days-a')}</Text>

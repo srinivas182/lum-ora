@@ -59,6 +59,7 @@ export function MonthCalendar({ learnerUuid, world }: { learnerUuid: string; wor
     }, [learnerUuid, month]);
     if (!data) return null;
     const learned = new Map(data.days.map((d) => [d.date, d]));
+    const planned = new Set(data.revision ?? []);
     const today = todayInSouthAfrica();
     const label = `${tr('ui.months').split(',')[Number(month.slice(5, 7)) - 1] ?? ''} ${month.slice(0, 4)}`;
     return (
@@ -68,7 +69,7 @@ export function MonthCalendar({ learnerUuid, world }: { learnerUuid: string; wor
                 <div className="flex items-center gap-1">
                     <button type="button" aria-label={tr('ui.previous-month')} onClick={() => setMonth(shiftMonth(month, -1))} className="h-10 w-10 rounded-full font-extrabold hover:bg-lumora-canvas">‹</button>
                     <span className="min-w-32 text-center font-bold">{label}</span>
-                    <button type="button" aria-label={tr('ui.next-month')} disabled={month >= today.slice(0, 7)} onClick={() => setMonth(shiftMonth(month, 1))} className="h-10 w-10 rounded-full font-extrabold hover:bg-lumora-canvas disabled:opacity-30">›</button>
+                    <button type="button" aria-label={tr('ui.next-month')} disabled={month >= shiftMonth(today.slice(0, 7), 3)} onClick={() => setMonth(shiftMonth(month, 1))} className="h-10 w-10 rounded-full font-extrabold hover:bg-lumora-canvas disabled:opacity-30">›</button>
                 </div>
             </div>
             <table className="w-full table-fixed text-center">
@@ -81,9 +82,9 @@ export function MonthCalendar({ learnerUuid, world }: { learnerUuid: string; wor
                                 return (
                                     <td key={i} className="p-0.5">
                                         {d && (
-                                            <span title={day ? tr('ui.day-items', { items: day.items, n: day.minutes }) : undefined} aria-label={`${d}${day ? `, ${tr('ui.learned-minutes', { n: day.minutes })}` : ''}`}
+                                            <span title={day ? tr('ui.day-items', { items: day.items, n: day.minutes }) : undefined} aria-label={`${d}${day ? `, ${tr('ui.learned-minutes', { n: day.minutes })}` : ''}${planned.has(d) ? `, ${tr('rev.calendarKey')}` : ''}`}
                                                 className="mx-auto flex h-9 w-9 items-center justify-center rounded-full text-sm font-bold"
-                                                style={{ background: day ? w.colors.accent : 'transparent', color: day ? '#fff' : d > today ? w.colors.border : w.colors.text, outline: d === today ? `2px solid ${w.colors.primary}` : undefined }}>
+                                                style={{ background: day ? w.colors.accent : 'transparent', color: day ? '#fff' : d > today && !planned.has(d) ? w.colors.border : w.colors.text, outline: d === today ? `2px solid ${w.colors.primary}` : undefined, boxShadow: planned.has(d) && !day ? `inset 0 0 0 2px ${w.colors.accent}` : undefined }}>
                                                 {Number(d.slice(8))}
                                             </span>
                                         )}
@@ -95,6 +96,7 @@ export function MonthCalendar({ learnerUuid, world }: { learnerUuid: string; wor
                 </tbody>
             </table>
             <p className="text-sm" style={{ color: w.colors.textMuted }}>{tr('ui.month-line', { n: data.days.length })}</p>
+            {planned.size > 0 && <p className="flex items-center gap-2 text-sm"><span aria-hidden className="inline-block h-4 w-4 rounded-full" style={{ boxShadow: `inset 0 0 0 2px ${w.colors.accent}` }} />{tr('rev.calendarKey')}</p>}
             {data.can_set_goal && (
                 <div className="space-y-2 border-t pt-3" style={{ borderColor: w.colors.border }}>
                     <p className="font-bold">{tr('ui.my-weekly-goal-learning-days-a')}</p>
