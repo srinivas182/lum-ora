@@ -63,6 +63,16 @@ final class AccountService
         return $this->register($verified, $data, Role::Mentor);
     }
 
+    /**
+     * Sprint 21A: the first person of a partner organisation (job shadowing and internships).
+     *
+     * @param  array{name: string, email?: string|null, phone?: string|null, password?: string|null, locale?: string|null}  $data
+     */
+    public function registerHost(VerifiedDestination $verified, array $data): User
+    {
+        return $this->register($verified, $data, Role::Host);
+    }
+
     /** @param  array{name: string, email?: string|null, phone?: string|null, password?: string|null, locale?: string|null}  $data */
     private function register(VerifiedDestination $verified, array $data, Role $role): User
     {

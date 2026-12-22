@@ -43,7 +43,7 @@ export default function SignUp({ languages, uiLocales, grades, consents, invitat
     const [busy, setBusy] = useState(false);
     const [waitRole, setWaitRole] = useState<'school' | 'teacher'>('school');
     // Sprint 16B: teachers sign up here too, then apply in the teacher portal.
-    const [joinAs, setJoinAs] = useState<'parent' | 'teacher' | 'mentor'>('parent');
+    const [joinAs, setJoinAs] = useState<'parent' | 'teacher' | 'mentor' | 'host'>('parent');
     const { links } = usePage<{ links: { learner_app: string } }>().props;
 
     const flow = joinAs !== 'parent' ? numbered.slice(0, 3) : numbered;
@@ -89,7 +89,7 @@ export default function SignUp({ languages, uiLocales, grades, consents, invitat
             role: joinAs,
         });
         if (joinAs !== 'parent') {
-            window.location.href = '/teach';
+            window.location.href = joinAs === 'host' ? '/host' : '/teach';
             return;
         }
         setStep('pin');
@@ -151,7 +151,7 @@ export default function SignUp({ languages, uiLocales, grades, consents, invitat
     );
 
     return (
-        <AuthLayout title={joinAs !== 'parent' && step !== 'role' ? (joinAs === 'mentor' ? 'Apply to mentor' : 'Apply to teach') : title}>
+        <AuthLayout title={joinAs !== 'parent' && step !== 'role' ? (joinAs === 'mentor' ? 'Apply to mentor' : joinAs === 'host' ? 'Host on Lumora' : 'Apply to teach') : title}>
             {step === 'role' && (
                 <div>
                     {heading('Who’s joining?', 'Pick the one that fits you best.')}
@@ -163,6 +163,7 @@ export default function SignUp({ languages, uiLocales, grades, consents, invitat
                             <RoleCard icon={<Teacher />} title="Teacher" text="Apply to teach on Lumora" onClick={() => { setJoinAs('teacher'); setStep('contact'); }} />
                         </div>
                         <RoleCard icon={<Spark />} title="Mentor" text="Share your career with learners aged 13–18, paid or as a volunteer." onClick={() => { setJoinAs('mentor'); setStep('contact'); }} />
+                        <RoleCard icon={<School />} title="Organisation" text="Offer job shadowing or internships to learners aged 14–18." onClick={() => { setJoinAs('host'); setStep('contact'); }} />
                     </div>
                     <p className="mt-6 text-center text-sm text-lumora-muted">
                         Already have an account? <a href="/sign-in" className="font-bold text-lumora-charcoal underline decoration-lumora-yellow decoration-2 underline-offset-4">Sign in</a>
@@ -209,7 +210,7 @@ export default function SignUp({ languages, uiLocales, grades, consents, invitat
                     </Field>
                     <label className="flex items-start gap-3 rounded-2xl bg-white p-4 text-sm ring-1 ring-inset ring-lumora-line">
                         <input type="checkbox" className="mt-0.5 h-5 w-5 accent-lumora-charcoal" checked={about.accept} onChange={(e) => setAbout({ ...about, accept: e.target.checked })} />
-                        <span>I agree to the Lumora <a href="/terms" className="font-bold underline">terms</a> and <a href="/privacy" className="font-bold underline">privacy policy</a>{joinAs === 'teacher' ? ', and that Lumora will check my ID, qualifications, SACE registration and police clearance before I can teach.' : joinAs === 'mentor' ? ', and that Lumora will check my ID, police clearance and experience before I can mentor.' : ', and I am the parent or legal guardian of the children I add.'}</span>
+                        <span>I agree to the Lumora <a href="/terms" className="font-bold underline">terms</a> and <a href="/privacy" className="font-bold underline">privacy policy</a>{joinAs === 'teacher' ? ', and that Lumora will check my ID, qualifications, SACE registration and police clearance before I can teach.' : joinAs === 'mentor' ? ', and that Lumora will check my ID, police clearance and experience before I can mentor.' : joinAs === 'host' ? ', and that Lumora will check my organisation and every supervisor before we can host learners.' : ', and I am the parent or legal guardian of the children I add.'}</span>
                     </label>
                     {error && <Alert tone="error">{error}</Alert>}
                     <Button type="submit" block loading={busy}>Continue</Button>

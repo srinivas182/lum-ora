@@ -85,7 +85,7 @@ final class PortalAuthController extends Controller
         ]);
 
         // Parents, teens with their own login, and School Hub staff (Sprint 10D). HQ staff use /hq.
-        $parentsOnly = fn (?User $u): bool => $u !== null && $this->accounts->canUseCodeSignIn($u) && $u->hasAnyRole([Role::Parent->value, Role::Learner->value, Role::SchoolAdmin->value, Role::SchoolEducator->value, Role::Teacher->value, Role::Mentor->value, Role::Judge->value]);
+        $parentsOnly = fn (?User $u): bool => $u !== null && $this->accounts->canUseCodeSignIn($u) && $u->hasAnyRole([Role::Parent->value, Role::Learner->value, Role::SchoolAdmin->value, Role::SchoolEducator->value, Role::Teacher->value, Role::Mentor->value, Role::Judge->value, Role::Host->value]);
 
         if (! empty($data['verification_token'])) {
             $verified = $this->otp->redeem($data['verification_token'], OtpPurpose::SignIn);
@@ -109,6 +109,7 @@ final class PortalAuthController extends Controller
             $user->hasRole(Role::Learner->value) => '/learn',
             $user->hasRole(Role::Teacher->value), $user->hasRole(Role::Mentor->value) => '/teach',
             $user->hasRole(Role::Judge->value) => '/judge',
+            $user->hasRole(Role::Host->value) => '/host', // Sprint 21A
             default => '/school',
         };
 
@@ -126,7 +127,7 @@ final class PortalAuthController extends Controller
             'password' => ['nullable', 'string', Password::defaults()],
             'locale' => ['nullable', 'in:en,zu'],
             'accept_terms' => ['accepted'],
-            'role' => ['nullable', 'in:parent,teacher,mentor'],
+            'role' => ['nullable', 'in:parent,teacher,mentor,host'],
         ]);
 
         $verified = $this->otp->redeem($data['verification_token'], OtpPurpose::SignUp);
@@ -150,6 +151,7 @@ final class PortalAuthController extends Controller
         $user = match ($role) {
             'teacher' => $this->accounts->registerTeacher($verified, $details),
             'mentor' => $this->accounts->registerMentor($verified, $details),
+            'host' => $this->accounts->registerHost($verified, $details),
             default => $this->accounts->registerParent($verified, $details),
         };
 
@@ -157,7 +159,7 @@ final class PortalAuthController extends Controller
         $request->session()->regenerate();
         $this->accounts->recordLogin($user, 'register', 'web');
 
-        return response()->json(['ok' => true, 'redirect' => $teacher ? '/teach' : null], 201);
+        return response()->json(['ok' => true, 'redirect' => $role === 'host' ? '/host' : ($teacher ? '/teach' : null)], 201);
     }
 
     public function destroy(Request $request): RedirectResponse

@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\V1\Family\DataExportController;
 use App\Http\Controllers\DesignSystemController;
 use App\Http\Controllers\NotificationStopController;
 use App\Http\Controllers\Web\CvShareController;
+use App\Http\Controllers\Web\Host\HostPortalController;
 use App\Http\Controllers\Web\Hq\HqAiController;
 use App\Http\Controllers\Web\Hq\HqAuthController;
 use App\Http\Controllers\Web\Hq\HqBadgesController;
@@ -18,6 +19,7 @@ use App\Http\Controllers\Web\Hq\HqExamsController;
 use App\Http\Controllers\Web\Hq\HqIntegrationsController;
 use App\Http\Controllers\Web\Hq\HqLessonsController;
 use App\Http\Controllers\Web\Hq\HqNotificationsController;
+use App\Http\Controllers\Web\Hq\HqPartnersController;
 use App\Http\Controllers\Web\Hq\HqPaymentsController;
 use App\Http\Controllers\Web\Hq\HqPlansController;
 use App\Http\Controllers\Web\Hq\HqSafetyController;
@@ -221,6 +223,12 @@ Route::prefix('hq')->name('hq.')->group(function (): void {
         Route::get('/exams', [HqExamsController::class, 'index'])->name('exams');
         Route::post('/exams', [HqExamsController::class, 'save'])->name('exams.store');
         Route::put('/exams/{paper}', [HqExamsController::class, 'save'])->whereNumber('paper')->name('exams.update');
+        Route::get('/partners', [HqPartnersController::class, 'index'])->name('partners');
+        Route::get('/partners/documents/{document}', [HqPartnersController::class, 'document'])->whereNumber('document')->name('partners.document');
+        Route::put('/partners/documents/{document}', [HqPartnersController::class, 'reviewDocument'])->whereNumber('document')->name('partners.document.review');
+        Route::put('/partners/supervisors/{supervisor}', [HqPartnersController::class, 'reviewSupervisor'])->whereNumber('supervisor')->name('partners.supervisor');
+        Route::put('/partners/{partner:uuid}/decision', [HqPartnersController::class, 'decide'])->name('partners.decide');
+        Route::put('/partners/listings/{listing:uuid}', [HqPartnersController::class, 'reviewListing'])->name('partners.listing');
         Route::get('/competitions', [HqCompetitionsController::class, 'index'])->name('competitions');
         Route::post('/competitions', [HqCompetitionsController::class, 'save'])->name('competitions.store');
         Route::put('/competitions/{competition:uuid}', [HqCompetitionsController::class, 'save'])->name('competitions.update');
@@ -292,4 +300,18 @@ Route::middleware('auth')->get('/teach/lessons/{lesson}/room', [TeachPortalContr
 Route::middleware(['auth', 'role:judge'])->prefix('judge')->name('judge.')->group(function (): void {
     Route::get('/', [JudgePortalController::class, 'index'])->name('home');
     Route::put('/entries/{entry:uuid}', [JudgePortalController::class, 'score'])->middleware('throttle:60,1')->name('score');
+});
+
+// Sprint 21A: Host on Lumora, the partner portal (website only).
+Route::middleware(['auth', 'role:host'])->prefix('host')->name('host.')->group(function (): void {
+    Route::get('/', [HostPortalController::class, 'index'])->name('home');
+    Route::put('/profile', [HostPortalController::class, 'profile'])->name('profile');
+    Route::post('/supervisors', [HostPortalController::class, 'addSupervisor'])->name('supervisors.store');
+    Route::delete('/supervisors/{supervisor}', [HostPortalController::class, 'removeSupervisor'])->whereNumber('supervisor')->name('supervisors.destroy');
+    Route::post('/documents/{kind}', [HostPortalController::class, 'upload'])->middleware('throttle:30,1')->name('documents');
+    Route::post('/submit', [HostPortalController::class, 'submit'])->name('submit');
+    Route::post('/people', [HostPortalController::class, 'addColleague'])->middleware('throttle:10,1')->name('people');
+    Route::post('/listings', [HostPortalController::class, 'saveListing'])->name('listings.store');
+    Route::put('/listings/{listing:uuid}', [HostPortalController::class, 'saveListing'])->name('listings.update');
+    Route::post('/listings/{listing:uuid}/close', [HostPortalController::class, 'closeListing'])->name('listings.close');
 });
