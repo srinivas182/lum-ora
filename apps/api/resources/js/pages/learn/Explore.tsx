@@ -41,6 +41,13 @@ export default function Explore({ learner }: LearnPageProps) {
                 )}
             </section>
             <CareersSection learnerUuid={learner.uuid} world={world} />
+            {/* Sprint 21B: job shadowing and internships from 14. */}
+            {ageOf(learner.date_of_birth) >= 14 && (
+                <Link href="/learn/opportunities" className="mt-6 flex items-center gap-4 border p-4" style={{ background: w.colors.accentSoft, borderColor: w.colors.border, borderRadius: w.radius.lg }}>
+                    <span aria-hidden className="text-4xl">🏗️</span>
+                    <span className="flex-1"><span className="block font-display text-xl font-extrabold">{t('opp.home')}</span><span className="block text-sm">{t('opp.homeSub')}</span></span>
+                </Link>
+            )}
             {/* Sprint 20B: mentors for ages 13–18. */}
             {ageOf(learner.date_of_birth) >= 13 && (
                 <Link href="/learn/mentors" className="mt-6 flex items-center gap-4 border p-4" style={{ background: w.colors.accentSoft, borderColor: w.colors.border, borderRadius: w.radius.lg }}>

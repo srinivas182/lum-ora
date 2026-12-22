@@ -1,6 +1,6 @@
 # Sprint 21 · Internships and job shadowing
 
-Phase 3 (Connect) · Weeks 43–44 · Teams A and B · **Status: spec written 22 Dec 2026 (go-ahead to continue given 22 Dec 2026); in build.**
+Phase 3 (Connect) · Weeks 43–44 · Teams A and B · **Status: done (21A PR #69, 21B PR #PRNUM). Spec written 22 Dec 2026 (go-ahead to continue given 22 Dec 2026).**
 
 ---
 
@@ -68,3 +68,14 @@ Product Specification v1.1: "Internships & job shadowing: opportunities from vet
 Tests: `PartnersTest` (2: sign-up, documents, supervisors, HQ vetting, listing safety rules, review, suspension; colleagues and access). `NotificationsTest` now counts 19 types (new: `partner`). Full suite: 595 passing.
 
 **Needed from Lumora:** legal review of the safety agreement template (`/docs/lumora-host-safety-agreement.pdf`), and partner organisations signed.
+
+## 3b. What 21B delivered (PR #PRNUM)
+
+| Spec item | Status |
+|---|---|
+| Listings for learners (S21-5) | Done on web (Explore → **Job shadowing & internships**) and app (Careers → the same), from age 14 (the lower of HQ's two minimum ages). Only live listings of approved partners that are still open, within the learner's age and grades. Best match first: saved careers, then the careers' Strength Map areas against the learner's top areas, then the same province. Each card says why ("Matches your saved career: Civil engineer"). Filter by type. The workplace address is never shown to learners. |
+| Applying | A short motivation (at least 30 characters) and, if the learner chooses, their Lumora CV, frozen as sent and without the contact email. Every application a learner makes waits for the parent in the usual approvals, which say exactly what the host will see ("first name, grade, province and the motivation and the Lumora CV, never contact details"). A parent can apply directly. |
+| Host review (S21-6) | Host portal → **Applications** (only after a parent said yes): first name, grade, age, province, motivation, the CV. **Shortlist**, **Offer a place** (needs practical details for the parent; no more offers than places) or **Not this time** (an optional kind note). Hosts are told of each new application and of the parent's answer. |
+| Offers and tracking | The learner and parent are told at each step. The learner sees the status only ("Your grown-up has the details"). The parent (web child page → Lessons tab, and the app's child screen) sees the address, supervisor, work phone, the host's arrival details and what to bring, and **accepts or declines**. Families can withdraw until the place is accepted. |
+
+Tests: `PlacementsTest` (3: matching and age limit; learner → parent → host → offer → parent accepts, with what each side can see; parent applying, places limit, not selected, withdrawal, other partners blocked). Full suite: 598 passing.

@@ -90,6 +90,7 @@ Route::middleware(['auth', 'role:parent|learner'])->prefix('learn')->name('learn
     Route::get('/revision', [LearnController::class, 'revision'])->name('revision');
     Route::get('/competitions', [LearnController::class, 'competitions'])->name('competitions');
     Route::get('/mentors', [LearnController::class, 'mentors'])->name('mentors');
+    Route::get('/opportunities', [LearnController::class, 'opportunities'])->name('opportunities');
     Route::get('/exams/{exam}', [LearnController::class, 'exam'])->whereUuid('exam')->name('exams.show');
     Route::get('/lessons/{lesson}/room', [LearnController::class, 'lessonRoom'])->whereUuid('lesson')->name('lessons.room');
     Route::get('/cv/pdf', [LearnController::class, 'cvPdf'])->middleware('throttle:20,1')->name('cv.pdf');
@@ -314,4 +315,5 @@ Route::middleware(['auth', 'role:host'])->prefix('host')->name('host.')->group(f
     Route::post('/listings', [HostPortalController::class, 'saveListing'])->name('listings.store');
     Route::put('/listings/{listing:uuid}', [HostPortalController::class, 'saveListing'])->name('listings.update');
     Route::post('/listings/{listing:uuid}/close', [HostPortalController::class, 'closeListing'])->name('listings.close');
+    Route::put('/applications/{application:uuid}', [HostPortalController::class, 'decide'])->name('applications.decide');
 });

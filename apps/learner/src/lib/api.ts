@@ -6,6 +6,10 @@ import { createClient } from '@lumora/api-client';
 
 export { ApiError, MASTERY_LABEL, messageOf } from '@lumora/api-client';
 export type {
+  OpportunityListing,
+  OpportunityApplicationView,
+  OpportunitiesHome,
+  ApplicationStatus,
   MentorCard,
   MentorsHome,
   SessionNotes,

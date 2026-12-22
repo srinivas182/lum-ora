@@ -8,8 +8,10 @@ use App\Domain\Competitions\Competitions;
 use App\Domain\Curriculum\LearnerSubjects;
 use App\Domain\Lessons\LessonBooking;
 use App\Domain\Notifications\Notifier;
+use App\Domain\Partners\Placements;
 use App\Domain\Plan\PlanGenerator;
 use App\Models\LearnerProfile;
+use App\Models\OpportunityApplication;
 use App\Models\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -37,7 +39,7 @@ final class Approvals
                 DB::rollBack();
             }
         }
-        if (! in_array($kind, ['lesson', 'competition'], true)) { // several lesson (17A) or competition (19C) requests can wait at once
+        if (! in_array($kind, ['lesson', 'competition', 'opportunity'], true)) { // several lesson (17A) or competition (19C) requests can wait at once
             DB::table('approvals')->where('learner_profile_id', $learner->id)->where('kind', $kind)->where('status', 'pending')->update(['status' => 'cancelled', 'updated_at' => now()]);
         }
         $uuid = (string) Str::uuid();
@@ -47,6 +49,7 @@ final class Approvals
                 'subjects' => 'change their subjects',
                 'lesson' => 'book a lesson or mentoring session',
                 'competition' => 'enter “'.(string) ($payload['title'] ?? 'a competition').'”',
+                'opportunity' => 'apply for “'.(string) ($payload['title'] ?? 'an opportunity').'”',
                 default => 'move to the '.ucfirst((string) ($payload['plan'] ?? 'Premium')).' plan',
             };
             $this->notifier->send($learner->guardian, 'approval_request', ['title' => "{$learner->first_name} asked to {$what}", 'body' => 'Open Lumora to approve or decline.', 'url' => "/parent/children/{$learner->uuid}"]);
@@ -77,6 +80,9 @@ final class Approvals
         if ($approval->kind === 'lesson') {
             app(LessonBooking::class)->parentDecided((string) ($payload['lesson'] ?? ''), $parent, $approve);
         }
+        if ($approval->kind === 'opportunity') { // Sprint 21B
+            app(Placements::class)->parentDecided((string) ($payload['application'] ?? ''), $approve);
+        }
         if ($approval->kind === 'competition') {
             app(Competitions::class)->parentDecided((string) ($payload['entry'] ?? ''), $approve);
         }
@@ -92,6 +98,7 @@ final class Approvals
                 'subjects' => $approve ? 'Your new subjects are ready.' : 'Your subjects stay the same for now.',
                 'lesson' => $approve ? 'Your lesson is booked.' : 'That lesson won’t go ahead.',
                 'competition' => $approve ? 'Your entry is in. Good luck!' : 'Your entry wasn’t sent. You can change it and try again.',
+                'opportunity' => $approve ? 'Your application is on its way.' : 'Your application wasn’t sent.',
                 default => $approve ? 'Your grown-up will set up the new plan.' : 'Your plan stays the same for now.',
             },
             'url' => '/learn/me',
@@ -126,6 +133,17 @@ final class Approvals
             }
 
             return sprintf('%s lesson with %s, %s (%d min), %s', $l->subject, $l->display_name, $when, $l->minutes, $cost);
+        }
+        if ($kind === 'opportunity') {
+            $a = OpportunityApplication::query()->with('opportunity')->where('uuid', (string) ($payload['application'] ?? ''))->first();
+            if ($a === null) {
+                return 'Apply for job shadowing or an internship';
+            }
+            $o = $a->opportunity;
+            $when = $o->flexible ? 'flexible days in the school holidays' : $o->starts_on?->format('j M').'–'.$o->ends_on?->format('j M Y');
+
+            return sprintf('Apply for %s “%s” at %s (%s, %s, %d day(s), %s–%s). %s will see first name, grade, province and the motivation%s, never contact details. If a place is offered, you get the address and supervisor and decide.',
+                $o->type === 'internship' ? 'the internship' : 'job shadowing', $o->title, $o->organisation, $o->virtual ? 'online' : (string) $o->town, $when, (int) $o->days, (string) $o->day_start, (string) $o->day_end, $o->organisation, $a->cv !== null ? ' and the Lumora CV' : '');
         }
         if ($kind === 'competition') {
             return 'Enter the competition “'.(string) ($payload['title'] ?? '').'”. Judges see an anonymous code only; winners are shown by first name and grade.';

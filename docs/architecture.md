@@ -353,6 +353,13 @@ All third-party providers are configured in **HQ → Integrations**, never in se
 - **Sessions are lessons.** `lessons.kind = mentoring`, `subject_id` null and a `focus`. `LessonBooking::place()` is the shared creator (hold or parent approval); `FamilyWallet::hold()` skips a zero price, so volunteer sessions create no wallet row and no payout. `Lesson::topicLabel()` names a session in views and notifications.
 - **Mentoring rules** live in `Domain\Lessons\Mentoring`: ages 13–18, parent approval for every learner booking, at most 2 a week, ranking from `StrengthMap::scores()` and `saved_careers`.
 - **Notes.** `lesson_notes` (one per lesson): summary, next steps, links validated against published careers and skills, `editable_until` = first save + 48 h. Shown in `LessonBooking::view()` as `notes`.
+
+## 4as. Partners, job shadowing and internships (Sprint 21)
+
+- **Partners** (`partners`, `partner_users`, `partner_supervisors`, `partner_documents`) are vetted in `Domain\Partners\Partners`: organisation documents and every supervisor's ID and police clearance are encrypted on the local disk (like teacher documents) and reviewed in HQ → Partners (`hq.partners` gate). Role `host`; the portal is web-only (`/host`, `role:host`).
+- **Listings** extend the existing `opportunities` table (`partner_id`, `partner_supervisor_id`, description, careers, ages, grades, address, dates, hours, places, `published_at`). Safety rules are enforced in `Partners::saveListing()`; minimum ages are platform settings `shadowing_min_age` and `internship_min_age`. Statuses: draft → in_review → published (or changes_requested) → closed; editing a published listing returns it to in_review; suspending a partner closes its listings.
+- **Applications** (`opportunity_applications`) live in `Domain\Partners\Placements`: learner applications use Approvals kind `opportunity`; statuses awaiting_parent → sent → shortlisted → offered → accepted/declined, or not_selected / withdrawn. The CV is a snapshot from `DigitalCv::document()` without `contact_email`. Practical details (address, supervisor, work phone, offer note) are returned only to a parent session (`LearnerSession::isLearner()` false) once a place is offered.
+- Notification type `partner` covers vetting, listings and applications for hosts, learners and parents.
 ## 5. API
 
 Versioned under `/api/v1`, JSON, rate-limited to 120 requests per minute per user or IP.
