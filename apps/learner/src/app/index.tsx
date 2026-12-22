@@ -116,6 +116,14 @@ export default function Home() {
           </View>
         </Pressable>
       )}
+      {world.key !== 'little' && !home?.rest?.resting && (
+        <Pressable accessibilityRole="link" onPress={() => router.push('/exams')} style={[styles.discovery, { backgroundColor: c.surface, borderColor: c.border, borderRadius: world.radius.lg }]}>
+          <Text style={{ fontSize: 32 }}>📝</Text>
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.restTitle, { color: c.text }]}>{t('exam.open')}</Text>
+          </View>
+        </Pressable>
+      )}
 
       <View style={world.key === 'little' ? styles.doorsRow : styles.doorsCol}>
         <DoorCard door="explore" />

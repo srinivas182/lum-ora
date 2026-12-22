@@ -1,6 +1,7 @@
 <?php
 
 use App\Domain\Access\Role;
+use App\Domain\Assessment\ExamEngine;
 use App\Domain\Billing\BillingService;
 use App\Domain\Bursaries\Bursaries;
 use App\Domain\Content\ContentCoverage;
@@ -125,3 +126,6 @@ Schedule::call(fn () => app(SafetyQueue::class)->sync())
 
 // Sprint 18A: lapse Help Now requests nobody took within 3 minutes (nothing is charged).
 Schedule::call(fn () => app(HelpNow::class)->sweep())->everyMinute()->name('help-now-sweep')->withoutOverlapping();
+
+// Sprint 18B: hand in exam papers whose time ran out.
+Schedule::call(fn () => app(ExamEngine::class)->sweep())->everyFiveMinutes()->name('exam-sweep')->withoutOverlapping();

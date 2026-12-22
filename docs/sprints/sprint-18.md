@@ -67,3 +67,18 @@ Phase 2 (Guide) · Weeks 37–38 · Teams A and B · **Status: spec written 22 D
 | Parity fix | The app now has the parent's lessons card too (17C had added it to the website only). |
 
 Tests: `HelpNowTest` (3). Full suite: 540 passing.
+
+## 3b. What 18B delivered (PR #62)
+
+| Spec item | Status |
+|---|---|
+| Term test | Done on web and app. One subject and term, 60 minutes; marks are spread over that term's CAPS topics by their weight. |
+| Timed test | Done on web and app. Up to 8 topics and 20, 40 or 60 minutes (about 0.85 marks a minute, close to the NSC rate). |
+| Matric mock | Done on web and app (Grade 12 only). 14 paper outlines for launch: Mathematics, Mathematical Literacy, Physical Sciences, Life Sciences, Accounting, Geography and Business Studies, each Paper 1 and Paper 2, with NSC times and marks. Each section pulls questions from the CAPS topics whose titles contain its topic words, and HQ → Exams can edit, add or hide papers. |
+| Marks | A question is worth its difficulty + 1 (2–6 marks). Each section is filled to its marks, easy to hard, with no question repeated in a paper. If the question bank can't cover at least 40% of the paper, the learner is told it isn't ready yet. |
+| Exam conditions | The timer is enforced on the server, answers after the deadline are refused, and a scheduled job hands in papers whose time ran out. There are no hints, Lum AI is off while an exam is open, and only one exam can be open at a time. |
+| Pause once | The time left is kept (for a power cut, say), and Lum stays off only while the clock is running. |
+| Results | Marks, percent, NSC level, a breakdown by section and by topic (weakest first, with "Practise this topic"), and the memo and tip for every question. Exam answers are stored with the normal assessment answers so that 18C can use them. |
+| Access | Premium and Platinum (`tests.full`, "Full tests and mock exams"). |
+
+Tests: `ExamTest` (4). Full suite: 544 passing.

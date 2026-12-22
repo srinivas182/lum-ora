@@ -281,6 +281,30 @@ All third-party providers are configured in **HQ → Integrations**, never in se
   - The draft is held in `sessionStorage` on the web and in memory in the app, never on disk.
 - **App.** The packages are `@livekit/react-native`, `@livekit/react-native-webrtc`, `@livekit/react-native-expo-plugin` and `@config-plugins/react-native-webrtc` (camera and microphone texts), and the screen is `lesson-room/[uuid]`.
   - The module is loaded lazily, so Expo Go shows a fallback message instead of crashing.
+
+## 4al. Help Now and ratings (Sprint 18A)
+
+- **Tables and columns.** `teacher_profiles.on_duty_until` (set to now + 4 h, or null) and `learner_profiles.help_now_allowed` (the parent's switch for under-13s). `help_requests` (open → matched | expired | cancelled, `expires_at` = now + 3 min). `lessons.kind` (`lesson` | `help_now`). `lesson_reviews` has one row per lesson; its comment is pending, approved or rejected, and the stars always count.
+- **`Domain\Lessons\HelpNow`:**
+  - `ask` checks the parent switch and the wallet, allows one open request per learner, and notifies each matching on-duty teacher with the `help_request` notification type.
+  - `accept` locks the request row, creates a 15-minute `help_now` lesson starting now, and holds the price (`help_now_price`) with `FamilyWallet::hold`.
+  - `sweep` runs every minute and expires requests.
+  - The money flow afterwards is the Sprint 17 one.
+- **`Domain\Lessons\LessonReviews`:**
+  - A session can be reviewed only if both people joined, within 14 days, and has no review yet.
+  - Comments go through `Lum\Safety::scrub` and then `Content\Moderation::check`.
+  - `summary` (average from 3 ratings) appears on `LessonBooking::card`, and HQ decides comments on the Lessons & payouts page.
+
+## 4am. Exams (Sprint 18B)
+
+- **Tables.** `exam_papers` holds the outlines: subject, grade, code, minutes, total marks, and sections as `[{title, marks, keywords}]`. It is seeded by `ExamPaperSeeder` from the migration and from `DatabaseSeeder`. `exam_attempts` stores items as `[{id, marks, section, topic_id}]`, the `deadline_at` fixed at the start, a single pause (`seconds_left_when_paused`) and a `result` JSON. `assessment_responses.exam_attempt_id` links answers to the sitting, so mastery and the revision planner see exam answers.
+- **`Domain\Assessment\ExamEngine`:**
+  - `startTerm` (weights by `topics.weight`), `startTimed` and `startMock` (keyword match on topic titles, falling back to all of the subject's topics) all call `fill`.
+  - `fill` works round-robin over difficulties and then trims any overshoot.
+  - `answer` refuses answers after the deadline and hands the paper in.
+  - `finish` gives marks, `Aps::level`, sections, topics and the memo.
+  - `sweep` runs every 5 minutes.
+- **Lum.** `AssessmentEngine::inProgress` also counts an exam that is running, so Lum AI stays off.
 ## 5. API
 
 Versioned under `/api/v1`, JSON, rate-limited to 120 requests per minute per user or IP.

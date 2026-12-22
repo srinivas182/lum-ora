@@ -684,6 +684,18 @@ export interface HelpOffer { uuid: string; subject: string; grade: string; first
 export interface TeacherDuty { on_duty: boolean; until: string | null; requests: HelpOffer[] }
 export interface TeacherReview { id: number; rating: number; comment: string | null; reply: string | null; when: string }
 
+/** Sprint 18B: exams (term tests, timed tests, matric mocks). */
+export interface ExamSummary { uuid: string; kind: 'term' | 'timed' | 'mock'; title: string; status: 'in_progress' | 'paused' | 'done'; minutes: number; questions: number; marks_total: number; started_at: string; seconds_left: number; can_pause: boolean; percent: number | null; level: number | null; finished_at: string | null }
+export interface ExamOptions { allowed: boolean; subjects: { code: string; name: string }[]; timed_minutes: number[]; term_minutes: number; papers: { id: number; title: string; minutes: number; marks: number; subject: string }[]; open: ExamSummary | null; history: ExamSummary[] }
+export interface ExamResult {
+  marks: number; total: number; percent: number; level: number; answered: number; questions: number; out_of_time: boolean;
+  sections: { section: string; got: number; marks: number; percent: number }[];
+  topics: { topic: string | null; title: string; got: number; marks: number; percent: number }[];
+  review: { section: string; stem: string; marks: number; got: number; answered: boolean; memo: string[]; tip: string | null }[];
+}
+export type ExamQuestion = AssessmentQuestion & { section: string; marks: number };
+export interface ExamView extends ExamSummary { question: ExamQuestion | null; result: ExamResult | null }
+
 /** Sprint 17C: what the live room needs to connect. */
 export interface LessonRoomJoin { url: string; token: string; room: string; identity: string; recorded: boolean; ends_at: string }
 export interface LessonLists { upcoming: LessonView[]; past: LessonView[] }

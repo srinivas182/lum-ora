@@ -10,6 +10,7 @@ use App\Domain\Curriculum\CurriculumAccess;
 use App\Domain\Progress\LearningDays;
 use App\Models\AssessmentAttempt;
 use App\Models\ContentItem;
+use App\Models\ExamAttempt;
 use App\Models\LearnerProfile;
 use App\Models\Topic;
 use Illuminate\Support\Collection;
@@ -56,7 +57,9 @@ final class AssessmentEngine
 
     public function inProgress(LearnerProfile $learner): bool
     {
-        return AssessmentAttempt::query()->where('learner_profile_id', $learner->id)->where('status', 'in_progress')->where('started_at', '>', now()->subHours(3))->exists();
+        return AssessmentAttempt::query()->where('learner_profile_id', $learner->id)->where('status', 'in_progress')->where('started_at', '>', now()->subHours(3))->exists()
+            // Sprint 18B: an open exam turns Lum AI off too.
+            || ExamAttempt::query()->where('learner_profile_id', $learner->id)->where('status', 'in_progress')->where('deadline_at', '>', now())->exists();
     }
 
     public function start(LearnerProfile $learner, Topic $topic, string $kind): AssessmentAttempt
