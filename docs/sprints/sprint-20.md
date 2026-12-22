@@ -1,6 +1,6 @@
 # Sprint 20 · Mentors
 
-Phase 3 (Connect) · Weeks 41–42 · Teams A and B · **Status: done (20A PR #67, 20B PR #PRNUM). Spec written 22 Dec 2026 (go-ahead for Sprints 17–20 given 21 Dec 2026).**
+Phase 3 (Connect) · Weeks 41–42 · Teams A and B · **Status: done (20A PR #67, 20B PR #68). Spec written 22 Dec 2026 (go-ahead for Sprints 17–20 given 21 Dec 2026).**
 
 ---
 
@@ -67,7 +67,7 @@ Product Specification v1.1: "1:1 mentoring (13+ with parent rules)"; mentors "pa
 
 Tests: `MentorOnboardingTest` (sign-up, profile rules, documents, HQ vetting and approval). Full suite: 590 passing.
 
-## 3b. What 20B delivered (PR #PRNUM)
+## 3b. What 20B delivered (PR #68)
 
 | Spec item | Status |
 |---|---|
