@@ -7,7 +7,7 @@ import OwnLoginFlow from '../../components/OwnLoginFlow';
 import { ChildBadge, ChildFields, childProblems, ConsentList, type ChildDraft, type ConsentItem } from '../../components/family';
 import ParentLayout from '../../components/ParentLayout';
 import { Alert, ArrowLeft, Button, Card, Field, TextInput, WorldChip } from '../../components/ui';
-import { api, MASTERY_LABEL, messageOf, type Grade, type Learner, type LearnerPlan, type MasteryView, type PlacementResult, type CalendarView, type LumMessage, type LessonLists, type LessonView, ApiError } from '../../lib/api';
+import { api, MASTERY_LABEL, messageOf, type Grade, type Learner, type LearnerPlan, type MasteryView, type PlacementResult, type CalendarView, type LumMessage, type LessonLists, type LessonView, type OpportunityApplicationView, ApiError } from '../../lib/api';
 import { GoalPicker } from '../../components/LearningCalendar';
 import { RateLesson } from '../../components/HelpNow';
 import { ChildOverview } from '../../components/ParentDashboard';
@@ -86,6 +86,7 @@ export default function Child({ learner, grades, languages }: { learner: Learner
 
             {tab === 'learning' && <LearningTab learner={learner} />}
             {tab === 'lessons' && <ChildLessons learner={learner} />}
+            {tab === 'lessons' && learner.age >= 14 && <ChildPlacements learner={learner} />}
             {tab === 'privacy' && <Privacy learner={learner} />}
             {tab === 'avatar' && <AvatarBuilder learnerUuid={learner.uuid} name={learner.first_name} onSaved={() => router.reload({ only: ['learner'] })} />}
             {tab === 'plan' && <PlanTab learner={learner} />}
@@ -483,6 +484,49 @@ function LumChats({ learnerUuid, name }: { learnerUuid: string; name: string }) 
 }
 
 /** Sprint 17C: the child's lessons with Lumora teachers: what Lum's summary said, recordings and questions. */
+/** Sprint 21B: the child's job shadowing and internship applications; offers show the practical details and wait for the parent. */
+function ChildPlacements({ learner }: { learner: Learner }) {
+    const [apps, setApps] = useState<OpportunityApplicationView[] | null>(null);
+    const [error, setError] = useState<string | null>(null);
+    const base = `/api/v1/learners/${learner.uuid}`;
+    const load = () => { void api<{ data: { applications: OpportunityApplicationView[] } }>('GET', `${base}/opportunities`).then((r) => setApps(r.data.applications)).catch(() => setApps([])); };
+    useEffect(load, [base]);
+    const answer = async (a: OpportunityApplicationView, accept: boolean) => {
+        setError(null);
+        try { await api('POST', `${base}/applications/${a.uuid}/offer`, { accept }); load(); } catch (e) { setError(messageOf(e)); }
+    };
+    if (!apps || apps.length === 0) return null;
+    return (
+        <Card>
+            <h2 className="font-display text-xl font-extrabold">{tr('opp.title')}</h2>
+            {error && <Alert tone="error">{error}</Alert>}
+            <ul className="mt-3 space-y-3">
+                {apps.map((a) => (
+                    <li key={a.uuid} className="rounded-2xl bg-lumora-canvas p-3 text-sm">
+                        <p className="font-bold">{a.listing.title} · {a.listing.organisation}</p>
+                        <p className="text-lumora-muted">{tr(`opp.st.${a.status}` as Parameters<typeof tr>[0])}{a.listing.flexible ? ` · ${tr('opp.flexible')}` : ` · ${a.listing.starts_on} – ${a.listing.ends_on}`} · {a.listing.day_start}–{a.listing.day_end}</p>
+                        {a.details && (
+                            <div className="mt-2 rounded-xl bg-white p-2">
+                                <p className="text-xs font-bold uppercase tracking-wide">{tr('opp.details')}</p>
+                                <p>📍 {a.details.address}</p>
+                                <p>{tr('opp.supervisor', { name: `${a.details.supervisor ?? ''}${a.details.supervisor_title ? ` (${a.details.supervisor_title})` : ''}` })} · ☎ {a.details.work_phone}</p>
+                                {a.details.offer_note && <p className="mt-1">“{a.details.offer_note}”</p>}
+                                {a.listing.bring && <p className="mt-1">{tr('opp.bring', { what: a.listing.bring })}</p>}
+                            </div>
+                        )}
+                        {a.status === 'offered' && (
+                            <div className="mt-2 flex gap-2">
+                                <Button onClick={() => void answer(a, true)}>{tr('opp.accept')}</Button>
+                                <Button variant="ghost" onClick={() => void answer(a, false)}>{tr('opp.decline')}</Button>
+                            </div>
+                        )}
+                    </li>
+                ))}
+            </ul>
+        </Card>
+    );
+}
+
 function ChildLessons({ learner }: { learner: Learner }) {
     const [lists, setLists] = useState<LessonLists | null>(null);
     const [helpNow, setHelpNow] = useState(Boolean(learner.help_now_allowed));

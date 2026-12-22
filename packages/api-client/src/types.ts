@@ -862,3 +862,17 @@ export interface MentorCard {
   match?: number; why_areas?: string[]; why_careers?: string[]; slots?: { '30': string[]; '60': string[] };
 }
 export interface MentorsHome { mentors: MentorCard[]; top_areas: { key: string; name: string }[]; sessions: { upcoming: LessonView[]; past: LessonView[] }; wallet_cents: number; per_week: number }
+
+/** Sprint 21B: job shadowing and internships. */
+export interface OpportunityListing {
+  uuid: string; type: 'job_shadowing' | 'internship'; title: string; organisation: string; description: string | null; careers: { slug: string; title: string }[];
+  min_age: number; max_age: number; grades: string[]; province: string | null; town: string | null; virtual: boolean; flexible: boolean; starts_on: string | null; ends_on: string | null;
+  days: number | null; day_start: string | null; day_end: string | null; places: number | null; closes_on: string | null; bring: string | null; status: string;
+  match?: number; why_careers?: string[]; application?: { uuid: string; status: ApplicationStatus } | null;
+}
+export type ApplicationStatus = 'awaiting_parent' | 'sent' | 'shortlisted' | 'offered' | 'accepted' | 'declined' | 'not_selected' | 'withdrawn';
+export interface OpportunityApplicationView {
+  uuid: string; status: ApplicationStatus; motivation: string; shared_cv: boolean; sent_at: string | null; host_note: string | null; listing: OpportunityListing;
+  details: { address: string | null; supervisor: string | null; supervisor_title: string | null; work_phone: string | null; offer_note: string | null } | null;
+}
+export interface OpportunitiesHome { listings: OpportunityListing[]; applications: OpportunityApplicationView[] }

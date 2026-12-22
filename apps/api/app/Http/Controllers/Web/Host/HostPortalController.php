@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Web\Host;
 
 use App\Domain\Partners\Partners;
+use App\Domain\Partners\Placements;
 use App\Domain\Platform\PlatformSettings;
 use App\Http\Controllers\Controller;
 use App\Models\Career;
 use App\Models\Opportunity;
+use App\Models\OpportunityApplication;
 use App\Models\Partner;
 use App\Models\PartnerSupervisor;
 use App\Models\User;
@@ -33,6 +35,7 @@ final class HostPortalController extends Controller
         return Inertia::render('host/Portal', [
             'partner' => $this->partners->view($p),
             'listings' => $p->opportunities()->latest('updated_at')->get()->map(fn (Opportunity $o): array => $this->partners->listingView($o))->all(),
+            'applications' => $p->status === 'approved' ? app(Placements::class)->forHost($p) : [], // Sprint 21B
             'options' => [
                 'types' => Partners::TYPES, 'listing_types' => Partners::LISTING_TYPES, 'provinces' => config('lumora.provinces'),
                 'careers' => Career::query()->where('status', 'published')->orderBy('title')->get(['slug', 'title'])->map(fn (Career $c): array => ['slug' => $c->slug, 'title' => $c->title])->all(),
@@ -115,6 +118,16 @@ final class HostPortalController extends Controller
         $this->partners->closeListing($p, $listing, $user);
 
         return back()->with('status', 'Listing closed.');
+    }
+
+    /** Sprint 21B: shortlist, offer (with practical details for the parent) or not this time. */
+    public function decide(Request $request, OpportunityApplication $application, Placements $placements): RedirectResponse
+    {
+        [$user, $p] = $this->partner($request);
+        $data = $request->validate(['decision' => ['required', 'in:shortlist,offer,not_selected'], 'note' => ['nullable', 'string', 'max:1000']]);
+        $placements->hostDecide($p, $application, $data['decision'], $data['note'] ?? null, $user);
+
+        return back()->with('status', ['shortlist' => 'Shortlisted.', 'offer' => 'Place offered. The parent has the details and will accept or decline.', 'not_selected' => 'The learner has been told, kindly.'][$data['decision']]);
     }
 
     /** @return array{0: User, 1: Partner} */

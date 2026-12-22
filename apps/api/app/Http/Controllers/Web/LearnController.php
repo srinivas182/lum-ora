@@ -183,6 +183,12 @@ final class LearnController extends Controller
         return $this->page($request, 'learn/Revision');
     }
 
+    /** Job shadowing and internships (Sprint 21B). */
+    public function opportunities(Request $request): Response|RedirectResponse
+    {
+        return $this->page($request, 'learn/Opportunities');
+    }
+
     /** Mentors (Sprint 20B), ages 13–18. */
     public function mentors(Request $request): Response|RedirectResponse
     {

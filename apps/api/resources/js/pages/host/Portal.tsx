@@ -14,7 +14,8 @@ interface Listing {
     bring: string | null; status: string; review_note: string | null; address?: string | null; partner_supervisor_id?: number | null; supervisor?: string | null;
 }
 interface Options { types: Record<string, string>; listing_types: Record<string, string>; provinces: Record<string, string>; careers: { slug: string; title: string }[]; min_age: Record<string, number>; max_days: number; day: [string, string] }
-interface Props { partner: PartnerView; listings: Listing[]; options: Options; me: { name: string; owner: boolean } }
+interface Application { uuid: string; listing: string; listing_title: string; status: string; sent_at: string | null; first_name: string; grade: string; age: number; province: string | null; motivation: string; cv: Record<string, unknown> | null; host_note: string | null; offer_note: string | null }
+interface Props { partner: PartnerView; listings: Listing[]; applications: Application[]; options: Options; me: { name: string; owner: boolean } }
 
 const STATUS: Record<string, { tone: 'info' | 'success' | 'warning' | 'error'; text: string }> = {
     draft: { tone: 'info', text: 'Tell us about your organisation, name the supervisors who will meet learners, upload the documents, then send your application.' },
@@ -34,7 +35,7 @@ const keep = { preserveScroll: true };
  * (documents and named supervisors) before they can publish job shadowing and
  * internships, and every listing follows Lumora's safety rules.
  */
-export default function Portal({ partner, listings, options }: Props) {
+export default function Portal({ partner, listings, applications, options }: Props) {
     const { errors, flash } = usePage<{ errors: Record<string, string>; flash?: { status?: string } }>().props;
     const editable = ['draft', 'changes_requested'].includes(partner.status);
     const [org, setOrg] = useState({ name: partner.name, type: partner.type, registration_number: partner.registration_number ?? '', province: partner.province ?? '', town: partner.town ?? '', website: partner.website ?? '', about: partner.about ?? '' });
@@ -88,6 +89,8 @@ export default function Portal({ partner, listings, options }: Props) {
                             </ul>
                         </Card>
                     )}
+
+                    {approved && <Applications apps={applications} />}
 
                     <Card>
                         <h2 className="font-display text-2xl font-extrabold">Organisation</h2>
@@ -151,6 +154,58 @@ export default function Portal({ partner, listings, options }: Props) {
                 </main>
             </div>
         </>
+    );
+}
+
+const APP_LABEL: Record<string, string> = { sent: 'New', shortlisted: 'Shortlisted', offered: 'Place offered', accepted: 'Accepted by the parent', declined: 'Declined by the parent', not_selected: 'Not this time', withdrawn: 'Withdrawn' };
+
+/** Sprint 21B: applications. The host sees first name, grade, age, province, the motivation and the CV, never contact details. */
+function Applications({ apps }: { apps: Application[] }) {
+    return (
+        <Card>
+            <h2 className="font-display text-2xl font-extrabold">Applications</h2>
+            <p className="text-sm text-lumora-muted">A parent has approved every application here. Offer a place with the practical details (when and where to arrive, who to ask for); the parent receives them with your address and supervisor and accepts or declines.</p>
+            {apps.length === 0 && <p className="mt-3 text-sm text-lumora-muted">No applications yet.</p>}
+            <ul className="mt-3 space-y-3">{apps.map((a) => <AppRow key={a.uuid} a={a} />)}</ul>
+        </Card>
+    );
+}
+
+function AppRow({ a }: { a: Application }) {
+    const [note, setNote] = useState('');
+    const [cv, setCv] = useState(false);
+    const go = (decision: string) => router.put(`/host/applications/${a.uuid}`, { decision, note: note || null }, { preserveScroll: true, onSuccess: () => setNote('') });
+    const doc = a.cv as { headline?: string; strengths?: string[]; subjects?: { name: string; mark: number | null }[]; projects?: { title: string }[]; badges?: string[]; activities?: { title: string; where?: string | null }[] } | null;
+    return (
+        <li className="rounded-2xl bg-lumora-canvas p-3 text-sm">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="font-bold">{[a.first_name, a.grade ? `Grade ${a.grade}` : null, `age ${a.age}`, a.province].filter(Boolean).join(' · ')}</p>
+                <span className="rounded-full bg-white px-2 py-0.5 text-xs font-bold ring-1 ring-lumora-line">{APP_LABEL[a.status] ?? a.status}</span>
+            </div>
+            <p className="text-lumora-muted">{a.listing_title}</p>
+            <p className="mt-2">“{a.motivation}”</p>
+            {doc && <button type="button" className="mt-1 text-xs font-bold underline" onClick={() => setCv(!cv)}>{cv ? 'Hide CV' : 'Show Lumora CV'}</button>}
+            {doc && cv && (
+                <div className="mt-2 space-y-1 rounded-xl bg-white p-2 text-xs">
+                    {doc.headline && <p className="font-bold">{doc.headline}</p>}
+                    {doc.strengths?.length ? <p>Strengths: {doc.strengths.join(', ')}</p> : null}
+                    {doc.subjects?.length ? <p>Subjects: {doc.subjects.map((x) => `${x.name}${x.mark !== null ? ` ${x.mark}%` : ''}`).join(', ')}</p> : null}
+                    {doc.projects?.length ? <p>Projects: {doc.projects.map((x) => x.title).join(', ')}</p> : null}
+                    {doc.activities?.length ? <p>Activities: {doc.activities.map((x) => x.title).join(', ')}</p> : null}
+                    {doc.badges?.length ? <p>Badges: {doc.badges.join(', ')}</p> : null}
+                    {!doc.headline && !doc.strengths?.length && !doc.subjects?.length && !doc.projects?.length && !doc.activities?.length && !doc.badges?.length && <p className="text-lumora-muted">The learner’s CV has nothing to show yet.</p>}
+                </div>
+            )}
+            {a.offer_note && <p className="mt-1 text-xs">Your details for the parent: {a.offer_note}</p>}
+            {['sent', 'shortlisted', 'offered'].includes(a.status) && (
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                    {a.status === 'sent' && <Button variant="ghost" onClick={() => go('shortlist')}>Shortlist</Button>}
+                    {a.status !== 'offered' && <TextInput aria-label="Details for the parent or a kind note" placeholder="Details for the parent (for an offer), or a kind note" value={note} maxLength={1000} onChange={(e) => setNote(e.target.value)} className="min-w-[18rem] flex-1" />}
+                    {a.status !== 'offered' && <Button disabled={!note} onClick={() => go('offer')}>Offer a place</Button>}
+                    <button type="button" className="text-sm underline" onClick={() => go('not_selected')}>Not this time</button>
+                </div>
+            )}
+        </li>
     );
 }
 

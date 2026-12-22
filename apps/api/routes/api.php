@@ -34,6 +34,7 @@ use App\Http\Controllers\Api\V1\Learning\LumController;
 use App\Http\Controllers\Api\V1\Learning\MasteryController;
 use App\Http\Controllers\Api\V1\Learning\MentorController;
 use App\Http\Controllers\Api\V1\Learning\OnboardingController;
+use App\Http\Controllers\Api\V1\Learning\OpportunityController;
 use App\Http\Controllers\Api\V1\Learning\PlacementController;
 use App\Http\Controllers\Api\V1\Learning\PortfolioController;
 use App\Http\Controllers\Api\V1\Learning\RevisionController;
@@ -246,6 +247,10 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         Route::post('learners/{learner}/exams/{exam:uuid}/pause', [ExamController::class, 'pause'])->withoutScopedBindings()->name('learners.exams.pause');
         Route::post('learners/{learner}/exams/{exam:uuid}/resume', [ExamController::class, 'resume'])->withoutScopedBindings()->name('learners.exams.resume');
         Route::post('learners/{learner}/exams/{exam:uuid}/finish', [ExamController::class, 'finish'])->withoutScopedBindings()->name('learners.exams.finish');
+        Route::get('learners/{learner}/opportunities', [OpportunityController::class, 'index'])->name('learners.opportunities');
+        Route::post('learners/{learner}/opportunities/{opportunity:uuid}/apply', [OpportunityController::class, 'apply'])->withoutScopedBindings()->middleware('throttle:20,1')->name('learners.opportunities.apply');
+        Route::post('learners/{learner}/applications/{application:uuid}/withdraw', [OpportunityController::class, 'withdraw'])->withoutScopedBindings()->name('learners.applications.withdraw');
+        Route::post('learners/{learner}/applications/{application:uuid}/offer', [OpportunityController::class, 'offer'])->withoutScopedBindings()->name('learners.applications.offer');
         Route::get('learners/{learner}/mentors', [MentorController::class, 'index'])->name('learners.mentors');
         Route::get('learners/{learner}/mentors/{mentor}', [MentorController::class, 'show'])->withoutScopedBindings()->whereNumber('mentor')->name('learners.mentors.show');
         Route::post('learners/{learner}/mentoring', [MentorController::class, 'book'])->middleware('throttle:20,1')->name('learners.mentoring.book');
