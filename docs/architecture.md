@@ -337,6 +337,15 @@ All third-party providers are configured in **HQ → Integrations**, never in se
   - `wrapText` lays out text in the same way on web and app.
 - **Skill.** `DesignSkillSeeder` runs from a migration and from `DatabaseSeeder`, and verifies every reference design.
 - **Portfolio.** `Portfolio::projects` returns `code {kind, program}` and `design {artboard, doc}`; both portfolio components draw them.
+
+## 4aq. Competitions (Sprint 19C)
+
+- `Domain\Competitions\Competitions` owns the whole flow. Tables: `competitions` (jsonb title, brief, prize, rules and rubric; dates; status draft, live or published), `competition_entries` (anonymous code, a copy of the work, status draft, awaiting_parent, submitted or withdrawn, score, rank, award), `competition_judges` and `judge_scores` (scores jsonb, comment, conflict).
+- **One canvas, no new engine.** Each competition creates a Challenge under a hidden skill `competitions` (status `hidden`, so it is never listed). `Workbench::available()` delegates to `Competitions::canWork()` for that skill, so the existing design and code players, autosave and checks are reused. Submitting copies the learner's latest attempt into the entry and re-runs `Workbench::evaluate()`.
+- **Approvals.** Kind `competition` (several can wait at once); `Approvals::decide()` calls `Competitions::parentDecided()`.
+- **Assignment** is computed, not stored: entries ordered by id, judges by user id, entry *i* goes to the next 2 judges from position *i*, skipping judges who declared a conflict. Adding a judge rebalances. Scoring checks the assignment, so a judge can't score other entries.
+- **Roles.** `Role::Judge` (`judge`), signed in with an email code, redirected to `/judge`; the route group needs `role:judge`. HQ pages use `hq.content` and `hq.content.edit`.
+- **Privacy.** The judge payload holds only the code and the work. Public results hold the award, first name and grade.
 ## 5. API
 
 Versioned under `/api/v1`, JSON, rate-limited to 120 requests per minute per user or IP.
