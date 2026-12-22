@@ -14,6 +14,7 @@ use Illuminate\Support\Carbon;
  *
  * @property int $id
  * @property string $uuid
+ * @property string $kind
  * @property int $teacher_profile_id
  * @property int $learner_profile_id
  * @property ?int $booked_by_user_id

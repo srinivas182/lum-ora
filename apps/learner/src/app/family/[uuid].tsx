@@ -6,6 +6,7 @@ import { ContactField, contactValue, type ContactMethod } from '@/components/con
 import { Card, GrownUpScreen, Row, Toggle } from '@/components/grown-up-ui';
 import { Button, CodeBoxes, Field, Input, Notice } from '@/components/ui';
 import { messageOf, request, type Learner, type LearnerPlan, type PlacementResult, ApiError, MASTERY_LABEL, type CalendarView, type LumMessage, type MasteryView } from '@/lib/api';
+import { ChildLessonsCard } from '@/components/help-now';
 import { GoalPicker } from '@/components/learning-calendar';
 import { NotificationSettings } from '@/components/notification-settings';
 import { ChildOverview } from '@/components/parent-dashboard';
@@ -94,6 +95,7 @@ export default function ChildSettings() {
       <ParentPortfolioCard learnerUuid={learner.uuid} name={learner.first_name} token={guardianToken} />
       <SchoolLinkCard learnerUuid={learner.uuid} name={learner.first_name} token={guardianToken} />
       <LearningCard learner={learner} token={guardianToken} />
+      <ChildLessonsCard learner={learner} token={guardianToken} />
 
       <Card title={tr('ui.consent-privacy')} body={tr('ui.what-lumora-may-do-for-this')}>
         {purposes.map((p) => (

@@ -9,6 +9,7 @@ import ParentLayout from '../../components/ParentLayout';
 import { Alert, ArrowLeft, Button, Card, Field, TextInput, WorldChip } from '../../components/ui';
 import { api, MASTERY_LABEL, messageOf, type Grade, type Learner, type LearnerPlan, type MasteryView, type PlacementResult, type CalendarView, type LumMessage, type LessonLists, type LessonView, ApiError } from '../../lib/api';
 import { GoalPicker } from '../../components/LearningCalendar';
+import { RateLesson } from '../../components/HelpNow';
 import { ChildOverview } from '../../components/ParentDashboard';
 import { ParentCareersCard } from '../../components/Careers';
 import { ParentPortfolioCard } from '../../components/PortfolioBody';
@@ -484,6 +485,7 @@ function LumChats({ learnerUuid, name }: { learnerUuid: string; name: string }) 
 /** Sprint 17C: the child's lessons with Lumora teachers: what Lum's summary said, recordings and questions. */
 function ChildLessons({ learner }: { learner: Learner }) {
     const [lists, setLists] = useState<LessonLists | null>(null);
+    const [helpNow, setHelpNow] = useState(Boolean(learner.help_now_allowed));
     const [error, setError] = useState<string | null>(null);
     const base = `/api/v1/learners/${learner.uuid}`;
     useEffect(() => { void api<{ data: { lessons: LessonLists } }>('GET', `${base}/teachers`).then((r) => setLists(r.data.lessons)).catch((e) => setError(messageOf(e))); }, [base]);
@@ -496,6 +498,12 @@ function ChildLessons({ learner }: { learner: Learner }) {
         <Card>
             <h2 className="font-display text-xl font-extrabold">{tr('room.lessonsTab')}</h2>
             {error && <Alert tone="error">{error}</Alert>}
+            {learner.age < 13 && (
+                <label className="mt-3 flex items-start gap-3 rounded-2xl bg-lumora-canvas p-3">
+                    <input type="checkbox" className="mt-1 h-5 w-5" checked={helpNow} onChange={(e) => { const v = e.target.checked; setHelpNow(v); void api('PUT', `${base}/help-now/setting`, { allowed: v }).catch((x) => { setHelpNow(!v); setError(messageOf(x)); }); }} />
+                    <span><span className="block font-bold">{tr('help.switch', { name: learner.first_name })}</span><span className="text-sm text-lumora-muted">{tr('help.switchBody')}</span></span>
+                </label>
+            )}
             {all.length === 0 && <p className="text-sm text-lumora-muted">{tr('room.noLessons', { name: learner.first_name })}</p>}
             <ul className="mt-3 space-y-3">
                 {all.map((l) => (
@@ -503,6 +511,7 @@ function ChildLessons({ learner }: { learner: Learner }) {
                         <p className="font-bold">{lessonTime(l.starts_at)} · {l.subject} · {l.teacher.name}</p>
                         <p className="text-sm text-lumora-muted">{tr(`tch.st.${l.status}` as Parameters<typeof tr>[0])} · R{(l.price_cents / 100).toFixed(2)}</p>
                         {l.lum_summary && <p className="mt-1 text-sm">“{l.lum_summary}”</p>}
+                        <RateLesson base={base} lesson={l} onDone={() => void api<{ data: { lessons: LessonLists } }>('GET', `${base}/teachers`).then((r) => setLists(r.data.lessons))} />
                         {l.has_recording && <button type="button" onClick={() => void watch(l)} className="mt-2 rounded-full bg-lumora-charcoal px-4 py-1.5 text-sm font-bold text-white">{tr('room.watch')}</button>}
                     </li>
                 ))}

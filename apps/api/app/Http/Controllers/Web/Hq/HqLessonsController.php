@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Web\Hq;
 
 use App\Domain\Lessons\LessonBooking;
 use App\Domain\Lessons\LessonMoney;
+use App\Domain\Lessons\LessonReviews;
 use App\Domain\Lessons\LessonRoom;
 use App\Domain\Progress\LearningDays;
 use App\Domain\Wallet\TopUps;
@@ -38,6 +39,7 @@ final class HqLessonsController extends Controller
             'disputes' => Lesson::query()->with(['teacher', 'learner', 'subject'])->where('status', 'disputed')->orderBy('disputed_at')->get()
                 ->map(fn (Lesson $l): array => $this->booking->view($l) + ['recording_url' => app(LessonRoom::class)->recordingUrl($l), 'dispute_reason' => $l->dispute_reason, 'disputed_at' => $l->disputed_at?->toDateTimeString()]),
             'payouts' => $this->money->payouts(is_string($month) && preg_match('/^\d{4}-\d{2}$/', $month) === 1 ? $month : null),
+            'reviews' => app(LessonReviews::class)->pending(),
             'months' => DB::table('teacher_payouts')->distinct()->orderByDesc('month')->limit(24)->pluck('month'),
             'month' => $month,
             'totals' => [
@@ -80,6 +82,16 @@ final class HqLessonsController extends Controller
         $this->money->markPaid($payout, (string) $request->validate(['reference' => ['required', 'string', 'max:60']])['reference'], $this->staff($request));
 
         return back()->with('status', 'Marked paid and the teacher has been told.');
+    }
+
+    /** Sprint 18A: approve or hide a review comment (stars always count). */
+    public function review(Request $request, int $review, LessonReviews $reviews): RedirectResponse
+    {
+        $by = $request->user();
+        abort_unless($by instanceof User, 401);
+        $reviews->decide($review, (bool) $request->validate(['approve' => ['required', 'boolean']])['approve'], $by);
+
+        return back()->with('status', 'Review updated.');
     }
 
     public function credit(Request $request, TopUps $topups): RedirectResponse
