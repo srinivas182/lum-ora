@@ -305,6 +305,16 @@ All third-party providers are configured in **HQ → Integrations**, never in se
   - `finish` gives marks, `Aps::level`, sections, topics and the memo.
   - `sweep` runs every 5 minutes.
 - **Lum.** `AssessmentEngine::inProgress` also counts an exam that is running, so Lum AI stays off.
+
+## 4an. Revision planner (Sprint 18C)
+
+- **Tables.** `exam_dates` (learner, subject, label, date, source `learner` | `school`) and `revision_sessions` (exam, subject, topic, date, minutes, round `first` | `again` | `last`, reason, status `planned` | `done` | `skipped`, `moved`).
+- **`Domain\Plan\RevisionPlanner`:**
+  - `ranked` scores each topic: 0.6 × miss rate + 0.4 × mastery weakness, falling back to mastery alone with fewer than 3 answers in 60 days. The score is then multiplied by (1 + weight/10). Only topics with term ≤ the exam's term count.
+  - `build` drops future planned sessions the learner hasn't moved. Exam by exam, earliest first, it places each topic at the first free day, then at +3 and +10 days. A day takes at most 2 sessions, nothing goes on or after the exam date, and a topic is never planned twice.
+  - `suggest` takes 10 weekdays before the end of the current term, from `school_terms`, or the end of the quarter when there's no row.
+  - `afterResults` runs after `AssessmentFinished` and `ExamEngine::finish`, if the learner has exam dates.
+- **Calendar.** `CalendarController` adds `revision` (planned dates in the month), which both calendars show as a ring.
 ## 5. API
 
 Versioned under `/api/v1`, JSON, rate-limited to 120 requests per minute per user or IP.

@@ -177,6 +177,12 @@ final class LearnController extends Controller
         return $this->page($request, 'learn/Exams');
     }
 
+    /** The revision planner (Sprint 18C). */
+    public function revision(Request $request): Response|RedirectResponse
+    {
+        return $this->page($request, 'learn/Revision');
+    }
+
     public function exam(Request $request, string $exam): Response|RedirectResponse
     {
         return $this->page($request, 'learn/Exam', ['examUuid' => $exam]);

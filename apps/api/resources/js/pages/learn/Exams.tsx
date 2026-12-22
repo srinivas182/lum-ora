@@ -42,6 +42,7 @@ export default function Exams({ learner }: LearnPageProps) {
         <LearnLayout title={t('exam.open')} active="learn">
             <h1 className="font-display text-3xl font-extrabold">{t('exam.open')}</h1>
             <p className="mt-1 max-w-3xl">{t('exam.intro')}</p>
+            <a href="/learn/revision" className="mt-2 inline-block font-bold underline">🗓️ {t('rev.open')}</a>
             {error && <p role="alert" className="mt-3 rounded-xl p-3 font-bold" style={{ background: w.colors.accentSoft }}>{error}</p>}
             {o && !o.allowed && <p className="mt-3 rounded-xl p-3 font-bold" style={{ background: w.colors.accentSoft }}>{t('exam.premium')}</p>}
             {o?.open && (

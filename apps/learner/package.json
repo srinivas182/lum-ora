@@ -14,6 +14,7 @@
     "@lumora/core": "workspace:*",
     "@lumora/i18n": "workspace:*",
     "@lumora/tokens": "workspace:*",
+    "@react-native-community/datetimepicker": "9.2.1",
     "@react-native-community/netinfo": "12.0.1",
     "@react-three/fiber": "^9.8.2",
     "expo": "~58.1.3",

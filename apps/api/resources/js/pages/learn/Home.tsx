@@ -7,7 +7,7 @@ import { WeekStrip } from '../../components/LearningCalendar';
 import { LumPanel } from '../../components/LumPanel';
 import LearnLayout, { type LearnPageProps } from '../../components/LearnLayout';
 import { Lumi } from '../../components/ui';
-import { api, MASTERY_LABEL, type AvatarState, type LearnerHomeView } from '../../lib/api';
+import { api, MASTERY_LABEL, type AvatarState, type LearnerHomeView, type RevisionSession, type RevisionView } from '../../lib/api';
 import { speak } from '../../lib/speech';
 import { useT } from '../../lib/i18n';
 import { tr } from '../../lib/i18n';
@@ -127,6 +127,7 @@ export default function Home({ learner }: LearnPageProps) {
                     <span className="flex-1"><span className="block font-display text-xl font-extrabold">{t('tch.open')}</span><span className="block text-sm" style={{ color: w.colors.textMuted }}>{t('tch.intro')}</span></span>
                 </Link>
             )}
+            {world !== 'little' && !home?.rest?.resting && <TodayRevision learnerUuid={learner.uuid} />}
             {world !== 'little' && !home?.rest?.resting && (
                 <Link href="/learn/exams" className="flex items-center gap-4 border p-4" style={{ background: w.colors.surface, borderColor: w.colors.border, borderRadius: w.radius.lg }}>
                     <span aria-hidden className="text-4xl">📝</span>
@@ -281,5 +282,19 @@ function LearnBlocks({ home, world }: { home: LearnerHomeView; world: keyof type
             </div>
             {extras}
         </>
+    );
+}
+
+/** Sprint 18C: today's revision sessions, if the learner has a plan. */
+function TodayRevision({ learnerUuid }: { learnerUuid: string }) {
+    const t = useT();
+    const [today, setToday] = useState<RevisionSession[] | null>(null);
+    useEffect(() => { void api<{ data: RevisionView }>('GET', `/api/v1/learners/${learnerUuid}/revision`).then((r) => setToday(r.data.today.filter((s) => s.status === 'planned'))).catch(() => undefined); }, [learnerUuid]);
+    if (!today || today.length === 0) return null;
+    return (
+        <Link href="/learn/revision" className="flex items-center gap-4 rounded-[var(--lm-radius-lg)] border border-amber-200 bg-amber-50 p-4">
+            <span aria-hidden className="text-4xl">🗓️</span>
+            <span className="flex-1"><span className="block font-display text-xl font-extrabold">{t('rev.today')}</span><span className="block text-sm">{today.map((s) => `${s.subject}: ${s.topic.title}`).join(' · ')}</span></span>
+        </Link>
     );
 }

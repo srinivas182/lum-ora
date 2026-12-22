@@ -1,6 +1,6 @@
 # Sprint 18 · Help Now, mocks and revision
 
-Phase 2 (Guide) · Weeks 37–38 · Teams A and B · **Status: spec written 22 Dec 2026 (go-ahead for Sprints 17–20 given 21 Dec 2026); in build**
+Phase 2 (Guide) · Weeks 37–38 · Teams A and B · **Status: done (PRs #61, #62, #63)**
 
 ---
 
@@ -82,3 +82,19 @@ Tests: `HelpNowTest` (3). Full suite: 540 passing.
 | Access | Premium and Platinum (`tests.full`, "Full tests and mock exams"). |
 
 Tests: `ExamTest` (4). Full suite: 544 passing.
+
+## 3c. What 18C delivered (PR #63)
+
+| Spec item | Status |
+|---|---|
+| Exam dates | Done on web and app. The learner adds exams (subject, optional paper, date in the next 9 months), or uses Lumora's suggestion from the school calendar: the last 10 school days of the term, which is when the June and November exams fall. |
+| Plan | Sessions of 30 minutes (ages 14–18) or 20 minutes (8–13), at most 2 a day, until the day before each exam. The earliest exam is planned first. Each topic gets a first go, again after 3 days and a last check after 10 days, while there's time. Topics come only from terms up to the exam's term. Two papers in one subject never plan a topic twice. |
+| Weakest first | The ranking uses test and mock answers from the last 60 days (with at least 3 answers), the mastery level and the CAPS weight. Each topic shows why it is on the plan, for example "You got 20% in recent tests", "Not practised yet" or "Keep it fresh". |
+| Adapts | The plan is rebuilt after every topic test and every exam, and whenever the dates change. Sessions that are done, skipped or moved by the learner are kept. |
+| Learner control | Move a session to any day before its exam (at most 2 sessions a day), tick it off as done (it counts as a learning day) or skip it. "Revise now" opens the coach on that topic. |
+| Where | A *Revision plan* page (linked from Tests and mock exams), "Today's revision" on Home, and planned days ringed on the learning calendar. The calendar can now look up to 3 months ahead. |
+| App | Adds `@react-native-community/datetimepicker`, installed with `expo install`, for picking dates. |
+
+Tests: `RevisionPlannerTest` (3). Full suite: 547 passing.
+
+**Sprint 18 status: done** (18A #61, 18B #62, 18C #63).

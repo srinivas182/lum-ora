@@ -34,6 +34,7 @@ use App\Http\Controllers\Api\V1\Learning\MasteryController;
 use App\Http\Controllers\Api\V1\Learning\OnboardingController;
 use App\Http\Controllers\Api\V1\Learning\PlacementController;
 use App\Http\Controllers\Api\V1\Learning\PortfolioController;
+use App\Http\Controllers\Api\V1\Learning\RevisionController;
 use App\Http\Controllers\Api\V1\Learning\SimulationsController;
 use App\Http\Controllers\Api\V1\Learning\SparkCardsController;
 use App\Http\Controllers\Api\V1\Learning\SpeechController;
@@ -243,6 +244,10 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         Route::post('learners/{learner}/exams/{exam:uuid}/pause', [ExamController::class, 'pause'])->withoutScopedBindings()->name('learners.exams.pause');
         Route::post('learners/{learner}/exams/{exam:uuid}/resume', [ExamController::class, 'resume'])->withoutScopedBindings()->name('learners.exams.resume');
         Route::post('learners/{learner}/exams/{exam:uuid}/finish', [ExamController::class, 'finish'])->withoutScopedBindings()->name('learners.exams.finish');
+        Route::get('learners/{learner}/revision', [RevisionController::class, 'show'])->name('learners.revision');
+        Route::put('learners/{learner}/revision/exams', [RevisionController::class, 'exams'])->middleware('throttle:20,1')->name('learners.revision.exams');
+        Route::post('learners/{learner}/revision/suggested', [RevisionController::class, 'suggested'])->middleware('throttle:20,1')->name('learners.revision.suggested');
+        Route::put('learners/{learner}/revision/sessions/{session}', [RevisionController::class, 'session'])->whereUuid('session')->name('learners.revision.session');
         Route::post('learners/{learner}/assessments/{attempt:uuid}/finish', [AssessmentController::class, 'finish'])->withoutScopedBindings()->name('learners.assessments.finish');
         Route::get('learners/{learner}/coach/offline-pack', [CoachController::class, 'offlinePack'])->name('learners.coach.offline-pack');
         Route::post('learners/{learner}/coach/offline-sync', [CoachController::class, 'offlineSync'])->middleware('throttle:30,1')->name('learners.coach.offline-sync');
