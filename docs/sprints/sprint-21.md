@@ -56,7 +56,7 @@ Product Specification v1.1: "Internships & job shadowing: opportunities from vet
 
 ---
 
-## 3a. What 21A delivered (PR #PRNUM)
+## 3a. What 21A delivered (PR #69)
 
 | Spec item | Status |
 |---|---|
