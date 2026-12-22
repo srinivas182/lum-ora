@@ -783,7 +783,7 @@ export interface WorkbenchPart { kind: 'pier' | 'beam' | 'block' | 'brace'; mate
 export interface WorkbenchCheck { key: string; passed: boolean; message: string; params: Record<string, string | number> }
 export interface WorkbenchResult { passed: boolean; checks: WorkbenchCheck[]; stats: { parts: number; cost: number; height: number; spans: { from: number; to: number; carries: number }[]; trials?: number; results?: Record<string, number>[] } }
 export interface ChallengeView {
-  uuid: string; engine: 'build' | 'lab' | 'make'; title: string; brief: string; minutes: number;
+  uuid: string; engine: 'build' | 'lab' | 'make' | 'code' | 'design'; title: string; brief: string; minutes: number;
   skill: { key: string; name: string; icon: string; colour: string }; level: { number: number; name: string };
   /** build: the grid scene; lab: {model, variables}. */
   scene: { width: number; height: number; depth?: number; ground: number[]; road?: number } & Record<string, unknown>;
@@ -807,7 +807,7 @@ export interface Celebration { key: string; icon: string; title: { en: string; z
 export interface PortfolioProject {
   uuid: string;
   challenge: string;
-  engine: 'build' | 'lab' | 'make';
+  engine: 'build' | 'lab' | 'make' | 'code' | 'design';
   title: { en: string; zu?: string };
   summary: { en: string; zu?: string };
   skill: { key: string; icon: string };

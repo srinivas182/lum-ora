@@ -6,6 +6,7 @@ namespace App\Domain\Workbench;
 
 use App\Domain\Badges\Badges;
 use App\Domain\Strengths\StrengthMap;
+use App\Domain\Workbench\Code\CodeEngine;
 use App\Models\Challenge;
 use App\Models\ChallengeAttempt;
 use App\Models\ChallengeEvidence;
@@ -27,7 +28,7 @@ use Illuminate\Support\Facades\DB;
  */
 final class Workbench
 {
-    public function __construct(private readonly WorkbenchEngine $engine, private readonly LabEngine $labs, private readonly MakeAndShow $make, private readonly StrengthMap $map) {}
+    public function __construct(private readonly WorkbenchEngine $engine, private readonly LabEngine $labs, private readonly MakeAndShow $make, private readonly StrengthMap $map, private readonly CodeEngine $code) {}
 
     /** @return list<array<string, mixed>> */
     public function skills(LearnerProfile $learner, string $lang): array
@@ -147,6 +148,8 @@ final class Workbench
     {
         return match ($challenge->engine) {
             'lab' => $this->labs->check($challenge->scene, $design, $challenge->tests),
+            // Sprint 19A: the code lab marks the program on the server, as it ran in the browser or app.
+            'code' => (fn (array $r): array => ['passed' => $r['passed'], 'checks' => $r['checks'], 'stats' => $r['stats'] + ['code' => mb_substr((string) ($design['code'] ?? ''), 0, 20000)]])($this->code->check($challenge->scene, (string) ($design['code'] ?? ''), $challenge->tests)),
             'make' => $attempt !== null ? $this->make->evaluate($challenge, $attempt, $design) : ['passed' => true, 'checks' => [], 'stats' => []],
             default => $this->engine->run($challenge->scene, array_values(array_filter($design, 'is_array')), $challenge->tests, $challenge->parts),
         };
@@ -157,6 +160,7 @@ final class Workbench
     {
         return match ($challenge->engine) {
             'lab' => ['trials' => [], 'answer' => null],
+            'code' => ['code' => (string) ($challenge->start['code'] ?? '')],
             'make' => ['evidence' => [], 'reflection' => ''],
             default => $challenge->start ?? [],
         };

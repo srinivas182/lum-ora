@@ -3,6 +3,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { Component, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, Pressable, StyleSheet, Text, View } from 'react-native';
 import { WorldScreen } from '@/components/ui';
+import { CodePlayer } from '@/components/workbench/code-player';
 import { LabPlayer } from '@/components/workbench/lab-player';
 import { MakePlayer } from '@/components/workbench/make-player';
 import { View2D } from '@/components/workbench/view-2d';
@@ -154,7 +155,7 @@ export default function ChallengeScreen() {
   const box = { backgroundColor: c.surface, borderColor: c.border, borderRadius: world.radius.lg };
   if (missing) return <WorldScreen><Text style={[styles.bold, { color: c.text }]}>{t('workbench.locked')}</Text></WorldScreen>;
   if (!ch || !scene) return <WorldScreen><Text style={{ color: c.text }}>…</Text></WorldScreen>;
-  if ((ch.engine === 'lab' || ch.engine === 'make') && learner) {
+  if ((ch.engine === 'lab' || ch.engine === 'make' || ch.engine === 'code') && learner) {
     return (
       <WorldScreen>
         <Pressable accessibilityRole="link" onPress={() => (router.canGoBack() ? router.back() : router.replace('/build'))} style={{ minHeight: 40, justifyContent: 'center' }}>
@@ -163,7 +164,7 @@ export default function ChallengeScreen() {
         <Text style={[styles.h1, { color: c.text }]} accessibilityRole="header">{ch.title}</Text>
         <Text style={[styles.body, { color: c.textMuted }]}>{ch.brief}</Text>
         {!ch.can_build && <Text style={[styles.card, box, styles.bold, { color: c.text }]}>{t('workbench.lookonly', { name: learner.first_name })}</Text>}
-        {ch.engine === 'lab' ? <LabPlayer c={ch} learnerUuid={learner.uuid} token={token} /> : <MakePlayer c={ch} learnerUuid={learner.uuid} token={token} locale={locale} />}
+        {ch.engine === 'lab' ? <LabPlayer c={ch} learnerUuid={learner.uuid} token={token} /> : ch.engine === 'code' ? <CodePlayer c={ch} learnerUuid={learner.uuid} token={token} /> : <MakePlayer c={ch} learnerUuid={learner.uuid} token={token} locale={locale} />}
       </WorldScreen>
     );
   }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Workbench;
 
+use App\Domain\Workbench\Code\CodeEngine;
 use App\Models\Challenge;
 use App\Models\ModelAsset;
 use App\Models\SkillLevel;
@@ -40,6 +41,9 @@ final class SkillBuilder
         }
         if (($input['engine'] ?? 'build') === 'make') {
             return $this->validateMake($input);
+        }
+        if (($input['engine'] ?? 'build') === 'code') {
+            return $this->validateCode($input);
         }
         $text = fn (int $max): array => ['required', 'string', 'max:'.$max];
         $data = Validator::make($input, [
@@ -218,6 +222,41 @@ final class SkillBuilder
         ];
     }
 
+    /**
+     * Sprint 19A: a code-lab challenge (robot worlds or output) with a reference program.
+     *
+     * @param  array<string, mixed>  $input
+     * @return array<string, mixed>
+     */
+    private function validateCode(array $input): array
+    {
+        $text = fn (int $max): array => ['required', 'string', 'max:'.$max];
+        $data = Validator::make($input, [
+            'title' => ['required', 'array'], 'title.en' => $text(80), 'title.zu' => $text(100),
+            'brief' => ['required', 'array'], 'brief.en' => $text(300), 'brief.zu' => $text(400),
+            'minutes' => ['required', 'integer', 'between:2,30'],
+            'status' => ['required', Rule::in(['draft', 'published', 'withdrawn'])],
+            'scene' => ['required', 'array'], 'scene.kind' => ['required', Rule::in(['robot', 'output'])],
+            'scene.worlds' => ['required_if:scene.kind,robot', 'array', 'list', 'max:4'],
+            'scene.worlds.*.width' => ['required', 'integer', 'between:1,12'], 'scene.worlds.*.height' => ['required', 'integer', 'between:1,12'],
+            'scene.worlds.*.walls' => ['nullable', 'array', 'list', 'max:60'], 'scene.worlds.*.start' => ['required', 'array'], 'scene.worlds.*.start.dir' => ['required', Rule::in(['N', 'E', 'S', 'W'])],
+            'scene.worlds.*.goal' => ['nullable', 'array'],
+            'tests' => ['required', 'array', 'list', 'min:1', 'max:6'], 'tests.*.key' => ['required', Rule::in(['goal', 'painted', 'output', 'uses', 'max_lines'])],
+            'steps' => ['required', 'array', 'list', 'min:1', 'max:6'],
+            'steps.*.text' => ['required', 'array'], 'steps.*.text.en' => $text(160), 'steps.*.text.zu' => $text(220),
+            'steps.*.hint' => ['nullable', 'array'], 'steps.*.hint.en' => ['nullable', 'string', 'max:240'], 'steps.*.hint.zu' => ['nullable', 'string', 'max:320'],
+            'steps.*.check' => ['nullable', 'array'],
+            'start' => ['nullable', 'array'], 'start.code' => ['nullable', 'string', 'max:4000'],
+            'solution' => ['required', 'array'], 'solution.code' => ['required', 'string', 'max:4000'],
+        ])->validate();
+
+        return [
+            'engine' => 'code', 'title' => $data['title'], 'brief' => $data['brief'], 'minutes' => $data['minutes'], 'status' => $data['status'],
+            'scene' => $data['scene'], 'parts' => [], 'tests' => $data['tests'], 'steps' => $data['steps'],
+            'start' => ['code' => (string) ($data['start']['code'] ?? '')], 'solution' => ['code' => $data['solution']['code']], 'model_ids' => [],
+        ];
+    }
+
     private function n(mixed $x): int|float
     {
         return (float) $x == (int) $x ? (int) $x : (float) $x;
@@ -233,6 +272,7 @@ final class SkillBuilder
         $result = match ($data['engine']) {
             'lab' => $this->labs->check($data['scene'], $data['solution'], $data['tests']),
             'make' => ['passed' => true, 'checks' => [], 'stats' => []], // checked per learner, on their evidence
+            'code' => (new CodeEngine)->check($data['scene'], (string) $data['solution']['code'], $data['tests']),
             default => $this->engine->run($data['scene'], $data['solution'], $data['tests'], $data['parts']),
         };
         if ($data['status'] === 'published' && ! $result['passed']) {

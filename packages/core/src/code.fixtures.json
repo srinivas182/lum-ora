@@ -1,0 +1,483 @@
+{
+  "worlds": {
+    "line": {
+      "width": 5,
+      "height": 1,
+      "start": {
+        "x": 0,
+        "y": 0,
+        "dir": "E"
+      },
+      "goal": {
+        "x": 4,
+        "y": 0
+      }
+    },
+    "square": {
+      "width": 4,
+      "height": 4,
+      "start": {
+        "x": 0,
+        "y": 0,
+        "dir": "E"
+      },
+      "goal": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    "corridor_a": {
+      "width": 6,
+      "height": 3,
+      "walls": [
+        [
+          3,
+          1
+        ]
+      ],
+      "start": {
+        "x": 0,
+        "y": 1,
+        "dir": "E"
+      },
+      "goal": {
+        "x": 2,
+        "y": 1
+      }
+    },
+    "corridor_b": {
+      "width": 6,
+      "height": 3,
+      "walls": [
+        [
+          5,
+          1
+        ]
+      ],
+      "start": {
+        "x": 0,
+        "y": 1,
+        "dir": "E"
+      },
+      "goal": {
+        "x": 4,
+        "y": 1
+      }
+    }
+  },
+  "runs": [
+    {
+      "name": "say and arithmetic",
+      "src": "let a = 3\nlet b = 4\nsay(\"Total:\", a * b + 2)\nsay(10 / 4, 7 % 3)",
+      "expect": {
+        "output": [
+          "Total: 14",
+          "2.5 1"
+        ],
+        "error": null,
+        "uses": {
+          "loop": false,
+          "if": false,
+          "function": false,
+          "variable": true
+        },
+        "lines": 4
+      }
+    },
+    {
+      "name": "text joins",
+      "src": "let name = \"Thabo\"\nsay(\"Hi \" + name + \"!\")\nlet n = \"\"\nn += \"ab\"\nsay(n, length(n))",
+      "expect": {
+        "output": [
+          "Hi Thabo!",
+          "ab 2"
+        ],
+        "error": null
+      }
+    },
+    {
+      "name": "repeat and while",
+      "src": "repeat (3) {\n  say(\"hip\")\n}\nlet i = 1\nwhile (i <= 3) {\n  say(i)\n  i += 1\n}",
+      "expect": {
+        "output": [
+          "hip",
+          "hip",
+          "hip",
+          "1",
+          "2",
+          "3"
+        ],
+        "error": null,
+        "uses": {
+          "loop": true,
+          "if": false,
+          "function": false,
+          "variable": true
+        },
+        "lines": 6
+      }
+    },
+    {
+      "name": "if else chain",
+      "src": "let mark = 68\nif (mark >= 80) {\n  say(\"Level 7\")\n} else if (mark >= 60) {\n  say(\"Level 5\")\n} else {\n  say(\"Keep going\")\n}",
+      "expect": {
+        "output": [
+          "Level 5"
+        ],
+        "error": null,
+        "uses": {
+          "loop": false,
+          "if": true,
+          "function": false,
+          "variable": true
+        }
+      }
+    },
+    {
+      "name": "functions and return",
+      "src": "say(square(6))\nfunction square(x) {\n  return x * x\n}\nfunction fact(n) {\n  if (n <= 1) { return 1 }\n  return n * fact(n - 1)\n}\nsay(fact(5))",
+      "expect": {
+        "output": [
+          "36",
+          "120"
+        ],
+        "error": null,
+        "uses": {
+          "loop": false,
+          "if": true,
+          "function": true,
+          "variable": false
+        }
+      }
+    },
+    {
+      "name": "lists",
+      "src": "let xs = [2, 4, 6]\npush(xs, 8)\nlet total = 0\nlet i = 0\nwhile (i < length(xs)) {\n  total += xs[i]\n  i += 1\n}\nsay(total, xs)",
+      "expect": {
+        "output": [
+          "20 [2, 4, 6, 8]"
+        ],
+        "error": null
+      }
+    },
+    {
+      "name": "logic",
+      "src": "say(true and not false, 3 > 2 || 1 > 2, !(1 == 1), \"1\" == 1)",
+      "expect": {
+        "output": [
+          "true true false false"
+        ],
+        "error": null
+      }
+    },
+    {
+      "name": "comments and semicolons",
+      "src": "// count down\nlet n = 2; say(n); n -= 1; say(n);",
+      "expect": {
+        "output": [
+          "2",
+          "1"
+        ],
+        "error": null,
+        "lines": 1
+      }
+    },
+    {
+      "name": "unknown variable",
+      "src": "say(1)\nsay(count)",
+      "expect": {
+        "output": [
+          "1"
+        ],
+        "error": {
+          "line": 2,
+          "message": "count has no value yet. Use let count = … first."
+        }
+      }
+    },
+    {
+      "name": "missing brace",
+      "src": "repeat (2) {\n  say(1)\n",
+      "expect": {
+        "output": [],
+        "error": {
+          "line": 3,
+          "message": "A “{” is missing its “}”."
+        }
+      }
+    },
+    {
+      "name": "divide by zero",
+      "src": "let z = 0\nsay(5 / z)",
+      "expect": {
+        "output": [],
+        "error": {
+          "line": 2,
+          "message": "You can’t divide by 0."
+        }
+      }
+    },
+    {
+      "name": "runs too long",
+      "src": "while (true) {\n  let x = 1\n}",
+      "expect": {
+        "output": [],
+        "error": {
+          "line": 1,
+          "message": "Your program ran too long. Does a loop need a way to stop?"
+        }
+      }
+    },
+    {
+      "name": "unknown command",
+      "src": "jump()",
+      "expect": {
+        "output": [],
+        "error": {
+          "line": 1,
+          "message": "There is no command called jump()."
+        }
+      }
+    },
+    {
+      "name": "robot line",
+      "world": "line",
+      "src": "repeat (4) {\n  move()\n}",
+      "expect": {
+        "output": [],
+        "error": null,
+        "robot": {
+          "x": 4,
+          "y": 0,
+          "dir": "E"
+        }
+      }
+    },
+    {
+      "name": "robot bumps",
+      "world": "line",
+      "src": "repeat (5) {\n  move()\n}",
+      "expect": {
+        "output": [],
+        "error": {
+          "line": 2,
+          "message": "The robot bumped into a wall."
+        },
+        "robot": {
+          "x": 4,
+          "y": 0,
+          "dir": "E"
+        }
+      }
+    },
+    {
+      "name": "robot square paint",
+      "world": "square",
+      "src": "repeat (4) {\n  repeat (3) {\n    paint(\"blue\")\n    move()\n  }\n  turn_right()\n}",
+      "expect": {
+        "output": [],
+        "error": null,
+        "robot": {
+          "x": 0,
+          "y": 0,
+          "dir": "E"
+        },
+        "painted": [
+          "0,0",
+          "1,0",
+          "2,0",
+          "3,0",
+          "3,1",
+          "3,2",
+          "3,3",
+          "2,3",
+          "1,3",
+          "0,3",
+          "0,2",
+          "0,1"
+        ]
+      }
+    },
+    {
+      "name": "robot sensors",
+      "world": "corridor_a",
+      "src": "while (not wall_ahead()) {\n  move()\n}\nsay(at_goal())\nturn_left()\nsay(wall_ahead())",
+      "expect": {
+        "output": [
+          "true",
+          "false"
+        ],
+        "error": null,
+        "robot": {
+          "x": 2,
+          "y": 1,
+          "dir": "N"
+        }
+      }
+    },
+    {
+      "name": "no robot",
+      "src": "move()",
+      "expect": {
+        "output": [],
+        "error": {
+          "line": 1,
+          "message": "There is no robot in this challenge."
+        }
+      }
+    }
+  ],
+  "checks": [
+    {
+      "name": "loop to goal in 3 lines",
+      "scene": {
+        "kind": "robot",
+        "worlds": [
+          "line"
+        ]
+      },
+      "src": "repeat (4) {\n  move()\n}",
+      "tests": [
+        {
+          "key": "goal"
+        },
+        {
+          "key": "uses",
+          "what": "loop"
+        },
+        {
+          "key": "max_lines",
+          "lines": 3
+        }
+      ],
+      "passed": true
+    },
+    {
+      "name": "no loop fails uses",
+      "scene": {
+        "kind": "robot",
+        "worlds": [
+          "line"
+        ]
+      },
+      "src": "move()\nmove()\nmove()\nmove()",
+      "tests": [
+        {
+          "key": "goal"
+        },
+        {
+          "key": "uses",
+          "what": "loop"
+        }
+      ],
+      "passed": false,
+      "failed": [
+        "uses_loop"
+      ]
+    },
+    {
+      "name": "same program in two worlds",
+      "scene": {
+        "kind": "robot",
+        "worlds": [
+          "corridor_a",
+          "corridor_b"
+        ]
+      },
+      "src": "while (not wall_ahead()) {\n  move()\n}",
+      "tests": [
+        {
+          "key": "goal"
+        },
+        {
+          "key": "uses",
+          "what": "loop"
+        }
+      ],
+      "passed": true
+    },
+    {
+      "name": "fixed moves fail the second world",
+      "scene": {
+        "kind": "robot",
+        "worlds": [
+          "corridor_a",
+          "corridor_b"
+        ]
+      },
+      "src": "move()\nmove()",
+      "tests": [
+        {
+          "key": "goal"
+        }
+      ],
+      "passed": false,
+      "failed": [
+        "goal"
+      ]
+    },
+    {
+      "name": "output exact",
+      "scene": {
+        "kind": "output"
+      },
+      "src": "let i = 1\nwhile (i <= 3) {\n  say(i * i)\n  i += 1\n}",
+      "tests": [
+        {
+          "key": "output",
+          "lines": [
+            "1",
+            "4",
+            "9"
+          ]
+        },
+        {
+          "key": "uses",
+          "what": "loop"
+        }
+      ],
+      "passed": true
+    },
+    {
+      "name": "output wrong",
+      "scene": {
+        "kind": "output"
+      },
+      "src": "say(1)\nsay(4)",
+      "tests": [
+        {
+          "key": "output",
+          "lines": [
+            "1",
+            "4",
+            "9"
+          ]
+        }
+      ],
+      "passed": false,
+      "failed": [
+        "output"
+      ]
+    },
+    {
+      "name": "error fails runs",
+      "scene": {
+        "kind": "output"
+      },
+      "src": "say(x)",
+      "tests": [
+        {
+          "key": "output",
+          "lines": [
+            ""
+          ]
+        }
+      ],
+      "passed": false,
+      "failed": [
+        "runs",
+        "output"
+      ]
+    }
+  ]
+}
