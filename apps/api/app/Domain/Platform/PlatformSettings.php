@@ -55,6 +55,9 @@ final class PlatformSettings
         'teacher_commission_percent' => ['label' => 'Teachers: Lumora commission (%)', 'help' => 'Taken from each lesson when it is released to the teacher. Default 20%.', 'default' => 20, 'min' => 0, 'max' => 60],
         // Sprint 18A: Help Now, a 15-minute session with an on-duty teacher.
         'help_now_price' => ['label' => 'Help Now: price per 15-minute session (R)', 'help' => 'Held from the family lesson wallet when a teacher accepts. Default R60.', 'default' => 60, 'min' => 10, 'max' => 500],
+        // Sprint 21A: minimum ages for placements with partner organisations.
+        'shadowing_min_age' => ['label' => 'Job shadowing: youngest age', 'help' => 'Listings can ask for older learners, not younger. Default 14.', 'default' => 14, 'min' => 13, 'max' => 18],
+        'internship_min_age' => ['label' => 'Internships: youngest age', 'help' => 'Default 15.', 'default' => 15, 'min' => 14, 'max' => 18],
         'careers_recheck_months' => ['label' => 'Careers: re-check every (months)', 'help' => 'Each career is written and fact-checked again after this long. Default 12.', 'default' => 12, 'min' => 3, 'max' => 36],
     ];
 

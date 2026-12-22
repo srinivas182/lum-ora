@@ -18,6 +18,7 @@ enum Role: string
     case SchoolAdmin = 'school_admin';
     case SchoolEducator = 'school_educator';
     case Judge = 'judge';
+    case Host = 'host'; // Sprint 21A: partner organisations
 
     /** Lumora HQ team roles: web console only, password + mandatory 2FA, never phone codes. */
     public function isStaff(): bool
