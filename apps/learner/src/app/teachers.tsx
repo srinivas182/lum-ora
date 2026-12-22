@@ -1,10 +1,11 @@
 import { lessonTime, rands, sastDay } from '@lumora/core';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Linking, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { WorldScreen } from '@/components/ui';
 import { useT } from '@/i18n/use-t';
 import { messageOf, request, type AskTeacherHome, type LessonView, type TeacherDetail } from '@/lib/api';
+import { handoff as handoffStore, type Handoff } from '@/lib/handoff';
 import { useSession } from '@/session/session';
 import { fontFamily, useWorld } from '@/theme/world';
 
@@ -31,6 +32,10 @@ export default function TeachersScreen() {
   const [error, setError] = useState<string | null>(null);
   const [disputing, setDisputing] = useState<string | null>(null);
   const [reason, setReason] = useState('');
+  const [handoff, setHandoff] = useState<Handoff | null>(() => handoffStore.get());
+  useEffect(() => { if (handoff?.subject) setSubject(handoff.subject); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const dropHandoff = () => { handoffStore.set(null); setHandoff(null); };
+  const watch = (l: LessonView) => { if (base) request<{ data: { url: string } }>('GET', `${base}/lessons/${l.uuid}/recording`, undefined, token).then((r) => Linking.openURL(r.data.url)).catch((e) => setError(messageOf(e))); };
 
   const load = useCallback(() => {
     if (!base) return;
@@ -62,7 +67,14 @@ export default function TeachersScreen() {
       {!open && <Text style={[styles.body, { color: c.text }]}>{t('tch.intro')}</Text>}
       {message && <Text accessibilityLiveRegion="polite" style={[styles.bold, styles.note, { backgroundColor: c.accentSoft, color: c.text }]}>{message}</Text>}
       {error && <Text accessibilityRole="alert" style={[styles.bold, { color: c.accentText }]}>{error}</Text>}
-      {home && open && base && <Booking teacher={open} home={home} base={base} token={token} onDone={(m) => { setOpen(null); setMessage(m); load(); }} />}
+      {handoff && !open && (
+        <View style={[styles.note, { backgroundColor: c.backgroundAlt }]}>
+          <Text style={[styles.bold, { color: c.text }]}>{t('room.handoffTitle')}</Text>
+          <Text style={[styles.small, { color: c.text }]}>“{handoff.summary}”</Text>
+          <Pressable accessibilityRole="button" onPress={dropHandoff}><Text style={[styles.small, { color: c.accentText, fontFamily: fontFamily.bodyBold }]}>{t('room.handoffDrop')}</Text></Pressable>
+        </View>
+      )}
+      {home && open && base && <Booking teacher={open} home={home} base={base} token={token} lumSummary={handoff?.summary ?? null} onDone={(m) => { setOpen(null); setMessage(m); dropHandoff(); load(); }} />}
       {home && !open && (
         <View style={{ gap: 12 }}>
           <View style={styles.wrap}>
@@ -95,12 +107,19 @@ export default function TeachersScreen() {
               <View key={l.uuid} style={[styles.note, { backgroundColor: c.backgroundAlt }]}>
                 <Text style={[styles.bold, { color: c.text }]}>{lessonTime(l.starts_at)}</Text>
                 <Text style={[styles.small, { color: c.text }]}>{l.subject} {t('tch.with', { name: l.teacher.name })} · {tk(`tch.st.${l.status}`)}</Text>
+                {l.can_join && learner && (
+                  <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/lesson-room/[uuid]', params: { uuid: l.uuid, learner: learner.uuid } })} style={[styles.button, { backgroundColor: c.primary, minHeight: 40 }]}>
+                    <Text style={[styles.bold, { color: c.onPrimary }]}>{t('room.join')}</Text>
+                  </Pressable>
+                )}
+                {!l.can_join && l.status === 'confirmed' && <Text style={[styles.small, { color: c.textMuted }]}>{t('room.joinSoon')}</Text>}
                 {l.can_cancel && <Pressable accessibilityRole="button" onPress={() => cancel(l)}><Text style={[styles.small, { color: c.accentText, fontFamily: fontFamily.bodyBold }]}>{l.free_cancel ? t('tch.cancelFree') : t('tch.cancel')}</Text></Pressable>}
               </View>
             ))}
             {home.lessons.past.slice(0, 8).map((l) => (
               <View key={l.uuid}>
                 <Text style={[styles.small, { color: c.text }]}>{lessonTime(l.starts_at)} · {l.subject} · {tk(`tch.st.${l.status}`)}</Text>
+                {l.has_recording && <Pressable accessibilityRole="button" onPress={() => watch(l)}><Text style={[styles.small, { color: c.accentText, fontFamily: fontFamily.bodyBold }]}>{t('room.watch')}</Text></Pressable>}
                 {l.status === 'completed' && !!l.dispute_until && new Date(l.dispute_until) > new Date() && (
                   <Pressable accessibilityRole="button" onPress={() => setDisputing(l.uuid)}><Text style={[styles.small, { color: c.accentText, fontFamily: fontFamily.bodyBold }]}>{t('tch.question2')}</Text></Pressable>
                 )}
@@ -122,7 +141,8 @@ export default function TeachersScreen() {
   );
 }
 
-function Booking({ teacher, home, base, token, onDone }: { teacher: TeacherDetail; home: AskTeacherHome; base: string; token: string | null; onDone: (msg: string) => void }) {
+function Booking({ teacher, home, base, token, onDone, lumSummary }: { teacher: TeacherDetail; home: AskTeacherHome; base: string; token: string | null; onDone: (msg: string) => void; lumSummary: string | null }) {
+  const [summary, setSummary] = useState(lumSummary ?? '');
   const t = useT();
   const { world } = useWorld();
   const c = world.colors;
@@ -144,7 +164,7 @@ function Booking({ teacher, home, base, token, onDone }: { teacher: TeacherDetai
     setBusy(true);
     setError(null);
     try {
-      const r = await request<{ data: LessonView }>('POST', `${base}/lessons`, { teacher_id: teacher.id, subject, starts_at: slot, minutes, note: note || null }, token);
+      const r = await request<{ data: LessonView }>('POST', `${base}/lessons`, { teacher_id: teacher.id, subject, starts_at: slot, minutes, note: note || null, lum_summary: summary.trim() || null }, token);
       onDone(r.data.status === 'awaiting_parent' ? t('tch.requested') : t('tch.booked'));
     } catch (e) {
       setError(messageOf(e));
@@ -179,6 +199,13 @@ function Booking({ teacher, home, base, token, onDone }: { teacher: TeacherDetai
           <View style={styles.wrap}>{times.map((s) => chip(lessonTime(s).split(', ')[1] ?? s, slot === s, () => setSlot(s), s))}</View>
         </View>
       ))}
+      {lumSummary !== null && (
+        <View style={{ gap: 4 }}>
+          <Text style={[styles.bold, { color: c.text }]}>{t('room.handoffTitle')}</Text>
+          <Text style={[styles.small, { color: c.textMuted }]}>{t('room.handoffBody')}</Text>
+          <TextInput value={summary} onChangeText={setSummary} maxLength={1500} multiline accessibilityLabel={t('room.handoffTitle')} style={[styles.input, { borderColor: c.border, color: c.text }]} />
+        </View>
+      )}
       <TextInput value={note} onChangeText={setNote} maxLength={500} multiline placeholder={t('tch.question')} placeholderTextColor={c.textMuted} accessibilityLabel={t('tch.question')}
         style={[styles.input, { borderColor: c.border, color: c.text }]} />
       <Text style={[styles.small, { color: c.text, fontFamily: home.needs_parent ? fontFamily.bodyBold : fontFamily.body }]}>{home.needs_parent ? t('tch.needsParent') : t('tch.wallet', { n: rands(home.wallet_cents) })}</Text>

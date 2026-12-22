@@ -8,9 +8,12 @@ use App\Domain\Learners\AgeWorld;
 use App\Domain\Learners\LearnerSession;
 use App\Domain\Lessons\LessonBooking;
 use App\Domain\Lessons\LessonMoney;
+use App\Domain\Lessons\LessonRoom;
+use App\Domain\Lessons\LumHandoff;
 use App\Domain\Teachers\TeacherOnboarding;
 use App\Domain\Wallet\FamilyWallet;
 use App\Http\Controllers\Controller;
+use App\Models\AiConversation;
 use App\Models\LearnerProfile;
 use App\Models\Lesson;
 use App\Models\TeacherProfile;
@@ -76,6 +79,38 @@ final class AskTeacherController extends Controller
         $money->dispute($lesson, $this->user($request), (string) $request->validate(['reason' => ['required', 'string', 'min:10', 'max:1000']])['reason']);
 
         return response()->json(['data' => $this->booking->view($lesson->refresh())]);
+    }
+
+    /** Sprint 17C: join the live room. Only the learner, in their own session, joins as the learner. */
+    public function join(Request $request, LearnerProfile $learner, Lesson $lesson, LessonRoom $room): JsonResponse
+    {
+        $this->allowed($learner);
+        abort_unless($lesson->learner_profile_id === $learner->id, 404);
+        abort_unless(LearnerSession::isLearner($request->user(), $learner), 403, 'The learner joins the lesson from their own Lumora.');
+
+        return response()->json(['data' => $room->join($lesson, 'learner', $learner->first_name)]);
+    }
+
+    /** Sprint 17C: a short-lived link to watch the lesson recording (learner and parent). */
+    public function recording(LearnerProfile $learner, Lesson $lesson, LessonRoom $room): JsonResponse
+    {
+        Gate::authorize('view', $learner);
+        abort_unless($lesson->learner_profile_id === $learner->id, 404);
+        $url = $room->recordingUrl($lesson);
+        abort_if($url === null, 404, 'There is no recording for this lesson yet.');
+        activity('lessons')->causedBy(request()->user())->performedOn($lesson)->event('recording_viewed')->log('Lesson recording viewed');
+
+        return response()->json(['data' => ['url' => $url]]);
+    }
+
+    /** Sprint 17C: Lum AI drafts what the learner is stuck on; the learner edits it before booking. */
+    public function handoff(LearnerProfile $learner, AiConversation $conversation, LumHandoff $handoff): JsonResponse
+    {
+        Gate::authorize('personalise', $learner);
+        $this->allowed($learner);
+        abort_unless($conversation->learner_profile_id === $learner->id, 404);
+
+        return response()->json(['data' => $handoff->draft($learner, $conversation)]);
     }
 
     private function allowed(LearnerProfile $learner): void

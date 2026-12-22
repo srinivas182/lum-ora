@@ -5,6 +5,7 @@ import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button, Field, Input, Notice } from '@/components/ui';
 import { messageOf, request, type LessonLists, type LessonView } from '@/lib/api';
+import { router } from 'expo-router';
 import { useSession } from '@/session/session';
 import { fontFamily } from '@/theme/world';
 
@@ -226,6 +227,8 @@ function Teaching({ token }: { token: string | null }) {
             <Text style={styles.small}>{l.subject} with {l.learner.first_name} · R{rands(l.price_cents)}</Text>
             {!!l.note && <Text style={styles.small}>“{l.note}”</Text>}
             {!!l.lum_summary && <Text style={styles.small}>From Lum AI: {l.lum_summary}</Text>}
+            {l.can_join ? <Button label="Join the lesson" onPress={() => router.push({ pathname: '/lesson-room/[uuid]', params: { uuid: l.uuid, as: 'teacher' } })} />
+              : l.status === 'confirmed' && <Text style={styles.small}>The room opens 10 minutes before the start.</Text>}
             {l.can_cancel && <Pressable accessibilityRole="button" onPress={() => cancel(l)}><Text style={styles.link}>Cancel</Text></Pressable>}
           </View>
         ))}

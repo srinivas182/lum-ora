@@ -8,6 +8,7 @@ import { speakable } from '@lumora/core';
 import { Lumi } from '@/components/lumi';
 import { RichText } from '@/components/rich-text';
 import { ApiError, messageOf, request, type LumContext, type LumMessage, type LumReply, type LumStatus, type LumTool } from '@/lib/api';
+import { handoff as handoffStore, type Handoff } from '@/lib/handoff';
 import { deviceReadAloud } from '@/speech/read-aloud';
 import { useSession } from '@/session/session';
 import { fontFamily, useWorld } from '@/theme/world';
@@ -71,6 +72,7 @@ export function LumSheet({ visible, onClose, context, title, lesson, explain }: 
   const [error, setError] = useState<string>();
   const [recording, setRecording] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [handoffDraft, setHandoffDraft] = useState<Handoff | null>(null);
   const [asked, setAsked] = useState(false);
   const [reveal, setReveal] = useState<{ uuid: string; words: number } | null>(null);
   const [reasonFor, setReasonFor] = useState<string | null>(null);
@@ -373,6 +375,23 @@ export function LumSheet({ visible, onClose, context, title, lesson, explain }: 
               </Pressable>
             )}
             {saved && <Text style={[styles.small, { color: c.textMuted }]}>{tr('ui.saved-for-12-months')}</Text>}
+            {conversation && messages.length > 1 && !little && handoffDraft === null && (
+              <Pressable accessibilityRole="button" onPress={() => void request<{ data: Handoff }>('POST', `${base}/conversations/${conversation}/ask-teacher`, {}, token).then((r) => setHandoffDraft(r.data)).catch((e) => setError(messageOf(e)))}>
+                <Text style={[styles.small, { color: c.textMuted, textDecorationLine: 'underline' }]}>{tr('room.askTeacher')}</Text>
+              </Pressable>
+            )}
+            {handoffDraft && (
+              <View style={{ gap: 6, padding: 10, borderRadius: 14, backgroundColor: c.backgroundAlt }}>
+                <Text style={[styles.small, { color: c.text, fontFamily: fontFamily.bodyBold }]}>{tr('room.handoffTitle')}</Text>
+                <Text style={[styles.small, { color: c.textMuted }]}>{tr('room.handoffBody')}</Text>
+                <TextInput value={handoffDraft.summary} onChangeText={(v) => setHandoffDraft({ ...handoffDraft, summary: v })} maxLength={1500} multiline accessibilityLabel={tr('room.handoffTitle')}
+                  style={{ borderWidth: 1, borderColor: c.border, borderRadius: 12, padding: 8, color: c.text, minHeight: 80, fontFamily: fontFamily.body }} />
+                <Pressable accessibilityRole="button" disabled={handoffDraft.summary.trim().length < 10} onPress={() => { handoffStore.set({ summary: handoffDraft.summary.trim(), subject: handoffDraft.subject }); onClose(); router.push('/teachers'); }}
+                  style={[styles.send, { backgroundColor: c.primary, opacity: handoffDraft.summary.trim().length < 10 ? 0.4 : 1 }]}>
+                  <Text style={[styles.sendText, { color: c.onPrimary }]}>{tr('room.handoffUse')}</Text>
+                </Pressable>
+              </View>
+            )}
           </View>
         )}
       </KeyboardAvoidingView>

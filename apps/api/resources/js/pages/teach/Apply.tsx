@@ -260,6 +260,8 @@ function Teaching() {
                             <p className="text-sm">{l.subject} with {l.learner.first_name} · R{rands(l.price_cents)}</p>
                             {l.note && <p className="text-sm text-lumora-muted">“{l.note}”</p>}
                             {l.lum_summary && <p className="text-sm text-lumora-muted">From Lum AI: {l.lum_summary}</p>}
+                            {l.can_join ? <a href={`/teach/lessons/${l.uuid}/room`} className="my-1 mr-3 inline-block rounded-full bg-lumora-charcoal px-4 py-1.5 text-sm font-bold text-white">Join the lesson</a>
+                                : l.status === 'confirmed' && <p className="text-xs text-lumora-muted">The room opens 10 minutes before the start.</p>}
                             {l.can_cancel && <button type="button" className="mt-1 text-xs font-bold underline" onClick={() => void cancel(l)}>Cancel</button>}
                         </li>
                     ))}

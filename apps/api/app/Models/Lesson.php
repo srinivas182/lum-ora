@@ -37,6 +37,9 @@ use Illuminate\Support\Carbon;
  * @property ?Carbon $ended_at
  * @property ?string $room
  * @property ?string $recording_url
+ * @property ?string $egress_id
+ * @property ?string $recording_key
+ * @property ?string $recording_status
  * @property ?Carbon $dispute_until
  * @property ?Carbon $disputed_at
  * @property ?string $dispute_reason
@@ -44,6 +47,7 @@ use Illuminate\Support\Carbon;
  * @property-read TeacherProfile $teacher
  * @property-read LearnerProfile $learner
  * @property-read Subject $subject
+ * @property-read ?User $payer
  */
 class Lesson extends Model
 {
@@ -89,5 +93,11 @@ class Lesson extends Model
     public function subject(): BelongsTo
     {
         return $this->belongsTo(Subject::class);
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function payer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'payer_user_id');
     }
 }

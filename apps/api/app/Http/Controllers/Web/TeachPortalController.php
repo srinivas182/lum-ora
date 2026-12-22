@@ -24,4 +24,15 @@ final class TeachPortalController extends Controller
 
         return Inertia::render('teach/Apply', ['name' => $user->name]);
     }
+
+    /** The live lesson room for the teacher (Sprint 17C). */
+    public function room(Request $request, string $lesson): Response|RedirectResponse
+    {
+        $user = $request->user();
+        if (! $user instanceof User || ! $user->hasRole(Role::Teacher->value)) {
+            return redirect('/sign-in');
+        }
+
+        return Inertia::render('teach/LessonRoom', ['lessonUuid' => $lesson, 'name' => $user->name]);
+    }
 }

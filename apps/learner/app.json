@@ -57,7 +57,15 @@
       ],
       "expo-video",
       "expo-asset",
-      "expo-sharing"
+      "expo-sharing",
+      "@livekit/react-native-expo-plugin",
+      [
+        "@config-plugins/react-native-webrtc",
+        {
+          "cameraPermission": "Lumora uses the camera only when you take a photo or short video, or turn your camera on in a lesson with a Lumora teacher.",
+          "microphonePermission": "Lumora uses the microphone only when you tap the mic, record a voice note, or talk in a lesson with a Lumora teacher."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

@@ -39,6 +39,7 @@ use App\Http\Controllers\Api\V1\Learning\StrengthMapController;
 use App\Http\Controllers\Api\V1\Learning\SubjectGuideController;
 use App\Http\Controllers\Api\V1\Learning\SubjectsController;
 use App\Http\Controllers\Api\V1\Learning\WorkbenchController;
+use App\Http\Controllers\Api\V1\LiveKitWebhookController;
 use App\Http\Controllers\Api\V1\MetaController;
 use App\Http\Controllers\Api\V1\NotificationsController;
 use App\Http\Controllers\Api\V1\ParentController;
@@ -168,6 +169,8 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         Route::match(['get', 'put'], 'teacher/availability', [TeacherController::class, 'availability'])->name('teacher.availability');
         Route::get('teacher/lessons', [TeacherController::class, 'lessons'])->name('teacher.lessons');
         Route::post('teacher/lessons/{lesson:uuid}/cancel', [TeacherController::class, 'cancelLesson'])->name('teacher.lessons.cancel');
+        Route::post('teacher/lessons/{lesson:uuid}/join', [TeacherController::class, 'join'])->middleware('throttle:30,1')->name('teacher.lessons.join');
+        Route::get('teacher/lessons/{lesson:uuid}/recording', [TeacherController::class, 'recording'])->name('teacher.lessons.recording');
         Route::get('learners/{learner}/teachers', [AskTeacherController::class, 'index'])->name('learners.teachers');
         Route::get('learners/{learner}/teachers/{teacher}', [AskTeacherController::class, 'show'])->withoutScopedBindings()->whereNumber('teacher')->name('learners.teachers.show');
         Route::post('learners/{learner}/lessons', [AskTeacherController::class, 'book'])->middleware('throttle:20,1')->name('learners.lessons.book');
@@ -175,6 +178,9 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         Route::get('me/wallet', [WalletController::class, 'show'])->name('me.wallet');
         Route::post('me/wallet/topups', [WalletController::class, 'topUp'])->middleware('throttle:10,1')->name('me.wallet.topup');
         Route::post('learners/{learner}/lessons/{lesson:uuid}/dispute', [AskTeacherController::class, 'dispute'])->withoutScopedBindings()->name('learners.lessons.dispute');
+        Route::post('learners/{learner}/lessons/{lesson:uuid}/join', [AskTeacherController::class, 'join'])->withoutScopedBindings()->middleware('throttle:30,1')->name('learners.lessons.join');
+        Route::get('learners/{learner}/lessons/{lesson:uuid}/recording', [AskTeacherController::class, 'recording'])->withoutScopedBindings()->name('learners.lessons.recording');
+        Route::post('learners/{learner}/lum/conversations/{conversation:uuid}/ask-teacher', [AskTeacherController::class, 'handoff'])->withoutScopedBindings()->middleware('throttle:10,1')->name('learners.lum.handoff');
         Route::get('teacher/earnings', [TeacherController::class, 'earnings'])->name('teacher.earnings');
         Route::put('teacher/bank', [TeacherController::class, 'bank'])->middleware('throttle:10,1')->name('teacher.bank');
         Route::get('learners/{learner}/bursaries', [BursariesController::class, 'index'])->name('learners.bursaries');
@@ -259,5 +265,6 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         Route::post('webhooks/apple', [StoreWebhookController::class, 'apple'])->name('webhooks.apple');
         Route::post('webhooks/google', [StoreWebhookController::class, 'google'])->name('webhooks.google');
         Route::post('webhooks/{gateway}', PaymentWebhookController::class)->whereIn('gateway', ['payfast', 'paystack', 'yoco', 'ozow', 'payu'])->name('webhooks.payments');
+        Route::post('webhooks/livekit', LiveKitWebhookController::class)->name('webhooks.livekit');
     });
 });

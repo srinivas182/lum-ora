@@ -263,6 +263,24 @@ All third-party providers are configured in **HQ → Integrations**, never in se
 - `Billing\Contracts\OneOffGateway` (`oneOff(OneOffCheckout)`) is implemented by Yoco (`/checkouts`, `metadata.topup_id`) and Paystack (`transaction/initialize`). Their webhook `events()` return a top-up event carrying `topup_id`; `BillingService::handle` hands it to `Wallet\TopUps::settle`, which credits once (row lock + status check), so a replayed webhook is harmless.
 - `Lessons\LessonMoney`: `sweep()` (completed → `dispute_until` = end + 48 h; teacher no-show refunds; after the window → released), `dispute`, `resolve` (refund | release with a note), `buildPayouts(month)`, `markPaid`, `csv`, `saveBank`, `earnings`. Schedules: `lesson-money` hourly, `teacher-payouts` on the 1st at 06:00 SAST.
 - HQ → Lessons & payouts (`hq.payments`: admin and support): questioned lessons, payouts by month, bank CSV, mark paid, EFT wallet credit. Every money action is in the activity log.
+
+## 4ak. Live lesson room and the Lum AI hand-off (Sprint 17C)
+
+- **Joining.** `Domain\Lessons\LessonRoom::join` checks two things: the LiveKit integration is enabled, and the room is open (lesson `confirmed`, from 10 minutes before the start until the end). It then records the join time and returns `{url, token, room, identity, recorded, ends_at}`.
+  - The token is an HS256 JWT signed with the LiveKit API secret. Its `video` grant covers only `lesson-{uuid}`: join, publish, subscribe and publish-data. It lasts 2 hours, and its metadata carries `{role}`.
+  - API routes: `POST learners/{l}/lessons/{uuid}/join` (learner session only) and `POST teacher/lessons/{uuid}/join`.
+- **Recording.** Once both people have joined, `startRecording` calls Twirp `livekit.Egress/StartRoomCompositeEgress` with a `roomRecord` token.
+  - The MP4 goes to `lesson-recordings/{uuid}.mp4` in the primary Storage integration. `lessons` gets three new columns: `egress_id`, `recording_key` and `recording_status`.
+  - `POST /api/v1/webhooks/livekit` checks the `Authorization` JWT (same secret and `iss`) and that its `sha256` claim is the base64 SHA-256 of the body. On `egress_ended` it sets the recording to ready or failed and tells the payer.
+  - Playback uses `AwsSigV4::presign` (query-string SigV4, 1 hour). The bucket stays private.
+- **Whiteboard.** Each stroke is `{id, c, w, p[]}`, with points normalised to 0–1 on a 16:9 board. Messages are `add`, `clear` and `hello`, sent reliably on data topic `wb`.
+  - A stroke is split every 299 points.
+  - `hello` from a late joiner is answered with the whole board, sent only to that person.
+- **Hand-off.** `Domain\Lessons\LumHandoff::draft` uses AI purpose `tutor_handoff` (routed with the tutor group) over the last 12 messages.
+  - The learner edits the text before booking. Only that text is stored, as `lessons.lum_summary`.
+  - The draft is held in `sessionStorage` on the web and in memory in the app, never on disk.
+- **App.** The packages are `@livekit/react-native`, `@livekit/react-native-webrtc`, `@livekit/react-native-expo-plugin` and `@config-plugins/react-native-webrtc` (camera and microphone texts), and the screen is `lesson-room/[uuid]`.
+  - The module is loaded lazily, so Expo Go shows a fallback message instead of crashing.
 ## 5. API
 
 Versioned under `/api/v1`, JSON, rate-limited to 120 requests per minute per user or IP.

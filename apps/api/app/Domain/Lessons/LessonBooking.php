@@ -292,7 +292,7 @@ final class LessonBooking
             'subject' => $l->subject->name, 'teacher' => ['id' => $l->teacher->id, 'name' => (string) $l->teacher->display_name], 'learner' => ['uuid' => $l->learner->uuid, 'first_name' => $l->learner->first_name],
             'price_cents' => $l->price_cents, 'note' => $l->note, 'lum_summary' => $l->lum_summary, 'paid' => $l->paid,
             'can_cancel' => in_array($l->status, self::BUSY, true) && $l->starts_at->isFuture(), 'free_cancel' => $l->status === 'awaiting_parent' || $l->starts_at->diffInHours(now(), true) >= self::CANCEL_FREE_HOURS,
-            'joinable_from' => $l->starts_at->copy()->subMinutes(10)->setTimezone(LearningDays::ZONE)->toIso8601String(), 'recording_url' => $l->recording_url,
+            'joinable_from' => $l->starts_at->copy()->subMinutes(10)->setTimezone(LearningDays::ZONE)->toIso8601String(), 'can_join' => $l->status === 'confirmed' && now()->gte($l->starts_at->copy()->subMinutes(10)) && now()->lt($l->endsAt()), 'has_recording' => $l->recording_status === 'ready',
             'dispute_until' => $l->dispute_until?->setTimezone(LearningDays::ZONE)->toIso8601String(), 'disputed' => $l->disputed_at !== null, 'cancel_reason' => $l->cancel_reason];
     }
 

@@ -1,6 +1,6 @@
 # Sprint 17 · Ask a Teacher
 
-Phase 2 (Guide) · Weeks 35–36 · Teams A and B · **Status: spec written 21 Dec 2026 (go-ahead for Sprints 17–20 given 21 Dec 2026); in build**
+Phase 2 (Guide) · Weeks 35–36 · Teams A and B · **Status: done (PRs #58, #59, #60)**
 
 ---
 
@@ -82,3 +82,23 @@ Phase 2 (Guide) · Weeks 35–36 · Teams A and B · **Status: spec written 21 D
 Security: the wallet and top-ups are for grown-ups only (guardian tokens; not a child's token or the child session on the web). Top-up return URLs are limited to the Lumora site or the app.
 
 Tests: `LessonMoneyTest` (6). Full suite 534 passing.
+
+## 3c. What 17C delivered (PR #60)
+
+| Spec item | Status |
+|---|---|
+| Live room (S17-5) | Done on web (`livekit-client`) and app (`@livekit/react-native` + Expo config plugins): video tiles, mute, camera, leave, time left. Light theme (never dark). |
+| Who can join, and when | Only the booked learner (in their own session, not a parent token) and the booked teacher; from 10 minutes before the start until the end. Tokens last 2 hours and work for that one room only. |
+| Whiteboard | Pen in 4 colours, eraser and clear, shared over the room's data channel (topic `wb`). Long strokes are split to stay under LiveKit's packet limit, and anyone who joins late receives the whole board. The web and app use the same protocol. |
+| Recording | Starts once both people are in (LiveKit Egress, MP4) and is saved to Lumora's own storage bucket (HQ → Integrations → Storage). Everyone sees a notice that the lesson is recorded. A signed LiveKit webhook marks the recording ready and tells the parent. The learner, parent, teacher and HQ (for questioned lessons) watch it through a link that lasts 1 hour; each view by a learner or parent is logged. Without a storage bucket, lessons still run but are not recorded. |
+| Lum AI hand-off (S17-6) | "Ask a teacher" in Lum AI (web and app, ages 8+) drafts 2–4 sentences from the chat. The learner edits them, and only that text is attached to the booking (`lum_summary`). The teacher sees it on the lesson card. |
+| Parent view | New *Lessons with teachers* tab on the child's page: each lesson with Lum's summary, its status and the recording. |
+| HQ → Integrations | LiveKit now has a live connection test (`ListRooms`) and set-up steps, including the webhook URL. |
+
+**Note for the app:** LiveKit's native modules exist only in store or development builds, not in Expo Go. Expo Go shows a message pointing to the website instead.
+
+**Needed from Lumora:** a LiveKit Cloud project (or a self-hosted server), and a storage bucket for recordings.
+
+Tests: `LessonRoomTest` (3). Full suite: 537 passing.
+
+**Sprint 17 status: done** (17A #58, 17B #59, 17C #60).
