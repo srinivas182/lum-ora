@@ -7,6 +7,11 @@ import { createClient } from '@lumora/api-client';
 export { ApiError, MASTERY_LABEL, messageOf } from '@lumora/api-client';
 export type {
   LessonRoomJoin,
+  ExamSummary,
+  ExamOptions,
+  ExamResult,
+  ExamQuestion,
+  ExamView,
   TeacherRating,
   HelpRequestView,
   HelpNowHome,

@@ -3,6 +3,11 @@ import { createClient, type OtpChallenge, type OtpPurpose } from '@lumora/api-cl
 export { ApiError, MASTERY_LABEL, messageOf } from '@lumora/api-client';
 export type {
   LessonRoomJoin,
+  ExamSummary,
+  ExamOptions,
+  ExamResult,
+  ExamQuestion,
+  ExamView,
   TeacherRating,
   HelpRequestView,
   HelpNowHome,

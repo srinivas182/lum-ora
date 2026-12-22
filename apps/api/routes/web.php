@@ -13,6 +13,7 @@ use App\Http\Controllers\Web\Hq\HqConsoleController;
 use App\Http\Controllers\Web\Hq\HqContentController;
 use App\Http\Controllers\Web\Hq\HqCurriculumController;
 use App\Http\Controllers\Web\Hq\HqDiscoveryController;
+use App\Http\Controllers\Web\Hq\HqExamsController;
 use App\Http\Controllers\Web\Hq\HqIntegrationsController;
 use App\Http\Controllers\Web\Hq\HqLessonsController;
 use App\Http\Controllers\Web\Hq\HqNotificationsController;
@@ -81,6 +82,8 @@ Route::middleware(['auth', 'role:parent|learner'])->prefix('learn')->name('learn
     Route::get('/bursaries', [LearnController::class, 'bursaries'])->name('bursaries');
     Route::get('/cv', [LearnController::class, 'cv'])->name('cv');
     Route::get('/teachers', [LearnController::class, 'teachers'])->name('teachers');
+    Route::get('/exams', [LearnController::class, 'exams'])->name('exams');
+    Route::get('/exams/{exam}', [LearnController::class, 'exam'])->whereUuid('exam')->name('exams.show');
     Route::get('/lessons/{lesson}/room', [LearnController::class, 'lessonRoom'])->whereUuid('lesson')->name('lessons.room');
     Route::get('/cv/pdf', [LearnController::class, 'cvPdf'])->middleware('throttle:20,1')->name('cv.pdf');
     Route::get('/subject-guide', [LearnController::class, 'subjectGuide'])->name('subject-guide');
@@ -210,6 +213,9 @@ Route::prefix('hq')->name('hq.')->group(function (): void {
         Route::put('/teachers/documents/{document}', [HqTeachersController::class, 'reviewDocument'])->whereNumber('document')->name('teachers.document.review');
         Route::put('/teachers/{teacher}/demo', [HqTeachersController::class, 'demo'])->whereNumber('teacher')->name('teachers.demo');
         Route::put('/teachers/{teacher}/decision', [HqTeachersController::class, 'decide'])->whereNumber('teacher')->name('teachers.decide');
+        Route::get('/exams', [HqExamsController::class, 'index'])->name('exams');
+        Route::post('/exams', [HqExamsController::class, 'save'])->name('exams.store');
+        Route::put('/exams/{paper}', [HqExamsController::class, 'save'])->whereNumber('paper')->name('exams.update');
         Route::get('/bursaries', [HqBursariesController::class, 'index'])->name('bursaries');
         Route::post('/bursaries', [HqBursariesController::class, 'save'])->name('bursaries.store');
         Route::post('/bursaries/import', [HqBursariesController::class, 'import'])->name('bursaries.import');

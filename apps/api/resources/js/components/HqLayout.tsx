@@ -36,6 +36,7 @@ export default function HqLayout({ title, children, actions }: { title: string; 
             { href: '/hq/careers', label: 'Careers', show: !!auth?.can.content },
             { href: '/hq/lessons', label: 'Lessons & payouts', show: !!auth?.can.payments },
             { href: '/hq/teachers', label: 'Teachers', show: !!auth?.can.teachers },
+            { href: '/hq/exams', label: 'Exams', show: !!auth?.can.content },
             { href: '/hq/bursaries', label: 'Bursaries', show: !!auth?.can.content },
             { href: '/hq/simulations', label: 'Simulations', show: !!auth?.can.content },
             { href: '/hq/universities', label: 'Universities', show: !!auth?.can.content },

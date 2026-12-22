@@ -171,6 +171,17 @@ final class LearnController extends Controller
         return $this->page($request, 'learn/Teachers');
     }
 
+    /** Tests and mock exams (Sprint 18B). */
+    public function exams(Request $request): Response|RedirectResponse
+    {
+        return $this->page($request, 'learn/Exams');
+    }
+
+    public function exam(Request $request, string $exam): Response|RedirectResponse
+    {
+        return $this->page($request, 'learn/Exam', ['examUuid' => $exam]);
+    }
+
     /** The live lesson room (Sprint 17C). The page joins through the API with the learner's session. */
     public function lessonRoom(Request $request, string $lesson): Response|RedirectResponse
     {
