@@ -25,6 +25,9 @@ final class FamilyWallet
     /** Holds a lesson's price; refuses if the wallet is short. */
     public function hold(User $payer, Lesson $lesson): void
     {
+        if ($lesson->price_cents === 0) { // a volunteer mentor's session (Sprint 20B): nothing to hold
+            return;
+        }
         DB::transaction(function () use ($payer, $lesson): void {
             DB::table('users')->where('id', $payer->id)->lockForUpdate()->first();
             $balance = $this->balance($payer);

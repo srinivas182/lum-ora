@@ -674,7 +674,7 @@ export interface TeacherCard {
 export interface TeacherDetail extends TeacherCard { slots: { '30': string[]; '60': string[] } }
 export type LessonStatus = 'awaiting_parent' | 'confirmed' | 'completed' | 'released' | 'disputed' | 'refunded' | 'cancelled';
 export interface LessonView {
-  uuid: string; kind: 'lesson' | 'help_now'; can_review: boolean; status: LessonStatus; starts_at: string; ends_at: string; minutes: number; subject: string; teacher: { id: number; name: string }; learner: { uuid: string; first_name: string };
+  uuid: string; kind: 'lesson' | 'help_now' | 'mentoring'; can_review: boolean; focus?: string | null; notes?: SessionNotes | null; status: LessonStatus; starts_at: string; ends_at: string; minutes: number; subject: string; teacher: { id: number; name: string }; learner: { uuid: string; first_name: string };
   price_cents: number; note: string | null; lum_summary: string | null; paid: boolean; can_cancel: boolean; free_cancel: boolean; joinable_from: string; can_join: boolean; has_recording: boolean;
   dispute_until: string | null; disputed: boolean; cancel_reason: string | null;
 }
@@ -853,3 +853,12 @@ export interface CompetitionView {
   results: { award: CompetitionAward; first_name: string; grade: string }[] | null;
 }
 export type CompetitionAward = 'winner' | 'runner_up' | 'third' | 'mention';
+
+/** Sprint 20B: notes after a lesson or mentoring session. */
+export interface SessionNotes { summary: string; next_steps: string | null; links: { type: 'career' | 'skill'; ref: string }[]; written_at: string }
+export interface MentorCard {
+  id: number; name: string; job_title: string | null; organisation: string | null; story: string | null; areas: { key: string; name: string }[]; careers: { slug: string; title: string }[];
+  languages: string[]; province: string | null; volunteer: boolean; price_30: number; price_60: number; initials: string; rating: TeacherRating | null; next_free: string | null;
+  match?: number; why_areas?: string[]; why_careers?: string[]; slots?: { '30': string[]; '60': string[] };
+}
+export interface MentorsHome { mentors: MentorCard[]; top_areas: { key: string; name: string }[]; sessions: { upcoming: LessonView[]; past: LessonView[] }; wallet_cents: number; per_week: number }

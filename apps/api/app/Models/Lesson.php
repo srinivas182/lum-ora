@@ -7,6 +7,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 
 /**
@@ -19,7 +20,8 @@ use Illuminate\Support\Carbon;
  * @property int $learner_profile_id
  * @property ?int $booked_by_user_id
  * @property ?int $payer_user_id
- * @property int $subject_id
+ * @property ?int $subject_id
+ * @property ?string $focus mentoring (Sprint 20B)
  * @property Carbon $starts_at
  * @property int $minutes
  * @property int $price_cents
@@ -47,7 +49,8 @@ use Illuminate\Support\Carbon;
  * @property ?Carbon $released_at
  * @property-read TeacherProfile $teacher
  * @property-read LearnerProfile $learner
- * @property-read Subject $subject
+ * @property-read ?Subject $subject
+ * @property-read ?LessonNote $notes
  * @property-read ?User $payer
  */
 class Lesson extends Model
@@ -88,6 +91,18 @@ class Lesson extends Model
     public function learner(): BelongsTo
     {
         return $this->belongsTo(LearnerProfile::class, 'learner_profile_id');
+    }
+
+    /** @return HasOne<LessonNote, $this> */
+    public function notes(): HasOne
+    {
+        return $this->hasOne(LessonNote::class);
+    }
+
+    /** What the session is about: the subject, or the mentoring focus (Sprint 20B). */
+    public function topicLabel(): string
+    {
+        return $this->kind === 'mentoring' ? 'Mentoring'.($this->focus !== null && $this->focus !== '' ? ': '.$this->focus : '') : (string) $this->subject?->name;
     }
 
     /** @return BelongsTo<Subject, $this> */

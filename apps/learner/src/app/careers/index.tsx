@@ -62,6 +62,11 @@ export default function CareersScreen() {
         </Pressable>
       )}
       {(learner?.age ?? 0) >= 13 && (
+        <Pressable accessibilityRole="link" onPress={() => router.push('/mentors')} style={[styles.chip, { borderColor: c.border, backgroundColor: c.accentSoft, alignSelf: 'flex-start', minHeight: world.touchTarget, justifyContent: 'center' }]}>
+          <Text style={[styles.chipText, { color: c.text }]}>🧭 {t('men.home')}</Text>
+        </Pressable>
+      )}
+      {(learner?.age ?? 0) >= 13 && (
         <Pressable accessibilityRole="link" onPress={() => router.push('/bursaries')} style={[styles.chip, { borderColor: c.border, backgroundColor: c.accentSoft, alignSelf: 'flex-start', minHeight: world.touchTarget, justifyContent: 'center' }]}>
           <Text style={[styles.chipText, { color: c.text }]}>💰 {t('bur.open')}</Text>
         </Pressable>

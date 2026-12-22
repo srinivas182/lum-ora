@@ -346,6 +346,13 @@ All third-party providers are configured in **HQ → Integrations**, never in se
 - **Assignment** is computed, not stored: entries ordered by id, judges by user id, entry *i* goes to the next 2 judges from position *i*, skipping judges who declared a conflict. Adding a judge rebalances. Scoring checks the assignment, so a judge can't score other entries.
 - **Roles.** `Role::Judge` (`judge`), signed in with an email code, redirected to `/judge`; the route group needs `role:judge`. HQ pages use `hq.content` and `hq.content.edit`.
 - **Privacy.** The judge payload holds only the code and the work. Public results hold the award, first name and grade.
+
+## 4ar. Mentors (Sprint 20)
+
+- **One provider profile.** `teacher_profiles.kind` is `teacher` or `mentor`; mentors add `job_title`, `organisation`, `areas` (Strength Map keys), `careers` (slugs) and `volunteer`. `TeacherOnboarding::documents()` and `criteria()` switch by kind (mentors: ID, police clearance, proof of work or study; intro call scored on safe, experience, communication). The `mentor` role shares the teacher portal and its token ability (`teacher`); Help Now duty is refused for mentors, and teacher search and Help Now matching filter `kind = teacher`.
+- **Sessions are lessons.** `lessons.kind = mentoring`, `subject_id` null and a `focus`. `LessonBooking::place()` is the shared creator (hold or parent approval); `FamilyWallet::hold()` skips a zero price, so volunteer sessions create no wallet row and no payout. `Lesson::topicLabel()` names a session in views and notifications.
+- **Mentoring rules** live in `Domain\Lessons\Mentoring`: ages 13–18, parent approval for every learner booking, at most 2 a week, ranking from `StrengthMap::scores()` and `saved_careers`.
+- **Notes.** `lesson_notes` (one per lesson): summary, next steps, links validated against published careers and skills, `editable_until` = first save + 48 h. Shown in `LessonBooking::view()` as `notes`.
 ## 5. API
 
 Versioned under `/api/v1`, JSON, rate-limited to 120 requests per minute per user or IP.

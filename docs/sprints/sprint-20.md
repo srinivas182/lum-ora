@@ -1,6 +1,6 @@
 # Sprint 20 · Mentors
 
-Phase 3 (Connect) · Weeks 41–42 · Teams A and B · **Status: spec written 22 Dec 2026 (go-ahead for Sprints 17–20 given 21 Dec 2026); in build.**
+Phase 3 (Connect) · Weeks 41–42 · Teams A and B · **Status: done (20A PR #67, 20B PR #68). Spec written 22 Dec 2026 (go-ahead for Sprints 17–20 given 21 Dec 2026).**
 
 ---
 
@@ -65,4 +65,18 @@ Product Specification v1.1: "1:1 mentoring (13+ with parent rules)"; mentors "pa
 | Vetting (S20-2) | Documents: ID or passport, police clearance (≤ 6 months), proof of work or study; encrypted, opened only by HQ, every view logged. HQ → **Teachers & mentors** has a Mentors tab with its own queue and counts, the mentor's details, and the intro call scored on *safe and warm with young people*, *relevant experience* and *clear communication* (each needs 3+). Approve, ask for changes, reject or suspend; the mentor is told each time. |
 | Separation | Mentors never appear in Ask a Teacher or Help Now (teacher-only queries), and can't go on Help Now duty. A person is a teacher or a mentor, not both (v1). |
 
-Tests: `MentorOnboardingTest` (sign-up, profile rules, documents, HQ vetting and approval). Full suite: 591 passing.
+Tests: `MentorOnboardingTest` (sign-up, profile rules, documents, HQ vetting and approval). Full suite: 590 passing.
+
+## 3b. What 20B delivered (PR #68)
+
+| Spec item | Status |
+|---|---|
+| Discovery (S20-3) | Done on web (Explore → **Talk to a mentor**) and app (Careers → Talk to a mentor). Approved mentors are ranked by the learner's top 3 Strength Map areas (glow, confidence, then scores) and saved careers; each card says why ("Matches your Making & building strength · Knows Civil engineer"). Filters: strength area and free (volunteer) only. Mentors never appear in Ask a Teacher or Help Now, and teachers never appear here. |
+| Age rules (S20-4) | Ages 13–18 only (younger learners get a 404 and no link). Every booking a learner makes waits for the parent in the usual approvals ("Mentoring with Thabo Nkosi (Civil engineer) about …, recorded in the Lumora room; no contact details are shared"); a parent can book directly. 30 or 60 minutes, from the mentor's free times, at most 2 a week. The learner says what they want to talk about (the session's focus). |
+| Room and payment (S20-5) | Sessions are lessons of kind `mentoring` in the Sprint 17 room (video, whiteboard, recording). A volunteer's session is free: nothing is held and there is no payout. A paid mentor's session is held from the wallet and released like a lesson. Cancel, join, recordings, disputes and ratings use the lesson endpoints. |
+| Session notes (S20-6) | After the session the mentor (or a teacher, for lessons) writes what they talked about and next steps, with up to 6 links to Lumora careers or skills (no outside links), in the portal on web and app. The learner and parent are told and see the notes in the session history (learner page, parent child page, app). Notes can be edited for 48 hours, then lock. |
+| Ratings | As for lessons: verified sessions only, moderated; a mentor's average shows once there are enough ratings. |
+
+Tests: `MentoringTest` (3: ranking, age limit and separation from teachers; parent approval, free sessions, weekly limit and wallet; notes timing, ownership, links and lock). Full suite: 593 passing.
+
+**Needed from Lumora:** the first mentors recruited (they can apply now as volunteers or paid).

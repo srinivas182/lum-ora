@@ -10,6 +10,11 @@ import { useLocale, useT } from '../../lib/i18n';
 const KIND_ICON: Record<string, string> = { picture_choice: '🖼️', play: '🧸', scenario: '🗺️', ability: '🧩', day_in: '🕘' };
 
 /** Explore (Sprint 7C): my Strength Map and discovery activities, the same as the app. */
+const ageOf = (dob: string) => {
+    const d = new Date(dob), n = new Date();
+    return n.getFullYear() - d.getFullYear() - (n.getMonth() < d.getMonth() || (n.getMonth() === d.getMonth() && n.getDate() < d.getDate()) ? 1 : 0);
+};
+
 export default function Explore({ learner }: LearnPageProps) {
     const t = useT();
     const locale = useLocale();
@@ -36,6 +41,13 @@ export default function Explore({ learner }: LearnPageProps) {
                 )}
             </section>
             <CareersSection learnerUuid={learner.uuid} world={world} />
+            {/* Sprint 20B: mentors for ages 13–18. */}
+            {ageOf(learner.date_of_birth) >= 13 && (
+                <Link href="/learn/mentors" className="mt-6 flex items-center gap-4 border p-4" style={{ background: w.colors.accentSoft, borderColor: w.colors.border, borderRadius: w.radius.lg }}>
+                    <span aria-hidden className="text-4xl">🧭</span>
+                    <span className="flex-1"><span className="block font-display text-xl font-extrabold">{t('men.home')}</span><span className="block text-sm">{t('men.homeSub')}</span></span>
+                </Link>
+            )}
         </LearnLayout>
     );
 

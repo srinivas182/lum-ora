@@ -511,6 +511,7 @@ function ChildLessons({ learner }: { learner: Learner }) {
                         <p className="font-bold">{lessonTime(l.starts_at)} · {l.subject} · {l.teacher.name}</p>
                         <p className="text-sm text-lumora-muted">{tr(`tch.st.${l.status}` as Parameters<typeof tr>[0])} · R{(l.price_cents / 100).toFixed(2)}</p>
                         {l.lum_summary && <p className="mt-1 text-sm">“{l.lum_summary}”</p>}
+                        {l.notes && <div className="mt-2 rounded-xl bg-white p-2 text-sm"><p className="text-xs font-bold uppercase tracking-wide">{tr('men.notes')}</p><p>{l.notes.summary}</p>{l.notes.next_steps && <p className="mt-1"><b>{tr('men.next')}:</b> {l.notes.next_steps}</p>}</div>}
                         <RateLesson base={base} lesson={l} onDone={() => void api<{ data: { lessons: LessonLists } }>('GET', `${base}/teachers`).then((r) => setLists(r.data.lessons))} />
                         {l.has_recording && <button type="button" onClick={() => void watch(l)} className="mt-2 rounded-full bg-lumora-charcoal px-4 py-1.5 text-sm font-bold text-white">{tr('room.watch')}</button>}
                     </li>

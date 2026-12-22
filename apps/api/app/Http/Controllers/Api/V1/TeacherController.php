@@ -10,6 +10,7 @@ use App\Domain\Lessons\LessonBooking;
 use App\Domain\Lessons\LessonMoney;
 use App\Domain\Lessons\LessonReviews;
 use App\Domain\Lessons\LessonRoom;
+use App\Domain\Lessons\Mentoring;
 use App\Domain\Teachers\TeacherOnboarding;
 use App\Http\Controllers\Controller;
 use App\Models\Career;
@@ -156,6 +157,18 @@ final class TeacherController extends Controller
         return response()->json(['data' => app(LessonMoney::class)->earnings($profile)]);
     }
 
+    /** Sprint 20B: notes and next steps after a session (mentors and teachers). */
+    public function notes(Request $request, Lesson $lesson, Mentoring $mentoring): JsonResponse
+    {
+        $data = $request->validate(['summary' => ['required', 'string', 'min:10', 'max:2000'], 'next_steps' => ['nullable', 'string', 'max:1000'], 'links' => ['array', 'max:6'],
+            'links.*.type' => ['required', 'in:career,skill'], 'links.*.ref' => ['required', 'string', 'max:120']]);
+        $profile = $this->approved($request);
+        abort_unless($lesson->teacher_profile_id === $profile->id, 404);
+        $mentoring->writeNotes($lesson, $profile->user, $data['summary'], $data['next_steps'] ?? null, array_values($data['links'] ?? []));
+
+        return response()->json(['data' => $this->booking->view($lesson->refresh())]);
+    }
+
     private function approved(Request $request): TeacherProfile
     {
         $profile = $this->onboarding->profile($this->teacher($request));
@@ -175,6 +188,7 @@ final class TeacherController extends Controller
                 'languages' => TeacherOnboarding::LANGUAGES,
                 'provinces' => config('lumora.provinces'),
                 'rate' => $this->onboarding->rateRange(),
+                'note_links' => app(Mentoring::class)->linkOptions(), // Sprint 20B
                 // Sprint 20A: what mentors can talk about.
                 'areas' => DB::table('strength_areas')->orderBy('sort')->get(['key', 'name', 'icon'])->map(fn (object $a): array => ['key' => (string) $a->key, 'name' => (string) (json_decode((string) $a->name, true)['en'] ?? $a->key), 'icon' => (string) $a->icon])->all(),
                 'careers' => Career::query()->where('status', 'published')->orderBy('title')->get(['slug', 'title'])->map(fn (Career $c): array => ['slug' => $c->slug, 'title' => $c->title])->all(),
