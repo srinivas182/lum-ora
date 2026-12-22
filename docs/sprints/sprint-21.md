@@ -1,6 +1,6 @@
 # Sprint 21 · Internships and job shadowing
 
-Phase 3 (Connect) · Weeks 43–44 · Teams A and B · **Status: done (21A PR #69, 21B PR #PRNUM). Spec written 22 Dec 2026 (go-ahead to continue given 22 Dec 2026).**
+Phase 3 (Connect) · Weeks 43–44 · Teams A and B · **Status: done (21A PR #69, 21B PR #70). Spec written 22 Dec 2026 (go-ahead to continue given 22 Dec 2026).**
 
 ---
 
@@ -69,7 +69,7 @@ Tests: `PartnersTest` (2: sign-up, documents, supervisors, HQ vetting, listing s
 
 **Needed from Lumora:** legal review of the safety agreement template (`/docs/lumora-host-safety-agreement.pdf`), and partner organisations signed.
 
-## 3b. What 21B delivered (PR #PRNUM)
+## 3b. What 21B delivered (PR #70)
 
 | Spec item | Status |
 |---|---|
