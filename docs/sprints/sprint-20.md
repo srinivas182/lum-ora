@@ -56,7 +56,7 @@ Product Specification v1.1: "1:1 mentoring (13+ with parent rules)"; mentors "pa
 
 ---
 
-## 3a. What 20A delivered (PR #PRNUM)
+## 3a. What 20A delivered (PR #67)
 
 | Spec item | Status |
 |---|---|
