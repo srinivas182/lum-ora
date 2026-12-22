@@ -30,7 +30,7 @@ function part(string $kind, string $m, int $x, int $y, int $l = 1, int $d = 1): 
 
 it('lists the skill for the learner’s age, with challenges opening one after another', function () {
     $skills = $this->getJson("{$this->base}/skills", $this->child)->assertOk()->json('data');
-    expect($skills['can_build'])->toBeTrue()->and($skills['skills'])->toHaveCount(4); // engineering, science (10A), creative (10B), coding (19A)
+    expect($skills['can_build'])->toBeTrue()->and($skills['skills'])->toHaveCount(5); // engineering, science (10A), creative (10B), coding (19A), design (19B)
     $levels = $skills['skills'][0]['levels'];
     expect($levels[0]['challenges'][0]['state'])->toBe('open')->and($levels[0]['challenges'][1]['state'])->toBe('locked');
     $this->getJson("{$this->base}/challenges/{$this->river->uuid}", $this->child)->assertNotFound(); // still locked

@@ -149,6 +149,8 @@ final class Workbench
         return match ($challenge->engine) {
             'lab' => $this->labs->check($challenge->scene, $design, $challenge->tests),
             // Sprint 19A: the code lab marks the program on the server, as it ran in the browser or app.
+            // Sprint 19B: design principles, checked on the server as on the device.
+            'design' => app(DesignEngine::class)->check($challenge->scene, $design, $challenge->tests),
             'code' => (fn (array $r): array => ['passed' => $r['passed'], 'checks' => $r['checks'], 'stats' => $r['stats'] + ['code' => mb_substr((string) ($design['code'] ?? ''), 0, 20000)]])($this->code->check($challenge->scene, (string) ($design['code'] ?? ''), $challenge->tests)),
             'make' => $attempt !== null ? $this->make->evaluate($challenge, $attempt, $design) : ['passed' => true, 'checks' => [], 'stats' => []],
             default => $this->engine->run($challenge->scene, array_values(array_filter($design, 'is_array')), $challenge->tests, $challenge->parts),
@@ -161,6 +163,7 @@ final class Workbench
         return match ($challenge->engine) {
             'lab' => ['trials' => [], 'answer' => null],
             'code' => ['code' => (string) ($challenge->start['code'] ?? '')],
+            'design' => $challenge->start ?? ['background' => '#ffffff', 'elements' => []],
             'make' => ['evidence' => [], 'reflection' => ''],
             default => $challenge->start ?? [],
         };

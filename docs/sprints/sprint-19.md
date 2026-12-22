@@ -51,7 +51,7 @@ Phase 2 (Guide) · Weeks 39–40 · Teams A and B · **Status: spec written 22 D
 ## 4. Acceptance
 
 1. A 10-year-old guides the robot to the goal with a `repeat` loop in 4 lines, and passes on both web and app; the same program is marked the same on the server.
-2. A Grade 9 learner designs a clean-up poster. The check catches pale yellow text on white (contrast 1.1:1), the learner fixes it, it passes, and it goes to the portfolio.
+2. A Grade 9 learner designs a clean-up poster. The check catches pale yellow text on white (contrast 1.25:1), the learner fixes it, it passes, and it goes to the portfolio.
 3. HQ opens a poster competition for Grades 7–9. A learner submits, two judges score the entry anonymously, HQ publishes the results, and the winner and their parent are told.
 
 ---
@@ -68,3 +68,15 @@ Phase 2 (Guide) · Weeks 39–40 · Teams A and B · **Status: spec written 22 D
 Note: code keywords and error messages are in English (programming languages use English keywords); challenge text, steps and hints are in English and isiZulu.
 
 Tests: `LumoraCodeTest` (25, shared fixtures), `CodeLabTest` (3), and the core Vitest fixtures (25). Full suite: 575 passing.
+
+## 3b. What 19B delivered (PR #65)
+
+| Spec item | Status |
+|---|---|
+| Design checks | Done. They are written once in `@lumora/core` `design.ts` and mirrored in PHP (`Domain\Workbench\DesignEngine`); both pass the same fixtures (`design.fixtures.json`). The checks are: **inside** (nothing off the artboard); **contrast** (WCAG AA: 4.5:1, or 3:1 for large text, against the shape behind the text); **hierarchy** (headline at least 2× the rest); **roles** (headline, body, call to action, logo); **colours** (at most N, background included); **aligned** (at least N parts share a left edge or centre). Parts that fail are outlined in red. |
+| Design canvas (web and app) | An artboard (poster 600×800, phone 360×720, logo 500×500) with Text, Rectangle, Circle and Icon. Parts can be dragged with 4-unit snapping and alignment guides that snap to other parts' left edges and centres; arrow keys nudge them on the web. A properties panel sets text, size, bold, centring, swatches or a custom colour, position, size, role, layer, copy and delete. **Design checks** update live as the learner works, and **Check my design** marks it on the server. |
+| Creative Design skill | 9 challenges in 3 levels: **Posters** (Fix the poster, which starts with pale text; Big headline; Line it up), **App screens** (Sign-up screen, Readable list, Calm colours), **Brand** (Logo mark, Brand poster, Event flyer). Each has a reference design that the checks pass before seeding. The text is in English and isiZulu. |
+| Safety | Designs are validated on the server: hex colours only, at most 40 parts, sizes and positions within limits, and HTML removed from text. |
+| Portfolio | A design shows as the artwork; a code challenge from 19A now shows its program instead of an empty grid (fix), on web and app. |
+
+Tests: `DesignEngineTest` (8, shared fixtures), `DesignCanvasTest` (2), and the core Vitest fixtures (8). Full suite: 585 passing.

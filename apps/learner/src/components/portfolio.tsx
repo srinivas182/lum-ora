@@ -1,8 +1,9 @@
-import { LAB_MODELS, type LabModel, type Placement, type Scene } from '@lumora/core';
+import { LAB_MODELS, type DesignDoc, type LabModel, type Placement, type Scene } from '@lumora/core';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { EvidenceVideo } from '@/components/workbench/make-player';
+import { DesignView } from '@/components/workbench/design-player';
 import { View2D } from '@/components/workbench/view-2d';
 import { useT } from '@/i18n/use-t';
 import { API_URL, request, type PortfolioProject, type PortfolioView } from '@/lib/api';
@@ -104,6 +105,12 @@ function Project({ p, token, family, locale }: { p: PortfolioProject; token: str
           <View2D scene={p.build.scene as Scene} design={(p.build.design ?? []) as Placement[]} cursor={null} tool={null} weak={[]} testing={false} onCell={() => undefined} label={title} />
         </View>
       )}
+      {p.code && <Text style={styles.code}>{p.code.program}</Text>}
+      {p.design?.artboard && p.design.doc != null && (
+        <View pointerEvents="none" importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ borderRadius: 12, overflow: 'hidden' }}>
+          <DesignView artboard={p.design.artboard} doc={p.design.doc as DesignDoc} />
+        </View>
+      )}
       {p.lab && p.lab.results.length > 0 && (
         <View style={{ gap: 4 }}>
           <View style={styles.tr}>{Object.keys(p.lab.results[0]!).map((k) => <Text key={k} style={[styles.td, styles.bold, { color: c.textMuted }]}>{label(k)}</Text>)}</View>
@@ -158,6 +165,7 @@ export function ParentPortfolioCard({ learnerUuid, name, token }: { learnerUuid:
 }
 
 const styles = StyleSheet.create({
+  code: { fontFamily: 'monospace', fontSize: 12, backgroundColor: '#101828', color: '#A6F4C5', padding: 10, borderRadius: 12 },
   card: { borderWidth: 1, padding: 16, gap: 8 },
   h2: { fontFamily: fontFamily.heading, fontSize: 21 },
   h3: { fontFamily: fontFamily.heading, fontSize: 18 },

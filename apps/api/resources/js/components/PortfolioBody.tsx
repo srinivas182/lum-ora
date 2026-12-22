@@ -5,6 +5,8 @@ import { useEffect, useState } from 'react';
 import { api, type PortfolioProject, type PortfolioView } from '../lib/api';
 import { useLocale, useT } from '../lib/i18n';
 import View2D from './workbench/View2D';
+import { DesignView } from './workbench/DesignPlayer';
+import type { DesignDoc } from '@lumora/core';
 
 const pick = (text: { en: string; zu?: string }, locale: string) => (locale === 'zu' && text.zu ? text.zu : text.en);
 
@@ -105,6 +107,15 @@ function Project({ project: p, world, family }: { project: PortfolioProject; wor
             {p.build?.scene != null && (
                 <div aria-hidden className="pointer-events-none overflow-hidden rounded-2xl" tabIndex={-1}>
                     <View2D scene={p.build.scene as Scene} design={(p.build.design ?? []) as Placement[]} cursor={null} tool={null} weak={[]} testing={false} onCell={() => undefined} label={title} />
+                </div>
+            )}
+
+            {p.code && (
+                <pre className="max-h-64 overflow-auto rounded-2xl bg-slate-900 p-3 font-mono text-xs text-emerald-200">{p.code.program}</pre>
+            )}
+            {p.design?.artboard && p.design.doc != null && (
+                <div aria-hidden className="pointer-events-none mx-auto max-w-sm overflow-hidden rounded-2xl ring-1 ring-slate-200" tabIndex={-1}>
+                    <DesignView artboard={p.design.artboard} doc={p.design.doc as DesignDoc} label={title} />
                 </div>
             )}
 

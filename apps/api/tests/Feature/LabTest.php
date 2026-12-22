@@ -21,7 +21,7 @@ beforeEach(function () {
 
 it('lists Science & Nature with its labs, and never sends the correct answer', function () {
     $skills = collect($this->getJson("{$this->base}/skills", $this->child)->json('data.skills'));
-    expect($skills->pluck('key')->all())->toBe(['engineering', 'science', 'creative', 'coding']);
+    expect($skills->pluck('key')->all())->toBe(['engineering', 'science', 'creative', 'coding', 'design']);
     $show = $this->getJson("{$this->base}/challenges/{$this->pendulum->uuid}?lang=zu", $this->child)->assertOk()->json('data');
     expect($show['engine'])->toBe('lab')->and($show['start'])->toBe(['trials' => [], 'answer' => null])
         ->and($show['scene']['model'])->toBe('pendulum')->and($show['tests'][1]['question'])->toStartWith('Yiluphi')

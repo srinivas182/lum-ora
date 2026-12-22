@@ -60,7 +60,7 @@ it('creates a skill and level, and publishes a challenge only when the reference
     $this->put("/hq/skills/challenges/{$c->uuid}", ['challenge' => $changed])->assertRedirect();
     expect($c->refresh()->version)->toBe(2); // new rules start learners afresh
 
-    $this->get("/hq/skills?challenge={$c->uuid}")->assertOk()->assertInertia(fn ($p) => $p->component('hq/Skills')->where('selected.version', 2)->has('skills', 5));
+    $this->get("/hq/skills?challenge={$c->uuid}")->assertOk()->assertInertia(fn ($p) => $p->component('hq/Skills')->where('selected.version', 2)->has('skills', 6));
 });
 
 it('refuses impossible scenes and bridge tests without a river', function () {

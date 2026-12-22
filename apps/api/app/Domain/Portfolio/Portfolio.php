@@ -42,6 +42,9 @@ final class Portfolio
             return $project + match ($challenge->engine) {
                 'make' => $this->make($learner, $challenge),
                 'lab' => ['lab' => $this->lab($challenge, $snapshot)],
+                // Sprint 19: code shows the program; design shows the artwork.
+                'code' => ['code' => ['kind' => (string) ($challenge->scene['kind'] ?? 'output'), 'program' => (string) ($snapshot['design']['code'] ?? $snapshot['stats']['code'] ?? '')]],
+                'design' => ['design' => ['artboard' => $challenge->scene['artboard'] ?? null, 'doc' => $snapshot['design'] ?? null]],
                 default => ['build' => ['scene' => $snapshot['scene'] ?? null, 'design' => $snapshot['design'] ?? null, 'stats' => $snapshot['stats'] ?? null]],
             };
         })->filter()->values()->all();
