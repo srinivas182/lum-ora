@@ -18,18 +18,18 @@ final class TeachPortalController extends Controller
     public function index(Request $request): Response|RedirectResponse
     {
         $user = $request->user();
-        if (! $user instanceof User || ! $user->hasRole(Role::Teacher->value)) {
+        if (! $user instanceof User || ! $user->hasAnyRole([Role::Teacher->value, Role::Mentor->value])) {
             return redirect('/sign-in');
         }
 
-        return Inertia::render('teach/Apply', ['name' => $user->name]);
+        return Inertia::render('teach/Apply', ['name' => $user->name, 'kind' => $user->hasRole(Role::Mentor->value) ? 'mentor' : 'teacher']);
     }
 
     /** The live lesson room for the teacher (Sprint 17C). */
     public function room(Request $request, string $lesson): Response|RedirectResponse
     {
         $user = $request->user();
-        if (! $user instanceof User || ! $user->hasRole(Role::Teacher->value)) {
+        if (! $user instanceof User || ! $user->hasAnyRole([Role::Teacher->value, Role::Mentor->value])) {
             return redirect('/sign-in');
         }
 

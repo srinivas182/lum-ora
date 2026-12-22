@@ -29,19 +29,23 @@ final class HqTeachersController extends Controller
     {
         Gate::authorize('hq.teachers');
         $show = (string) $request->query('show', 'submitted');
-        $q = TeacherProfile::query()->with('user')->latest('updated_at');
+        $selected = $request->integer('t');
+        $current = $selected > 0 ? TeacherProfile::query()->with('user')->find($selected) : null;
+        // Sprint 20A: teachers and mentors are vetted on the same page.
+        $kind = $current !== null ? $current->kind : ($request->query('kind') === 'mentor' ? 'mentor' : 'teacher');
+        $q = TeacherProfile::query()->with('user')->where('kind', $kind)->latest('updated_at');
         if ($show !== 'all') {
             $q->where('status', $show);
         }
-        $selected = $request->integer('t');
-        $current = $selected > 0 ? TeacherProfile::query()->with('user')->find($selected) : null;
 
         return Inertia::render('hq/Teachers', [
             'show' => $show,
-            'counts' => TeacherProfile::query()->selectRaw('status, count(*) as n')->groupBy('status')->pluck('n', 'status'),
+            'kind' => $kind,
+            'kindCounts' => TeacherProfile::query()->where('status', 'submitted')->selectRaw('kind, count(*) as n')->groupBy('kind')->pluck('n', 'kind'),
+            'counts' => TeacherProfile::query()->where('kind', $kind)->selectRaw('status, count(*) as n')->groupBy('status')->pluck('n', 'status'),
             'teachers' => $q->limit(200)->get()->map(fn (TeacherProfile $p): array => ['id' => $p->id, 'name' => $p->display_name ?? $p->user->name, 'status' => $p->status, 'submitted_at' => $p->submitted_at?->toDateString(), 'province' => $p->province]),
             'current' => $current === null ? null : $this->onboarding->view($current, true),
-            'criteria' => TeacherOnboarding::DEMO_CRITERIA,
+            'criteria' => $current !== null ? TeacherOnboarding::criteria($current) : ($kind === 'mentor' ? TeacherOnboarding::INTRO_CRITERIA : TeacherOnboarding::DEMO_CRITERIA),
             'canDecide' => Gate::allows('hq.teachers'),
         ]);
     }

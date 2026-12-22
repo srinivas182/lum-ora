@@ -85,7 +85,7 @@ final class PortalAuthController extends Controller
         ]);
 
         // Parents, teens with their own login, and School Hub staff (Sprint 10D). HQ staff use /hq.
-        $parentsOnly = fn (?User $u): bool => $u !== null && $this->accounts->canUseCodeSignIn($u) && $u->hasAnyRole([Role::Parent->value, Role::Learner->value, Role::SchoolAdmin->value, Role::SchoolEducator->value, Role::Teacher->value, Role::Judge->value]);
+        $parentsOnly = fn (?User $u): bool => $u !== null && $this->accounts->canUseCodeSignIn($u) && $u->hasAnyRole([Role::Parent->value, Role::Learner->value, Role::SchoolAdmin->value, Role::SchoolEducator->value, Role::Teacher->value, Role::Mentor->value, Role::Judge->value]);
 
         if (! empty($data['verification_token'])) {
             $verified = $this->otp->redeem($data['verification_token'], OtpPurpose::SignIn);
@@ -107,7 +107,7 @@ final class PortalAuthController extends Controller
         $home = match (true) {
             $user->hasRole(Role::Parent->value) => '/parent',
             $user->hasRole(Role::Learner->value) => '/learn',
-            $user->hasRole(Role::Teacher->value) => '/teach',
+            $user->hasRole(Role::Teacher->value), $user->hasRole(Role::Mentor->value) => '/teach',
             $user->hasRole(Role::Judge->value) => '/judge',
             default => '/school',
         };
@@ -126,7 +126,7 @@ final class PortalAuthController extends Controller
             'password' => ['nullable', 'string', Password::defaults()],
             'locale' => ['nullable', 'in:en,zu'],
             'accept_terms' => ['accepted'],
-            'role' => ['nullable', 'in:parent,teacher'],
+            'role' => ['nullable', 'in:parent,teacher,mentor'],
         ]);
 
         $verified = $this->otp->redeem($data['verification_token'], OtpPurpose::SignUp);
@@ -145,8 +145,13 @@ final class PortalAuthController extends Controller
         }
 
         $details = ['name' => $data['name'], 'email' => $email, 'phone' => $phone, 'password' => $data['password'] ?? null, 'locale' => $data['locale'] ?? 'en'];
-        $teacher = ($data['role'] ?? 'parent') === 'teacher';
-        $user = $teacher ? $this->accounts->registerTeacher($verified, $details) : $this->accounts->registerParent($verified, $details);
+        $role = $data['role'] ?? 'parent';
+        $teacher = in_array($role, ['teacher', 'mentor'], true);
+        $user = match ($role) {
+            'teacher' => $this->accounts->registerTeacher($verified, $details),
+            'mentor' => $this->accounts->registerMentor($verified, $details),
+            default => $this->accounts->registerParent($verified, $details),
+        };
 
         Auth::guard('web')->login($user);
         $request->session()->regenerate();

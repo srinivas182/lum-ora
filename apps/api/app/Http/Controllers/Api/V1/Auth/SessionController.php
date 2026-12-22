@@ -39,7 +39,7 @@ final class SessionController extends Controller
             'locale' => ['nullable', 'in:en,zu'],
             'accept_terms' => ['accepted'],
             'device_name' => ['nullable', 'string', 'max:80'],
-            'role' => ['nullable', 'in:parent,teacher'],
+            'role' => ['nullable', 'in:parent,teacher,mentor'],
         ]);
 
         $verified = $this->otp->redeem($data['verification_token'], OtpPurpose::SignUp);
@@ -63,7 +63,11 @@ final class SessionController extends Controller
         }
 
         $details = ['name' => $data['name'], 'email' => $email, 'phone' => $phone, 'password' => $data['password'] ?? null, 'locale' => $data['locale'] ?? 'en'];
-        $user = ($data['role'] ?? 'parent') === 'teacher' ? $this->accounts->registerTeacher($verified, $details) : $this->accounts->registerParent($verified, $details);
+        $user = match ($data['role'] ?? 'parent') {
+            'teacher' => $this->accounts->registerTeacher($verified, $details),
+            'mentor' => $this->accounts->registerMentor($verified, $details), // Sprint 20A
+            default => $this->accounts->registerParent($verified, $details),
+        };
         $this->accounts->recordLogin($user, 'register', 'app');
 
         return response()->json([

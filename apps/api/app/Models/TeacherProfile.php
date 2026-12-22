@@ -32,6 +32,12 @@ use Illuminate\Support\Carbon;
  * @property ?int $decided_by_user_id
  * @property ?Carbon $on_duty_until
  * @property ?string $decision_note
+ * @property string $kind teacher or mentor (Sprint 20A)
+ * @property ?string $job_title
+ * @property ?string $organisation
+ * @property list<string>|null $areas
+ * @property list<string>|null $careers
+ * @property bool $volunteer
  * @property-read User $user
  */
 class TeacherProfile extends Model
@@ -40,7 +46,7 @@ class TeacherProfile extends Model
 
     protected function casts(): array
     {
-        return ['subjects' => 'array', 'grades' => 'array', 'languages' => 'array', 'demo_scores' => 'array', 'submitted_at' => 'datetime', 'decided_at' => 'datetime', 'on_duty_until' => 'datetime'];
+        return ['subjects' => 'array', 'grades' => 'array', 'languages' => 'array', 'demo_scores' => 'array', 'areas' => 'array', 'careers' => 'array', 'volunteer' => 'boolean', 'submitted_at' => 'datetime', 'decided_at' => 'datetime', 'on_duty_until' => 'datetime'];
     }
 
     /** @return BelongsTo<User, $this> */

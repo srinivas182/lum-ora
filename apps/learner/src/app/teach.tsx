@@ -13,8 +13,10 @@ interface Doc { kind: string; label: string; uploaded: boolean; id?: number; nam
 interface Profile {
   status: string; display_name: string | null; bio: string | null; subjects: string[]; grades: string[]; languages: string[]; province: string | null; hourly_rate: number | null;
   sace_number: string | null; demo_url: string | null; demo_notes: string | null; decision_note: string | null; documents: Doc[]; missing: string[];
+  // Sprint 20A: mentors.
+  kind: 'teacher' | 'mentor'; job_title: string | null; organisation: string | null; areas: string[]; careers: string[]; volunteer: boolean;
 }
-interface Options { subjects: { code: string; name: string }[]; grades: { code: string; name: string }[]; languages: string[]; provinces: Record<string, string>; rate: { min: number; max: number }; max_mb: number }
+interface Options { subjects: { code: string; name: string }[]; grades: { code: string; name: string }[]; languages: string[]; provinces: Record<string, string>; rate: { min: number; max: number }; max_mb: number; areas: { key: string; name: string; icon: string }[]; careers: { slug: string; title: string }[] }
 interface Payload { profile: Profile; options: Options }
 
 const LANG: Record<string, string> = { en: 'English', zu: 'isiZulu', xh: 'isiXhosa', af: 'Afrikaans', st: 'Sesotho', tn: 'Setswana', nso: 'Sepedi', ts: 'Xitsonga', ss: 'siSwati', ve: 'Tshivenda', nr: 'isiNdebele' };
@@ -27,6 +29,13 @@ const STATUS: Record<string, string> = {
   suspended: 'Your teaching on Lumora is paused. Please contact support.',
 };
 const STEPS = ['About you', 'What you teach', 'Documents', 'Demo lesson'];
+// Sprint 20A: mentors apply on the same screen, with their own steps and wording (same as the website).
+const MENTOR_STEPS = ['About you', 'What you can talk about', 'Documents', 'Intro call'];
+const MENTOR_STATUS: Record<string, string> = {
+  submitted: 'Application sent. The Lumora team is checking your documents and will set up a short intro call, usually within 5 working days.',
+  approved: 'You’re approved to mentor on Lumora. Learners aged 13–18 can find you. Set your free times below.',
+  suspended: 'Your mentoring on Lumora is paused. Please contact support.',
+};
 
 /**
  * The teacher's application (Sprint 16B), the same steps as the website:
@@ -42,8 +51,11 @@ export default function TeachScreen() {
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [careerQuery, setCareerQuery] = useState('');
 
   const load = (p: Payload) => { setData(p); setForm(p.profile); };
+  const mentor = form?.kind === 'mentor';
+  const steps = mentor ? MENTOR_STEPS : STEPS;
   useEffect(() => {
     request<{ data: Payload }>('GET', '/teacher/profile', undefined, guardianToken).then((r) => load(r.data)).catch((e) => setError(messageOf(e)));
   }, [guardianToken]);
@@ -60,6 +72,7 @@ export default function TeachScreen() {
     const r = await request<{ data: Payload }>('PUT', '/teacher/profile', {
       display_name: form.display_name, bio: form.bio, subjects: form.subjects, grades: form.grades, languages: form.languages, province: form.province,
       hourly_rate: form.hourly_rate, sace_number: form.sace_number, demo_url: form.demo_url, demo_notes: form.demo_notes,
+      ...(mentor ? { job_title: form.job_title, organisation: form.organisation, areas: form.areas, careers: form.careers, volunteer: form.volunteer } : {}),
     }, guardianToken);
     load(r.data);
     setNote('Saved.');
@@ -77,7 +90,7 @@ export default function TeachScreen() {
   const toggle = (list: string[], v: string) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
   const chips = (title: string, items: [string, string][], value: string[], onToggle: (v: string) => void, disabled = false) => (
     <View style={{ gap: 6 }}>
-      <Text style={styles.label}>{title}</Text>
+      {!!title && <Text style={styles.label}>{title}</Text>}
       <View style={styles.wrap}>
         {items.map(([k, label]) => (
           <Pressable key={k} accessibilityRole="button" accessibilityState={{ selected: value.includes(k), disabled }} disabled={disabled} onPress={() => onToggle(k)}
@@ -93,17 +106,17 @@ export default function TeachScreen() {
     <SafeAreaView style={styles.safe}>
       <ScrollView contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
         <View style={styles.header}>
-          <Text style={styles.brand} accessibilityRole="header">Teach on Lumora</Text>
+          <Text style={styles.brand} accessibilityRole="header">{mentor ? 'Mentor on Lumora' : 'Teach on Lumora'}</Text>
           <Pressable accessibilityRole="button" onPress={() => void signOut()}><Text style={styles.link}>Sign out</Text></Pressable>
         </View>
         <Text style={styles.small}>{account?.name}</Text>
         {data && form && (
           <View style={{ gap: 14 }}>
-            <Notice tone={form.status === 'approved' ? 'success' : ['rejected', 'suspended'].includes(form.status) ? 'error' : 'info'}>{STATUS[form.status] ?? ''}</Notice>
+            <Notice tone={form.status === 'approved' ? 'success' : ['rejected', 'suspended'].includes(form.status) ? 'error' : 'info'}>{(mentor ? MENTOR_STATUS[form.status] : undefined) ?? STATUS[form.status] ?? ''}</Notice>
             {form.status === 'approved' && <Teaching token={guardianToken} />}
             {!!form.decision_note && ['changes_requested', 'rejected', 'suspended'].includes(form.status) && <Notice tone="info">{`Note from Lumora: ${form.decision_note}`}</Notice>}
             <View style={styles.wrap}>
-              {STEPS.map((s, i) => (
+              {steps.map((s, i) => (
                 <Pressable key={s} accessibilityRole="tab" accessibilityState={{ selected: step === i }} onPress={() => setStep(i)} style={[styles.chip, step === i && styles.stepOn]}>
                   <Text style={[styles.chipText, step === i && { color: '#FFFFFF' }]}>{i + 1}. {s}</Text>
                 </Pressable>
@@ -115,14 +128,37 @@ export default function TeachScreen() {
             {step === 0 && (
               <View style={styles.card}>
                 <Field label="Name learners will see"><Input editable={editable} value={form.display_name ?? ''} maxLength={120} onChangeText={(v) => setForm({ ...form, display_name: v })} /></Field>
-                <Field label="About you" hint="Your teaching experience and how you help learners."><Input multiline value={form.bio ?? ''} maxLength={1200} onChangeText={(v) => setForm({ ...form, bio: v })} style={{ minHeight: 110 }} /></Field>
+                {mentor && <Field label="What you do" hint="For example: Civil engineer, Nurse, Graphic designer."><Input editable={editable} value={form.job_title ?? ''} maxLength={120} onChangeText={(v) => setForm({ ...form, job_title: v })} /></Field>}
+                {mentor && <Field label="Where you work or study (optional)"><Input editable={editable} value={form.organisation ?? ''} maxLength={120} onChangeText={(v) => setForm({ ...form, organisation: v || null })} /></Field>}
+                <Field label={mentor ? 'Your story' : 'About you'} hint={mentor ? 'How you got where you are, and what you wish you had known at 15.' : 'Your teaching experience and how you help learners.'}><Input multiline value={form.bio ?? ''} maxLength={1200} onChangeText={(v) => setForm({ ...form, bio: v })} style={{ minHeight: 110 }} /></Field>
                 {chips('Province', Object.entries(data.options.provinces), form.province ? [form.province] : [], (v) => setForm({ ...form, province: v }), !editable)}
-                <Field label="SACE registration number" hint="We check it against your certificate."><Input editable={editable} keyboardType="number-pad" value={form.sace_number ?? ''} maxLength={12} onChangeText={(v) => setForm({ ...form, sace_number: v.replace(/\D/g, '') })} /></Field>
+                {!mentor && <Field label="SACE registration number" hint="We check it against your certificate."><Input editable={editable} keyboardType="number-pad" value={form.sace_number ?? ''} maxLength={12} onChangeText={(v) => setForm({ ...form, sace_number: v.replace(/\D/g, '') })} /></Field>}
                 <Button label="Save and continue" loading={busy} onPress={() => void save(1)} />
               </View>
             )}
 
-            {step === 1 && (
+            {step === 1 && mentor && (
+              <View style={styles.card}>
+                {chips('Strength areas you can talk about (up to 4)', data.options.areas.map((a) => [a.key, `${a.icon} ${a.name}`]), form.areas, (v) => setForm({ ...form, areas: toggle(form.areas, v).slice(0, 4) }), !editable)}
+                {chips('Careers you know well (tap to remove)', form.careers.map((c) => [c, data.options.careers.find((x) => x.slug === c)?.title ?? c]), form.careers, (v) => setForm({ ...form, careers: form.careers.filter((x) => x !== v) }))}
+                {form.careers.length < 6 && (
+                  <View style={{ gap: 6 }}>
+                    <Field label="Add a career"><Input value={careerQuery} placeholder="Type to search" onChangeText={setCareerQuery} /></Field>
+                    {careerQuery.trim().length > 1 && chips('', data.options.careers.filter((c) => !form.careers.includes(c.slug) && c.title.toLowerCase().includes(careerQuery.trim().toLowerCase())).slice(0, 8).map((c) => [c.slug, c.title]), [], (v) => { setForm({ ...form, careers: [...form.careers, v] }); setCareerQuery(''); })}
+                  </View>
+                )}
+                {chips('Languages you speak', data.options.languages.map((l) => [l, LANG[l] ?? l]), form.languages, (v) => setForm({ ...form, languages: toggle(form.languages, v) }))}
+                {chips('Volunteer or paid', [['volunteer', 'Volunteer (free for families)'], ['paid', 'Paid, like lessons']], [form.volunteer ? 'volunteer' : 'paid'], (v) => setForm({ ...form, volunteer: v === 'volunteer', hourly_rate: v === 'volunteer' ? null : form.hourly_rate }))}
+                {!form.volunteer && (
+                  <Field label={`Your rate per hour (R${data.options.rate.min}–R${data.options.rate.max})`} hint="A 30-minute session costs half.">
+                    <Input keyboardType="number-pad" value={form.hourly_rate?.toString() ?? ''} onChangeText={(v) => setForm({ ...form, hourly_rate: v ? Number(v.replace(/\D/g, '')) : null })} />
+                  </Field>
+                )}
+                <Button label="Save and continue" loading={busy} onPress={() => void save(2)} />
+              </View>
+            )}
+
+            {step === 1 && !mentor && (
               <View style={styles.card}>
                 {chips('Subjects (up to 8)', data.options.subjects.map((s) => [s.code, s.name]), form.subjects, (v) => setForm({ ...form, subjects: toggle(form.subjects, v) }), !editable)}
                 {chips('Grades', data.options.grades.map((g) => [g.code, g.name]), form.grades, (v) => setForm({ ...form, grades: toggle(form.grades, v) }), !editable)}
@@ -149,7 +185,16 @@ export default function TeachScreen() {
               </View>
             )}
 
-            {step === 3 && (
+            {step === 3 && mentor && (
+              <View style={styles.card}>
+                <Text style={styles.small}>After you send your application, the Lumora team will set up a short video call (about 20 minutes) to get to know you and talk about keeping young people safe.</Text>
+                <Text style={styles.small}>• Learners are aged 13–18, and every booking is approved by their parent.{'\n'}• Sessions happen only in the Lumora room and are recorded. Never share phone numbers, emails or social media.{'\n'}• After each session you write short notes and next steps.</Text>
+                {editable && form.missing.length > 0 && <Notice tone="info">{`Still needed: ${form.missing.join(', ')}.`}</Notice>}
+                {editable && <Button label="Send my application" loading={busy} disabled={form.missing.length > 0} onPress={() => void submit()} />}
+              </View>
+            )}
+
+            {step === 3 && !mentor && (
               <View style={styles.card}>
                 <Text style={styles.small}>Record a 5–10 minute lesson for one of your grades, as if a learner were with you. Upload it as an unlisted video (YouTube, Vimeo, Google Drive or OneDrive) and paste the link.</Text>
                 <Field label="Demo lesson link"><Input editable={editable} autoCapitalize="none" keyboardType="url" value={form.demo_url ?? ''} placeholder="https://" onChangeText={(v) => setForm({ ...form, demo_url: v || null })} /></Field>

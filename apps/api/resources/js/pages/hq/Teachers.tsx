@@ -7,10 +7,11 @@ interface Doc { kind: string; label: string; uploaded: boolean; id?: number; nam
 interface Teacher {
     id: number; status: string; display_name: string | null; bio: string | null; subject_names: string[]; grade_names: string[]; languages: string[]; province: string | null;
     hourly_rate: number | null; sace_number: string | null; demo_url: string | null; demo_notes: string | null; submitted_at: string | null; decision_note: string | null;
+    kind: 'teacher' | 'mentor'; job_title: string | null; organisation: string | null; areas: string[]; career_names: string[]; volunteer: boolean;
     documents: Doc[]; missing: string[]; demo_scores: Record<string, number> | null; demo_review_note: string | null; user: { name: string; email: string | null; phone: string | null; joined: string | null };
 }
 interface Props {
-    show: string; counts: Record<string, number>; teachers: { id: number; name: string; status: string; submitted_at: string | null; province: string | null }[];
+    show: string; kind: 'teacher' | 'mentor'; kindCounts: Record<string, number>; counts: Record<string, number>; teachers: { id: number; name: string; status: string; submitted_at: string | null; province: string | null }[];
     current: Teacher | null; criteria: Record<string, string>; canDecide: boolean;
 }
 
@@ -22,17 +23,29 @@ const LABEL: Record<string, string> = { draft: 'Not sent yet', submitted: 'To re
  * (every view is logged), accept or reject it, score the demo lesson on four
  * parts, then approve, ask for changes, reject or suspend.
  */
-export default function Teachers({ show, counts, teachers, current, criteria }: Props) {
+export default function Teachers({ show, kind, kindCounts, counts, teachers, current, criteria }: Props) {
+    const mentor = kind === 'mentor';
     return (
-        <HqLayout title="Teachers">
+        <HqLayout title={mentor ? 'Mentors' : 'Teachers'}>
             <div className="max-w-6xl space-y-5">
+                {/* Sprint 20A: mentors are vetted on the same page. */}
+                <div className="flex gap-2" role="tablist" aria-label="Teachers or mentors">
+                    {(['teacher', 'mentor'] as const).map((k) => (
+                        <button key={k} type="button" role="tab" aria-selected={kind === k} onClick={() => router.get('/hq/teachers', { kind: k, show })}
+                            className={`rounded-xl px-4 py-2 font-display font-extrabold ${kind === k ? 'bg-lumora-yellow' : 'bg-white ring-1 ring-lumora-line'}`}>{k === 'mentor' ? 'Mentors' : 'Teachers'}{kindCounts[k] ? ` · ${kindCounts[k]} to review` : ''}</button>
+                    ))}
+                </div>
+                {mentor ? (
+                    <p className="text-lumora-muted">Check the ID matches the name, the police clearance is less than 6 months old and the proof of work or study fits what they say they do. Hold a 20-minute intro call and score it; approve only when every document is accepted and each part scores at least 3. Opening a document is logged.</p>
+                ) : (
                 <p className="text-lumora-muted">
                     Check every document against the teacher's details: ID matches the name, the qualification is real, the SACE number is on the certificate and the SACE register, and the police
                     clearance is less than 6 months old. Approve only when every document is accepted and each part of the demo lesson scores at least 3. Opening a document is logged.
                 </p>
+                )}
                 <div className="flex flex-wrap gap-2">
                     {TABS.map(([k, l]) => (
-                        <button key={k} type="button" onClick={() => router.get('/hq/teachers', { show: k })}
+                        <button key={k} type="button" onClick={() => router.get('/hq/teachers', { kind, show: k })}
                             className={`rounded-full px-4 py-1 text-sm font-bold ${show === k ? 'bg-lumora-charcoal text-white' : 'bg-slate-100'}`}>{l}{k !== 'all' && counts[k] ? ` (${counts[k]})` : ''}</button>
                     ))}
                 </div>
@@ -40,7 +53,7 @@ export default function Teachers({ show, counts, teachers, current, criteria }: 
                     <nav aria-label="Applications" className="space-y-1">
                         {teachers.length === 0 && <p className="text-sm text-lumora-muted">None here.</p>}
                         {teachers.map((t) => (
-                            <button key={t.id} type="button" onClick={() => router.get('/hq/teachers', { show, t: t.id }, { preserveScroll: true })}
+                            <button key={t.id} type="button" onClick={() => router.get('/hq/teachers', { kind, show, t: t.id }, { preserveScroll: true })}
                                 className={`block w-full rounded-xl px-3 py-2 text-left text-sm ${current?.id === t.id ? 'bg-lumora-charcoal text-white' : 'hover:bg-slate-100'}`}>
                                 <span className="font-semibold">{t.name}</span><br /><span className="text-xs opacity-80">{LABEL[t.status]}{t.submitted_at ? ` · sent ${t.submitted_at}` : ''}</span>
                             </button>
@@ -64,6 +77,15 @@ function Detail({ t, criteria }: { t: Teacher; criteria: Record<string, string> 
             <Card>
                 <h2 className="font-display text-xl font-extrabold">{t.display_name}</h2>
                 <p className="text-sm text-lumora-muted">{LABEL[t.status]} · account {t.user.name} · {t.user.phone ?? ''} {t.user.email ?? ''} · joined {t.user.joined}</p>
+                {t.kind === 'mentor' ? (
+                <dl className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
+                    <div><dt className="font-bold">Works as</dt><dd>{t.job_title ?? '—'}{t.organisation ? ` · ${t.organisation}` : ''}</dd></div>
+                    <div><dt className="font-bold">Strength areas</dt><dd>{t.areas.join(', ') || '—'}</dd></div>
+                    <div><dt className="font-bold">Careers</dt><dd>{t.career_names.join(', ') || '—'}</dd></div>
+                    <div><dt className="font-bold">Languages</dt><dd>{t.languages.join(', ') || '—'}</dd></div>
+                    <div><dt className="font-bold">Province · rate</dt><dd>{t.province ?? '—'} · {t.volunteer ? 'Volunteer (free)' : t.hourly_rate ? `R${t.hourly_rate}/hour` : '—'}</dd></div>
+                </dl>
+                ) : (
                 <dl className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
                     <div><dt className="font-bold">Subjects</dt><dd>{t.subject_names.join(', ') || '—'}</dd></div>
                     <div><dt className="font-bold">Grades</dt><dd>{t.grade_names.join(', ') || '—'}</dd></div>
@@ -71,6 +93,7 @@ function Detail({ t, criteria }: { t: Teacher; criteria: Record<string, string> 
                     <div><dt className="font-bold">Province · rate</dt><dd>{t.province ?? '—'} · {t.hourly_rate ? `R${t.hourly_rate}/hour` : '—'}</dd></div>
                     <div><dt className="font-bold">SACE number</dt><dd>{t.sace_number ?? '—'}</dd></div>
                 </dl>
+                )}
                 {t.bio && <p className="mt-3 text-sm">{t.bio}</p>}
                 {t.missing.length > 0 && <div className="mt-3"><Alert tone="warning">Missing: {t.missing.join(', ')}.</Alert></div>}
             </Card>
@@ -100,9 +123,9 @@ function Detail({ t, criteria }: { t: Teacher; criteria: Record<string, string> 
             </Card>
 
             <Card>
-                <h3 className="font-display text-lg font-extrabold">Demo lesson</h3>
-                {t.demo_url ? <a href={t.demo_url} target="_blank" rel="noreferrer noopener" className="font-bold underline">{t.demo_url}</a> : <p className="text-sm">No link yet.</p>}
-                {t.demo_notes && <p className="text-sm text-lumora-muted">{t.demo_notes}</p>}
+                <h3 className="font-display text-lg font-extrabold">{t.kind === 'mentor' ? 'Intro call' : 'Demo lesson'}</h3>
+                {t.kind === 'mentor' ? <p className="text-sm text-lumora-muted">Score the 20-minute video call you held with the mentor.</p> : t.demo_url ? <a href={t.demo_url} target="_blank" rel="noreferrer noopener" className="font-bold underline">{t.demo_url}</a> : <p className="text-sm">No link yet.</p>}
+                {t.kind !== 'mentor' && t.demo_notes && <p className="text-sm text-lumora-muted">{t.demo_notes}</p>}
                 <div className="mt-3 grid gap-3 sm:grid-cols-2">
                     {Object.entries(criteria).map(([k, label]) => (
                         <fieldset key={k}>
@@ -123,7 +146,7 @@ function Detail({ t, criteria }: { t: Teacher; criteria: Record<string, string> 
             <Card>
                 <h3 className="font-display text-lg font-extrabold">Decision</h3>
                 {t.decision_note && <p className="text-sm text-lumora-muted">Last note: {t.decision_note}</p>}
-                <Field label="Note to the teacher (needed for changes or rejection)" htmlFor="note"><TextInput id="note" value={note} maxLength={1000} onChange={(e) => setNote(e.target.value)} /></Field>
+                <Field label={`Note to the ${t.kind} (needed for changes or rejection)`} htmlFor="note"><TextInput id="note" value={note} maxLength={1000} onChange={(e) => setNote(e.target.value)} /></Field>
                 <div className="mt-3 flex flex-wrap gap-2">
                     <Button onClick={() => decide('approve')}>Approve</Button>
                     <Button variant="ghost" onClick={() => decide('changes')}>Ask for changes</Button>

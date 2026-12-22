@@ -9,8 +9,10 @@ interface Profile {
     id: number; status: string; display_name: string | null; bio: string | null; subjects: string[]; grades: string[]; languages: string[];
     province: string | null; hourly_rate: number | null; sace_number: string | null; demo_url: string | null; demo_notes: string | null;
     submitted_at: string | null; decided_at: string | null; decision_note: string | null; documents: Doc[]; missing: string[];
+    // Sprint 20A: mentors.
+    kind: 'teacher' | 'mentor'; job_title: string | null; organisation: string | null; areas: string[]; careers: string[]; career_names: string[]; volunteer: boolean;
 }
-interface Options { subjects: { code: string; name: string }[]; grades: { code: string; name: string }[]; languages: string[]; provinces: Record<string, string>; rate: { min: number; max: number }; max_mb: number }
+interface Options { subjects: { code: string; name: string }[]; grades: { code: string; name: string }[]; languages: string[]; provinces: Record<string, string>; rate: { min: number; max: number }; max_mb: number; areas: { key: string; name: string; icon: string }[]; careers: { slug: string; title: string }[] }
 interface Payload { profile: Profile; options: Options }
 
 const LANG: Record<string, string> = { en: 'English', zu: 'isiZulu', xh: 'isiXhosa', af: 'Afrikaans', st: 'Sesotho', tn: 'Setswana', nso: 'Sepedi', ts: 'Xitsonga', ss: 'siSwati', ve: 'Tshivenda', nr: 'isiNdebele' };
@@ -23,13 +25,24 @@ const STATUS: Record<string, { tone: 'info' | 'success' | 'warning' | 'error'; t
     suspended: { tone: 'error', text: 'Your teaching on Lumora is paused. Please contact support.' },
 };
 const STEPS = ['About you', 'What you teach', 'Documents', 'Demo lesson'];
+// Sprint 20A: mentors apply in the same portal, with their own steps and wording.
+const MENTOR_STEPS = ['About you', 'What you can talk about', 'Documents', 'Intro call'];
+const MENTOR_STATUS: Record<string, string> = {
+    draft: 'Complete the four steps, then send your application.',
+    submitted: 'Application sent. The Lumora team is checking your documents and will set up a short intro call, usually within 5 working days.',
+    approved: 'You’re approved to mentor on Lumora. Learners aged 13–18 can find you. Set your free times below.',
+    suspended: 'Your mentoring on Lumora is paused. Please contact support.',
+};
 
 /**
  * The teacher portal (Sprint 16B), the same steps as the app: profile, what
  * you teach and your rate, four vetting documents, a demo lesson link, then
  * send. Documents are encrypted and only Lumora's vetting team can open them.
  */
-export default function Apply({ name }: { name: string }) {
+export default function Apply({ name, kind = 'teacher' }: { name: string; kind?: 'teacher' | 'mentor' }) {
+    const mentor = kind === 'mentor';
+    const steps = mentor ? MENTOR_STEPS : STEPS;
+    const [careerPick, setCareerPick] = useState('');
     const [data, setData] = useState<Payload | null>(null);
     const [form, setForm] = useState<Profile | null>(null);
     const [step, setStep] = useState(0);
@@ -52,6 +65,7 @@ export default function Apply({ name }: { name: string }) {
         const r = await api<{ data: Payload }>('PUT', '/api/v1/teacher/profile', {
             display_name: form.display_name, bio: form.bio, subjects: form.subjects, grades: form.grades, languages: form.languages, province: form.province,
             hourly_rate: form.hourly_rate, sace_number: form.sace_number, demo_url: form.demo_url, demo_notes: form.demo_notes,
+            ...(mentor ? { job_title: form.job_title, organisation: form.organisation, areas: form.areas, careers: form.careers, volunteer: form.volunteer } : {}),
         });
         load(r.data);
         setSaved('Saved.');
@@ -67,11 +81,11 @@ export default function Apply({ name }: { name: string }) {
 
     return (
         <>
-            <Head title="Teach on Lumora" />
+            <Head title={mentor ? 'Mentor on Lumora' : 'Teach on Lumora'} />
             <div className="min-h-screen bg-lumora-canvas">
                 <header className="sticky top-0 z-10 border-b border-lumora-line bg-white/85 backdrop-blur">
                     <div className="mx-auto flex h-16 max-w-4xl items-center justify-between gap-4 px-5">
-                        <span className="flex items-center gap-3"><Logo size={30} /><span className="font-display font-extrabold">Teach on Lumora</span></span>
+                        <span className="flex items-center gap-3"><Logo size={30} /><span className="font-display font-extrabold">{mentor ? 'Mentor on Lumora' : 'Teach on Lumora'}</span></span>
                         <div className="flex items-center gap-3">
                             <span className="hidden text-sm font-bold md:inline">{name}</span>
                             <button type="button" onClick={() => router.post('/sign-out')} className="rounded-full px-3 py-2 text-sm font-bold text-lumora-muted ring-1 ring-lumora-line">Sign out</button>
@@ -81,12 +95,12 @@ export default function Apply({ name }: { name: string }) {
                 <main id="lm-main" className="mx-auto max-w-4xl space-y-6 px-5 py-8">
                     {data && form && (
                         <>
-                            <Alert tone={STATUS[form.status]?.tone ?? 'info'}>{STATUS[form.status]?.text}</Alert>
+                            <Alert tone={STATUS[form.status]?.tone ?? 'info'}>{(mentor ? MENTOR_STATUS[form.status] : undefined) ?? STATUS[form.status]?.text}</Alert>
                             {form.status === 'approved' && <Teaching />}
                             {form.decision_note && ['changes_requested', 'rejected', 'suspended'].includes(form.status) && <Card><p className="font-bold">Note from Lumora</p><p>{form.decision_note}</p></Card>}
-                            <Steps current={step + 1} total={STEPS.length} label={`Step ${step + 1} of ${STEPS.length}: ${STEPS[step]}`} />
+                            <Steps current={step + 1} total={steps.length} label={`Step ${step + 1} of ${steps.length}: ${steps[step]}`} />
                             <nav className="flex flex-wrap gap-2" aria-label="Application steps">
-                                {STEPS.map((s, i) => (
+                                {steps.map((s, i) => (
                                     <button key={s} type="button" onClick={() => setStep(i)} aria-current={step === i ? 'step' : undefined}
                                         className={`rounded-full px-4 py-1 text-sm font-bold ${step === i ? 'bg-lumora-charcoal text-white' : 'bg-white ring-1 ring-lumora-line'}`}>{i + 1}. {s}</button>
                                 ))}
@@ -98,7 +112,9 @@ export default function Apply({ name }: { name: string }) {
                                 <Card>
                                     <div className="space-y-4">
                                         <Field label="Name learners will see" htmlFor="dn"><TextInput id="dn" disabled={!editable} value={form.display_name ?? ''} maxLength={120} onChange={(e) => setForm({ ...form, display_name: e.target.value })} /></Field>
-                                        <Field label="About you" htmlFor="bio" hint="Your teaching experience and how you help learners. Up to 1,200 characters.">
+                                        {mentor && <Field label="What you do" htmlFor="jt" hint="For example: Civil engineer, Nurse, Graphic designer, Electrician, Final-year BCom student."><TextInput id="jt" disabled={!editable} value={form.job_title ?? ''} maxLength={120} onChange={(e) => setForm({ ...form, job_title: e.target.value })} /></Field>}
+                                        {mentor && <Field label="Where you work or study (optional)" htmlFor="org"><TextInput id="org" disabled={!editable} value={form.organisation ?? ''} maxLength={120} onChange={(e) => setForm({ ...form, organisation: e.target.value || null })} /></Field>}
+                                        <Field label={mentor ? 'Your story' : 'About you'} htmlFor="bio" hint={mentor ? 'How you got where you are, and what you wish you had known at 15. Up to 1,200 characters.' : 'Your teaching experience and how you help learners. Up to 1,200 characters.'}>
                                             <textarea id="bio" value={form.bio ?? ''} maxLength={1200} rows={5} onChange={(e) => setForm({ ...form, bio: e.target.value })} className="w-full rounded-2xl border-0 bg-white px-4 py-3 ring-1 ring-inset ring-lumora-line focus:ring-2 focus:ring-lumora-charcoal" />
                                         </Field>
                                         <Field label="Province" htmlFor="prov">
@@ -107,15 +123,52 @@ export default function Apply({ name }: { name: string }) {
                                                 {Object.entries(data.options.provinces).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
                                             </Select>
                                         </Field>
-                                        <Field label="SACE registration number" htmlFor="sace" hint="South African Council for Educators. We check it against your certificate.">
+                                        {!mentor && <Field label="SACE registration number" htmlFor="sace" hint="South African Council for Educators. We check it against your certificate.">
                                             <TextInput id="sace" inputMode="numeric" disabled={!editable} value={form.sace_number ?? ''} maxLength={12} onChange={(e) => setForm({ ...form, sace_number: e.target.value.replace(/\D/g, '') })} />
-                                        </Field>
+                                        </Field>}
                                         <Button loading={busy} onClick={() => void save(1)}>Save and continue</Button>
                                     </div>
                                 </Card>
                             )}
 
-                            {step === 1 && (
+                            {step === 1 && mentor && (
+                                <Card>
+                                    <div className="space-y-5">
+                                        <Chips title="Strength areas you can talk about (up to 4)" items={data.options.areas.map((a) => [a.key, `${a.icon} ${a.name}`])} value={form.areas} disabled={!editable} onToggle={(v) => setForm({ ...form, areas: toggle(form.areas, v).slice(0, 4) })} />
+                                        <div>
+                                            <p className="mb-2 font-bold">Careers you know well (up to 6)</p>
+                                            <div className="flex flex-wrap gap-2">
+                                                {form.careers.map((c) => <button key={c} type="button" onClick={() => setForm({ ...form, careers: form.careers.filter((x) => x !== c) })} className="rounded-full bg-lumora-yellow/40 px-3 py-1 text-sm font-bold ring-1 ring-lumora-charcoal">{data.options.careers.find((x) => x.slug === c)?.title ?? c} ✕</button>)}
+                                            </div>
+                                            {form.careers.length < 6 && (
+                                                <div className="mt-2 flex gap-2">
+                                                    <Select aria-label="Add a career" value={careerPick} onChange={(e) => setCareerPick(e.target.value)}>
+                                                        <option value="">Choose a career…</option>
+                                                        {data.options.careers.filter((c) => !form.careers.includes(c.slug)).map((c) => <option key={c.slug} value={c.slug}>{c.title}</option>)}
+                                                    </Select>
+                                                    <Button variant="ghost" disabled={!careerPick} onClick={() => { setForm({ ...form, careers: [...form.careers, careerPick] }); setCareerPick(''); }}>Add</Button>
+                                                </div>
+                                            )}
+                                        </div>
+                                        <Chips title="Languages you speak" items={data.options.languages.map((l) => [l, LANG[l] ?? l])} value={form.languages} onToggle={(v) => setForm({ ...form, languages: toggle(form.languages, v) })} />
+                                        <fieldset>
+                                            <legend className="mb-2 font-bold">Volunteer or paid</legend>
+                                            <div className="flex flex-wrap gap-2">
+                                                <button type="button" aria-pressed={form.volunteer} onClick={() => setForm({ ...form, volunteer: true, hourly_rate: null })} className={`rounded-2xl px-4 py-3 text-left text-sm ring-1 ${form.volunteer ? 'bg-lumora-yellow/40 ring-lumora-charcoal' : 'bg-white ring-lumora-line'}`}><b>Volunteer</b><br />Sessions are free for families.</button>
+                                                <button type="button" aria-pressed={!form.volunteer} onClick={() => setForm({ ...form, volunteer: false })} className={`rounded-2xl px-4 py-3 text-left text-sm ring-1 ${!form.volunteer ? 'bg-lumora-yellow/40 ring-lumora-charcoal' : 'bg-white ring-lumora-line'}`}><b>Paid</b><br />Set an hourly rate; paid like lessons.</button>
+                                            </div>
+                                        </fieldset>
+                                        {!form.volunteer && (
+                                            <Field label={`Your rate per hour (R${data.options.rate.min}–R${data.options.rate.max})`} htmlFor="mrate" hint="A 30-minute session costs half.">
+                                                <TextInput id="mrate" inputMode="numeric" value={form.hourly_rate ?? ''} onChange={(e) => setForm({ ...form, hourly_rate: e.target.value ? Number(e.target.value.replace(/\D/g, '')) : null })} />
+                                            </Field>
+                                        )}
+                                        <Button loading={busy} onClick={() => void save(2)}>Save and continue</Button>
+                                    </div>
+                                </Card>
+                            )}
+
+                            {step === 1 && !mentor && (
                                 <Card>
                                     <div className="space-y-5">
                                         <Chips title="Subjects (up to 8)" items={data.options.subjects.map((s) => [s.code, s.name])} value={form.subjects} disabled={!editable} onToggle={(v) => setForm({ ...form, subjects: toggle(form.subjects, v) })} />
@@ -139,7 +192,22 @@ export default function Apply({ name }: { name: string }) {
                                 </Card>
                             )}
 
-                            {step === 3 && (
+                            {step === 3 && mentor && (
+                                <Card>
+                                    <div className="space-y-4">
+                                        <p className="text-sm">After you send your application, a member of the Lumora team will set up a short video call (about 20 minutes) to get to know you and talk about keeping young people safe. We’ll contact you by email or phone.</p>
+                                        <ul className="list-disc space-y-1 pl-5 text-sm">
+                                            <li>Learners are aged 13–18, and every booking is approved by their parent.</li>
+                                            <li>Sessions happen only in the Lumora room and are recorded. Never share phone numbers, emails or social media.</li>
+                                            <li>After each session you write short notes and next steps for the learner.</li>
+                                        </ul>
+                                        {form.missing.length > 0 && editable && <Alert tone="warning">Still needed: {form.missing.join(', ')}.</Alert>}
+                                        {editable && <Button loading={busy} disabled={form.missing.length > 0} onClick={() => void submit()}>Send my application</Button>}
+                                    </div>
+                                </Card>
+                            )}
+
+                            {step === 3 && !mentor && (
                                 <Card>
                                     <div className="space-y-4">
                                         <p className="text-sm">Record a 5–10 minute lesson for one of your grades, as if a learner were with you. Upload it as an <b>unlisted</b> video (YouTube, Vimeo, Google Drive or OneDrive) and paste the link here.</p>
