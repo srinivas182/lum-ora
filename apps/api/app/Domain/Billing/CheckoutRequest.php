@@ -23,12 +23,17 @@ final readonly class CheckoutRequest
         public string $notifyUrl,
         /** Prepaid gateways: months paid for at once (1 for monthly subscriptions). */
         public int $months = 1,
+        /** Sprint 23B: a family plan's own name ("Lumora Premium family plan (2 children)"). */
+        public ?string $label = null,
     ) {}
 
     /** "Lumora Premium for Thabo" (gateways show this on their page and statements). */
     public function itemName(): string
     {
         $months = $this->months > 1 ? " ({$this->months} months)" : '';
+        if ($this->label !== null) {
+            return mb_substr($this->label.$months, 0, 100);
+        }
 
         return mb_substr("Lumora {$this->plan->name} for {$this->learner->first_name}{$months}", 0, 100);
     }

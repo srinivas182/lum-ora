@@ -136,6 +136,8 @@ export interface Billing {
     grace_until: string | null;
     downgrade_to: string | null;
     grant_reason: string | null;
+    /** Sprint 23B: covered by the parent's family plan. */
+    family?: { seats: number } | null;
     prepaid?: boolean;
     gateway?: string | null;
   } | null;
@@ -891,3 +893,14 @@ export interface TalkView {
   registration: 'awaiting_parent' | 'registered' | 'cancelled' | null; recording: boolean; sponsor: { name: string; logo: string | null; website: string | null } | null;
 }
 export interface TalkQuestionView { id: number; text: string; first_name: string; status: 'pending' | 'approved' | 'answered' | 'rejected'; mine: boolean }
+
+/** Sprint 23B: a parent's family plan (prices only on the website). */
+export interface FamilyPlanView {
+  plan: { id: number; plan: string; plan_name: string; seats: number; status: string; renews: boolean; period_end: string | null; gateway: string | null; price_display: string | null } | null;
+  children: { uuid: string; first_name: string; on_plan: boolean; blocked: string | null; own_plan: string | null }[];
+  offers: { plan: string; name: string; description: string; prices: Record<string, number> | null }[];
+  gateways?: string[];
+  gateway_modes?: Record<string, string>;
+  prepaid_months?: number[];
+  manage_on_web: boolean;
+}

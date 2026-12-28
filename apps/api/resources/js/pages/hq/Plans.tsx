@@ -5,7 +5,7 @@ import { Alert, Button, Card, Field, TextInput, Toggle } from '../../components/
 interface Feature { key: string; label: string; type: 'bool' | 'limit'; unit?: string; from_sprint?: number }
 interface PlanRow {
     id: number; key: string; name: string; description: string; price_cents: number; is_free: boolean; active: boolean;
-    entitlements: Record<string, boolean | number | null>; apple_product_id: string | null; google_product_id: string | null;
+    entitlements: Record<string, boolean | number | null>; apple_product_id: string | null; google_product_id: string | null; family: { '2': number | null; '3': number | null };
     pending: { price: string; from: string } | null; subscribers: number;
 }
 
@@ -31,6 +31,8 @@ function PlanCard({ plan, features }: { plan: PlanRow; features: Feature[] }) {
         active: plan.active,
         entitlements: plan.entitlements as Record<string, boolean | number | null>,
         apple_product_id: plan.apple_product_id ?? '',
+        family2_rand: plan.family['2'] ? (plan.family['2'] / 100).toFixed(2) : '',
+        family3_rand: plan.family['3'] ? (plan.family['3'] / 100).toFixed(2) : '',
         google_product_id: plan.google_product_id ?? '',
     });
     const setFeature = (key: string, value: boolean | number | null) => form.setData('entitlements', { ...form.data.entitlements, [key]: value });
@@ -56,6 +58,16 @@ function PlanCard({ plan, features }: { plan: PlanRow; features: Feature[] }) {
                 <Field label="Price per month (R, VAT incl.)" htmlFor={`${plan.key}-price`} error={(form.errors as Record<string, string | undefined>).price_cents ?? form.errors.price_rand} hint={plan.is_free ? 'Standard is always free.' : undefined}>
                     <TextInput id={`${plan.key}-price`} type="number" step="0.01" min="0" disabled={plan.is_free} value={form.data.price_rand} onChange={(e) => form.setData('price_rand', e.target.value)} className="max-w-40" />
                 </Field>
+                {!plan.is_free && (
+                    <div className="flex flex-wrap gap-3">
+                        <Field label="Family plan, 2 children (R/month)" htmlFor={`${plan.key}-f2`} error={form.errors.family2_rand} hint="Blank = no family plan. Applies to new family plans.">
+                            <TextInput id={`${plan.key}-f2`} type="number" step="0.01" min="1" value={form.data.family2_rand} onChange={(e) => form.setData('family2_rand', e.target.value)} className="max-w-40" />
+                        </Field>
+                        <Field label="Family plan, 3 children (R/month)" htmlFor={`${plan.key}-f3`} error={form.errors.family3_rand}>
+                            <TextInput id={`${plan.key}-f3`} type="number" step="0.01" min="1" value={form.data.family3_rand} onChange={(e) => form.setData('family3_rand', e.target.value)} className="max-w-40" />
+                        </Field>
+                    </div>
+                )}
 
                 <div className="space-y-2 rounded-2xl bg-lumora-canvas p-4">
                     <p className="text-sm font-bold">What’s included</p>

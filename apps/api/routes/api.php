@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\V1\AppConfigController;
 use App\Http\Controllers\Api\V1\Auth\OtpController;
 use App\Http\Controllers\Api\V1\Auth\SessionController;
 use App\Http\Controllers\Api\V1\Billing\BillingController;
+use App\Http\Controllers\Api\V1\Billing\FamilyPlanController;
 use App\Http\Controllers\Api\V1\Billing\PaymentWebhookController;
 use App\Http\Controllers\Api\V1\Billing\StoreController;
 use App\Http\Controllers\Api\V1\Billing\StoreWebhookController;
@@ -304,6 +305,11 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         Route::post('learners/{learner}/billing/card', [BillingController::class, 'card'])->name('learners.billing.card');
         Route::post('learners/{learner}/billing/payments/{payment}/refund', [BillingController::class, 'refund'])->name('learners.billing.refund');
         Route::get('learners/{learner}/billing/payments/{payment}/receipt', [BillingController::class, 'receipt'])->name('learners.billing.receipt');
+        // Sprint 23B: family plans.
+        Route::get('family-plan', [FamilyPlanController::class, 'show'])->name('family-plan.show');
+        Route::post('family-plan/checkout', [FamilyPlanController::class, 'checkout'])->middleware('throttle:auth')->name('family-plan.checkout');
+        Route::put('family-plan/members', [FamilyPlanController::class, 'members'])->middleware('throttle:30,1')->name('family-plan.members');
+        Route::post('family-plan/cancel', [FamilyPlanController::class, 'cancel'])->name('family-plan.cancel');
     });
 
     Route::middleware('throttle:webhooks')->group(function (): void {

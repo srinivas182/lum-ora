@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 
 /**
+ * @property array<string, mixed>|null $family_prices
  * @property int $id
  * @property string $key
  * @property string $name
@@ -34,6 +35,7 @@ class Plan extends Model
     {
         return [
             'entitlements' => 'array',
+            'family_prices' => 'array',
             'is_free' => 'boolean',
             'active' => 'boolean',
             'pending_price_effective_at' => 'datetime',
@@ -81,5 +83,14 @@ class Plan extends Model
                 'display' => EntitlementCatalog::display($key, $this->entitlements[$key] ?? null),
             ], array_keys(EntitlementCatalog::FEATURES)),
         ];
+    }
+
+    /** Sprint 23B: the monthly family price for 2 or 3 children, or null when HQ hasn't set one. */
+    public function familyPrice(int $children): ?int
+    {
+        $prices = (array) ($this->family_prices ?? []);
+        $v = array_key_exists((string) $children, $prices) ? $prices[(string) $children] : null;
+
+        return is_numeric($v) && (int) $v > 0 ? (int) $v : null;
     }
 }

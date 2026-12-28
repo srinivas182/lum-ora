@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Billing;
 
+use App\Models\FamilyPlanMember;
 use App\Models\LearnerProfile;
 use App\Models\Plan;
 use App\Models\Subscription;
@@ -45,8 +46,12 @@ final class EntitlementService
     /** The subscription giving access now (best plan wins if there are several, e.g. a grant and a paid plan). */
     public function current(LearnerProfile $learner): ?Subscription
     {
+        // Sprint 23B: a learner's own plans, plus a family plan they are on (a family plan's
+        // first child is only covered while still a member).
+        $family = FamilyPlanMember::query()->where('learner_profile_id', $learner->id)->whereNull('removed_at')->select('subscription_id');
+
         return Subscription::query()->with('plan')->current()
-            ->where('learner_profile_id', $learner->id)
+            ->where(fn ($q) => $q->where(fn ($own) => $own->where('learner_profile_id', $learner->id)->whereNull('family_seats'))->orWhereIn('id', $family))
             ->get()
             ->filter(fn (Subscription $s): bool => $s->givesAccess())
             ->sortByDesc(fn (Subscription $s): int => $s->plan->sort)
@@ -74,6 +79,15 @@ final class EntitlementService
         }
 
         return $features[$feature] === null ? null : (int) $features[$feature];
+    }
+
+    /** Every learner a subscription covers (a family plan's members too). */
+    public static function forgetSubscription(Subscription $subscription): void
+    {
+        self::forget($subscription->learner_profile_id);
+        if ($subscription->family_seats !== null) {
+            FamilyPlanMember::query()->where('subscription_id', $subscription->id)->pluck('learner_profile_id')->each(fn ($id) => self::forget((int) $id));
+        }
     }
 
     public static function forget(int $learnerId): void

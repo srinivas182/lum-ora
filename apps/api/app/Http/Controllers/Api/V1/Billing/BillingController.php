@@ -57,6 +57,8 @@ final class BillingController extends Controller
                 // Sprint 6E: paid once for some months (no renewal); paying again adds months.
                 'prepaid' => data_get($current->gateway_meta, 'months') !== null,
                 'gateway' => $current->gateway,
+                // Sprint 23B: covered by the parent's family plan (managed in one place).
+                'family' => $current->isFamily() ? ['seats' => (int) $current->family_seats] : null,
             ],
             // Sprint 3D: the app sells Premium and Platinum through the stores (prices come from the store).
             'manage_on_web' => $app && $current !== null && in_array($current->source->value, ['web', 'hq_grant'], true),
@@ -120,6 +122,7 @@ final class BillingController extends Controller
         if ($current === null || $current->source->value !== 'web') {
             throw new BillingException('There is no website plan to change.', 'no_web_plan');
         }
+        $this->notFamily($current);
 
         /** @var User $user */
         $user = $request->user();
@@ -136,6 +139,7 @@ final class BillingController extends Controller
         if ($current === null || $current->source->value !== 'web') {
             throw new BillingException('There is no website plan to cancel.', 'no_web_plan');
         }
+        $this->notFamily($current);
 
         /** @var User $user */
         $user = $request->user();
@@ -183,6 +187,13 @@ final class BillingController extends Controller
             'Content-Disposition' => 'attachment; filename="'.$payment->receipt_number.'.pdf"',
             'Cache-Control' => 'private, no-store',
         ]);
+    }
+
+    private function notFamily(Subscription $current): void
+    {
+        if ($current->isFamily()) {
+            throw new BillingException('This child is on your family plan. Change it under Family plan.', 'family_plan');
+        }
     }
 
     private function webOnly(Request $request): void
