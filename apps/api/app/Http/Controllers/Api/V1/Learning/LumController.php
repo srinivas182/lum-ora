@@ -10,7 +10,9 @@ use App\Domain\Learners\AgeWorld;
 use App\Domain\Lum\Glossary;
 use App\Domain\Lum\LumTutor;
 use App\Domain\Lum\LumUnavailable;
+use App\Domain\Speech\SpeechService;
 use App\Domain\Speech\SpeechToText;
+use App\Domain\Speech\VoiceLanguages;
 use App\Http\Controllers\Controller;
 use App\Models\AiConversation;
 use App\Models\AiMessage;
@@ -57,7 +59,7 @@ final class LumController extends Controller
             'context.attempts' => ['nullable', 'integer', 'min:0', 'max:50'],
             'context.finished' => ['nullable', 'boolean'],
             'context.tool' => ['nullable', 'in:summarise,quiz,explain_differently,flashcards'],
-            'context.language' => ['nullable', 'in:en,zu'],
+            'context.language' => ['nullable', 'string', 'max:4'],
             'context.explain' => ['nullable', 'boolean'],
             'context.response' => ['nullable'],
         ]);
@@ -81,9 +83,12 @@ final class LumController extends Controller
     {
         Gate::authorize('personalise', $learner);
         abort_unless(app(ConsentLedger::class)->isGranted($learner, ConsentPurpose::VoiceInput), 403, 'Voice needs a grown-up’s permission.');
-        $data = $request->validate(['audio' => ['required', 'file', 'max:1024'], 'format' => ['required', 'in:amr-wb,wav']]);
+        // Sprint 24A: webm (Opus) from browsers whose own recogniser doesn't know the language.
+        $data = $request->validate(['audio' => ['required', 'file', 'max:1024'], 'format' => ['required', 'in:amr-wb,wav,webm'], 'language' => ['nullable', 'string', 'max:4']]);
+        $voices = app(VoiceLanguages::class);
+        $language = isset($data['language']) && ($data['language'] === 'en' || $voices->allowed($learner, (string) $data['language'])) ? (string) $data['language'] : $voices->resolve($learner);
         try {
-            $text = $stt->transcribe((string) file_get_contents((string) $data['audio']->getRealPath()), $data['format'], $learner->home_language ?? 'en');
+            $text = $stt->transcribe((string) file_get_contents((string) $data['audio']->getRealPath()), $data['format'], $language);
         } catch (\RuntimeException $e) {
             report($e);
 
@@ -91,6 +96,18 @@ final class LumController extends Controller
         }
 
         return response()->json(['data' => ['text' => $text]]);
+    }
+
+    /** Sprint 24A: Lum's own saved reply read aloud in its language's server voice (never text from the device). */
+    public function speak(Request $request, LearnerProfile $learner, AiMessage $message, SpeechService $speech): JsonResponse
+    {
+        Gate::authorize('view', $learner);
+        abort_unless($message->learner_profile_id === $learner->id && $message->role === 'lumi' && empty($message->flags['withdrawn']), 404);
+        $language = (string) ($message->extras['language'] ?? 'en');
+        $text = trim((string) preg_replace('/[*_#>`]+/', '', $message->text));
+        $url = $speech->clipUrl(mb_substr($text, 0, 3000), $language);
+
+        return response()->json(['data' => $url === null ? ['source' => 'device', 'language' => $language] : ['source' => 'server', 'url' => $url, 'language' => $language]]);
     }
 
     /**
@@ -103,7 +120,7 @@ final class LumController extends Controller
         $data = $request->validate([
             'item' => ['required', 'uuid'],
             'response' => ['nullable'],
-            'language' => ['nullable', 'in:en,zu'],
+            'language' => ['nullable', 'string', 'max:4'],
             'conversation' => ['nullable', 'uuid'],
         ]);
         $request->merge([

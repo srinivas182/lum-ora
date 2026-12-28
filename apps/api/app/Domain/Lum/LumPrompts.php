@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domain\Lum;
 
 use App\Domain\Learners\AgeWorld;
+use App\Domain\Speech\VoiceLanguages;
 
 /**
  * Lum AI's instructions (Sprint 5C, §5.2 and the draft rules in §5.4 that
@@ -61,10 +62,13 @@ final class LumPrompts
         if ($explain !== null) {
             $ladder = "\n\n".($explain === 'after' ? self::EXPLAIN_AFTER : self::EXPLAIN_BEFORE);
         }
-        if ($language === 'zu') {
+        if ($language !== 'en') {
+            // Sprint 24A: any voice language that has passed testing, not only isiZulu.
+            $name = VoiceLanguages::name($language);
+            $example = ['zu' => '"numerator — inombolo engenhla"', 'af' => '"numerator — teller"'][$language] ?? "\"numerator — (the {$name} explanation)\"";
             $terms = implode("\n", array_map(fn (\stdClass $t): string => "{$t->term} — {$t->translation}", array_slice($glossary, 0, 80)));
-            $ladder .= "\n\nWrite your reply in isiZulu as spoken by South African learners, clear and simple."
-                .($keepEnglishTerms ? ' Keep subject terms in English and put the isiZulu beside them, like "numerator — inombolo engenhla".' : '')
+            $ladder .= "\n\nWrite your reply in {$name} as spoken by South African learners, clear and simple."
+                .($keepEnglishTerms ? " Keep subject terms in English and put the {$name} beside them, like {$example}." : '')
                 .($terms !== '' ? "\nUse these agreed explanations for subject terms:\n{$terms}" : '')
                 .' Keep numbers and maths in digits and symbols.';
         }

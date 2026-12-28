@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\DB;
  */
 final class Glossary
 {
-    public const LANGUAGES = ['zu' => 'isiZulu'];
+    public const LANGUAGES = ['zu' => 'isiZulu', 'xh' => 'isiXhosa', 'af' => 'Afrikaans', 'st' => 'Sesotho'];
 
     /** Reports on a term before it is regenerated. */
     public const REPORTS_TO_REPLACE = 3;

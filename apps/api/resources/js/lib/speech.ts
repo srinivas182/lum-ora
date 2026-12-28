@@ -5,7 +5,7 @@ export function speak(text: string, language = 'en'): void {
         window.speechSynthesis.cancel();
         const u = new SpeechSynthesisUtterance(text);
         const voices = window.speechSynthesis.getVoices();
-        const wanted = language === 'zu' ? ['zu-ZA'] : ['en-ZA', 'en-GB', 'en-US'];
+        const wanted = language === 'zu' ? ['zu-ZA'] : language === 'af' ? ['af-ZA'] : language === 'xh' ? ['xh-ZA'] : language === 'st' ? ['st-ZA'] : ['en-ZA', 'en-GB', 'en-US'];
         u.voice = voices.find((v) => wanted.includes(v.lang)) ?? null;
         u.lang = u.voice?.lang ?? wanted[0]!;
         u.rate = 0.92;
@@ -113,3 +113,30 @@ export function stopReading(): void {
     stopSpeaking();
     queueMicrotask(() => { stopped = false; });
 }
+
+/**
+ * Sprint 24A: reads one of Lum's replies in its language. The server voice
+ * (Azure or Google, chosen in HQ) speaks Lum's saved reply when the language
+ * has one; otherwise the device voice tries.
+ */
+export async function speakReply(learnerUuid: string, messageUuid: string, text: string, language: string): Promise<void> {
+    stopReading();
+    try {
+        const res = await fetch(`/api/v1/learners/${learnerUuid}/lum/messages/${messageUuid}/speech`, { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
+        const json = (await res.json()) as { data?: { source: 'device' | 'server'; url?: string } };
+        if (json.data?.source === 'server' && json.data.url) {
+            audio = new Audio(json.data.url);
+            audio.playbackRate = speechRate();
+            await audio.play().catch(() => undefined);
+            return;
+        }
+    } catch {
+        // Fall back to the device voice.
+    }
+    speak(text, language);
+}
+
+/** Browsers' own recognisers know these; other languages are recorded and transcribed on the server. */
+export const BROWSER_RECOGNISES = ['en', 'zu', 'af'];
+export const VOICE_LOCALE: Record<string, string> = { en: 'en-ZA', zu: 'zu-ZA', af: 'af-ZA', xh: 'xh-ZA', st: 'st-ZA' };
+export const VOICE_NAMES: Record<string, string> = { en: 'English', zu: 'isiZulu', af: 'Afrikaans', xh: 'isiXhosa', st: 'Sesotho' };

@@ -27,6 +27,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $onboarded_at
  * @property bool $help_now_allowed
  * @property string $home_language
+ * @property string|null $voice_language
  * @property int|null $break_minutes
  * @property array<string, mixed>|null $avatar
  * @property string|null $avatar_world

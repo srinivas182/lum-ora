@@ -37,6 +37,8 @@ export interface Learner {
   world: LearnerWorld;
   grade: { code: string; name: string } | null;
   home_language: string;
+  /** Sprint 24A: the voice language the learner chose (null = follow the screen language). */
+  voice_language?: string | null;
   /** False until onboarding is finished (Sprint 3C). */
   onboarded: boolean;
   /** The avatar choice, already checked by the server (defaults filled in). */

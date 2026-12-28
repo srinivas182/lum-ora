@@ -46,6 +46,7 @@ use App\Http\Controllers\Api\V1\Learning\StrengthMapController;
 use App\Http\Controllers\Api\V1\Learning\SubjectGuideController;
 use App\Http\Controllers\Api\V1\Learning\SubjectsController;
 use App\Http\Controllers\Api\V1\Learning\TalkController;
+use App\Http\Controllers\Api\V1\Learning\VoiceLanguageController;
 use App\Http\Controllers\Api\V1\Learning\WorkbenchController;
 use App\Http\Controllers\Api\V1\LiveKitWebhookController;
 use App\Http\Controllers\Api\V1\MetaController;
@@ -232,6 +233,9 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         Route::get('learners/{learner}/lum/conversations', [LumController::class, 'index'])->name('learners.lum.index');
         Route::get('learners/{learner}/lum/conversations/{conversation:uuid}', [LumController::class, 'show'])->withoutScopedBindings()->name('learners.lum.show');
         Route::post('learners/{learner}/lum/explain', [LumController::class, 'explain'])->middleware(['throttle:lum', 'learning.time'])->name('learners.lum.explain');
+        Route::get('learners/{learner}/lum/messages/{message:uuid}/speech', [LumController::class, 'speak'])->withoutScopedBindings()->middleware('throttle:60,1')->name('learners.lum.speak');
+        Route::get('learners/{learner}/voice-language', [VoiceLanguageController::class, 'show'])->name('learners.voice-language.show');
+        Route::put('learners/{learner}/voice-language', [VoiceLanguageController::class, 'update'])->name('learners.voice-language.update');
         Route::post('learners/{learner}/lum/messages/{message:uuid}/report', [LumController::class, 'report'])->withoutScopedBindings()->name('learners.lum.report');
         Route::post('learners/{learner}/lum/messages/{message:uuid}/feedback', [LumController::class, 'feedback'])->withoutScopedBindings()->name('learners.lum.feedback');
         Route::post('learners/{learner}/lum/conversations/{conversation:uuid}/save', [LumController::class, 'save'])->withoutScopedBindings()->name('learners.lum.save');

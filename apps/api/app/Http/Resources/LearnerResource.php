@@ -32,6 +32,8 @@ final class LearnerResource extends JsonResource
             'world' => $this->world()->toArray(),
             'grade' => $this->whenLoaded('grade', fn () => $this->grade?->only(['code', 'name'])),
             'home_language' => $this->home_language,
+            // Sprint 24A: the voice language the learner chose (null = follow the screen language).
+            'voice_language' => $this->voice_language,
             // Sprint 11B: minutes of learning before a gentle break (0 = off).
             'break_every' => app(LearningTime::class)->breakEvery($this->resource),
             'onboarded' => $this->onboarded_at !== null,

@@ -1328,4 +1328,8 @@ export const zu: Partial<Strings> = {
   "fam.seats": "Kusetshenziswe izindawo ezingu-{n} kwezingu-{seats}",
   "fam.pay": "Khokha nge",
   "fam.months": "Izinyanga",
+  "voice.title": "Ulimi lwezwi",
+  "voice.intro": "Ulimi u-Lum alalela futhi akhulume ngalo.",
+  "voice.follow": "Olufana nolimi lwesikrini sami",
+  "voice.testing": "luyahlolwa",
 };

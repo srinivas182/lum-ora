@@ -3,6 +3,7 @@ import { worlds } from '@lumora/tokens';
 import { AvatarFigure } from '../../components/avatar';
 import { MonthCalendar } from '../../components/LearningCalendar';
 import { MySubjects } from '../../components/MySubjects';
+import { VoiceLanguage } from '../../components/VoiceLanguage';
 import { SchoolLinkCard } from '../../components/SchoolLink';
 import { TEXT_SIZES, textScale } from '../../components/LearnLayout';
 import LearnLayout, { type LearnPageProps } from '../../components/LearnLayout';
@@ -35,6 +36,7 @@ export default function Me({ learner, ownLogin }: LearnPageProps) {
             <Progress learnerUuid={learner.uuid} world={learner.world.key} />
             <MonthCalendar learnerUuid={learner.uuid} world={learner.world.key} />
             <MySubjects learnerUuid={learner.uuid} world={learner.world.key} />
+            <VoiceLanguage learnerUuid={learner.uuid} border={worlds[learner.world.key].colors.border} />
             {ownLogin && <SchoolLinkCard learnerUuid={learner.uuid} name={learner.first_name} />}
             <TextSize border={w.colors.border} />
 

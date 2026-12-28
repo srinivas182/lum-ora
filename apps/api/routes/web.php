@@ -17,6 +17,7 @@ use App\Http\Controllers\Web\Hq\HqCurriculumController;
 use App\Http\Controllers\Web\Hq\HqDiscoveryController;
 use App\Http\Controllers\Web\Hq\HqExamsController;
 use App\Http\Controllers\Web\Hq\HqIntegrationsController;
+use App\Http\Controllers\Web\Hq\HqLanguagesController;
 use App\Http\Controllers\Web\Hq\HqLessonsController;
 use App\Http\Controllers\Web\Hq\HqNotificationsController;
 use App\Http\Controllers\Web\Hq\HqPartnersController;
@@ -235,6 +236,16 @@ Route::prefix('hq')->name('hq.')->group(function (): void {
         Route::put('/sponsorships/{sponsorship:uuid}', [HqSponsorsController::class, 'action'])->name('sponsorships.action');
         Route::get('/sponsorships/{sponsorship:uuid}/invoice', [HqSponsorsController::class, 'invoice'])->name('sponsorships.invoice');
         Route::get('/sponsorships/{sponsorship:uuid}/report', [HqSponsorsController::class, 'report'])->name('sponsorships.report');
+        // Sprint 24A: voice languages.
+        Route::get('/languages', [HqLanguagesController::class, 'index'])->name('languages');
+        Route::put('/languages/{code}/stage', [HqLanguagesController::class, 'stage'])->where('code', '[a-z]{2,3}')->name('languages.stage');
+        Route::put('/languages/{code}/check', [HqLanguagesController::class, 'check'])->where('code', '[a-z]{2,3}')->name('languages.check');
+        Route::post('/languages/{code}/testers', [HqLanguagesController::class, 'testers'])->where('code', '[a-z]{2,3}')->name('languages.testers');
+        Route::get('/languages/{code}/sample', [HqLanguagesController::class, 'sample'])->where('code', '[a-z]{2,3}')->name('languages.sample');
+        Route::post('/languages/{code}/listen', [HqLanguagesController::class, 'listen'])->where('code', '[a-z]{2,3}')->middleware('throttle:20,1')->name('languages.listen');
+        Route::post('/languages/{code}/reply', [HqLanguagesController::class, 'reply'])->where('code', '[a-z]{2,3}')->middleware('throttle:20,1')->name('languages.reply');
+        Route::post('/languages/flags', [HqLanguagesController::class, 'flag'])->name('languages.flags');
+        Route::put('/languages/flags/{uuid}', [HqLanguagesController::class, 'resolve'])->name('languages.flags.resolve');
         Route::get('/talks', [HqTalksController::class, 'index'])->name('talks');
         Route::post('/talks', [HqTalksController::class, 'save'])->name('talks.store');
         Route::put('/talks/{talk:uuid}', [HqTalksController::class, 'save'])->name('talks.update');
