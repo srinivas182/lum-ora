@@ -69,3 +69,11 @@ Phase 3 (Connect) · Weeks 45–46 · Teams A and B · **Status: spec written 28
 Also fixed: a Discovery test that depended on the week number.
 
 Tests: `CareerTalksTest` (4: registration with parent approval and reminders; watch-only versus publishing tokens, recording; screening and moderation; HQ set-up, speaker link, cancel). `NotificationsTest` now counts 20 types (new: `career_talk`). Full suite: 602 passing.
+
+## 3b. What 22B delivered (PR #72)
+
+- **Sponsors (HQ → Sponsors, web only).** HQ admins add sponsors with a name, logo (PNG/JPG/WebP up to 1 MB, served from `/sponsors/{uuid}/logo`), website, contact, VAT number and billing address. Support staff can view but not edit. Inactive sponsors disappear from learner screens.
+- **Sponsorships** link a sponsor to one Career Talk or one competition. There is one active sponsor per talk or competition, and learners see “Brought to you by …” with the logo on web and app (talk cards and competition cards).
+- **Invoices.** A sponsorship moves draft → invoiced → paid, or is cancelled. Invoice numbers are sequential per year (`INV-2026-0001`) under a table lock so two admins can never get the same number. When Lumora's VAT number is set in HQ → Settings, the amount is VAT-inclusive at 15%, the PDF is titled “TAX INVOICE” and shows the VAT. Otherwise it is a plain invoice. Payment is due in 30 days by EFT, with the invoice number as the reference.
+- **Sponsor reports** (PDF and CSV) give counts only: registrations, attendance, questions asked, entries and finalists, split by age band (8–12, 13–15, 16–18) and province. Any count below 5 shows as “fewer than 5”. There are no names, schools or contact details, and the CSV is protected against formula injection.
+- **Tests:** `SponsorsTest` (3 tests). The full suite gives 605 passing; Larastan, Pint, typecheck, unit tests, the Vite build and the Expo Android export are all clean.
