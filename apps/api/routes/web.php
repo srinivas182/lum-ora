@@ -28,6 +28,7 @@ use App\Http\Controllers\Web\Hq\HqSimulationsController;
 use App\Http\Controllers\Web\Hq\HqSkillsController;
 use App\Http\Controllers\Web\Hq\HqStaffController;
 use App\Http\Controllers\Web\Hq\HqStrengthsController;
+use App\Http\Controllers\Web\Hq\HqTalksController;
 use App\Http\Controllers\Web\Hq\HqTeachersController;
 use App\Http\Controllers\Web\Hq\HqUniversitiesController;
 use App\Http\Controllers\Web\Judge\JudgePortalController;
@@ -36,6 +37,7 @@ use App\Http\Controllers\Web\ParentPortalController;
 use App\Http\Controllers\Web\PeachPaymentController;
 use App\Http\Controllers\Web\PortalAuthController;
 use App\Http\Controllers\Web\SchoolPortalController;
+use App\Http\Controllers\Web\Talks\SpeakerController;
 use App\Http\Controllers\Web\TeachPortalController;
 use Illuminate\Support\Facades\Route;
 
@@ -91,6 +93,7 @@ Route::middleware(['auth', 'role:parent|learner'])->prefix('learn')->name('learn
     Route::get('/competitions', [LearnController::class, 'competitions'])->name('competitions');
     Route::get('/mentors', [LearnController::class, 'mentors'])->name('mentors');
     Route::get('/opportunities', [LearnController::class, 'opportunities'])->name('opportunities');
+    Route::get('/talks', [LearnController::class, 'talks'])->name('talks');
     Route::get('/exams/{exam}', [LearnController::class, 'exam'])->whereUuid('exam')->name('exams.show');
     Route::get('/lessons/{lesson}/room', [LearnController::class, 'lessonRoom'])->whereUuid('lesson')->name('lessons.room');
     Route::get('/cv/pdf', [LearnController::class, 'cvPdf'])->middleware('throttle:20,1')->name('cv.pdf');
@@ -224,6 +227,16 @@ Route::prefix('hq')->name('hq.')->group(function (): void {
         Route::get('/exams', [HqExamsController::class, 'index'])->name('exams');
         Route::post('/exams', [HqExamsController::class, 'save'])->name('exams.store');
         Route::put('/exams/{paper}', [HqExamsController::class, 'save'])->whereNumber('paper')->name('exams.update');
+        Route::get('/talks', [HqTalksController::class, 'index'])->name('talks');
+        Route::post('/talks', [HqTalksController::class, 'save'])->name('talks.store');
+        Route::put('/talks/{talk:uuid}', [HqTalksController::class, 'save'])->name('talks.update');
+        Route::post('/talks/{talk:uuid}/link', [HqTalksController::class, 'link'])->name('talks.link');
+        Route::post('/talks/{talk:uuid}/cancel', [HqTalksController::class, 'cancel'])->name('talks.cancel');
+        Route::put('/talks/{talk:uuid}/recording', [HqTalksController::class, 'recording'])->name('talks.recording');
+        Route::get('/talks/{talk:uuid}/live', [HqTalksController::class, 'live'])->name('talks.live');
+        Route::post('/talks/{talk:uuid}/join', [HqTalksController::class, 'join'])->name('talks.join');
+        Route::get('/talks/{talk:uuid}/questions', [HqTalksController::class, 'questions'])->name('talks.questions');
+        Route::put('/talks/questions/{question}', [HqTalksController::class, 'moderate'])->whereNumber('question')->name('talks.moderate');
         Route::get('/partners', [HqPartnersController::class, 'index'])->name('partners');
         Route::get('/partners/documents/{document}', [HqPartnersController::class, 'document'])->whereNumber('document')->name('partners.document');
         Route::put('/partners/documents/{document}', [HqPartnersController::class, 'reviewDocument'])->whereNumber('document')->name('partners.document.review');
@@ -316,4 +329,12 @@ Route::middleware(['auth', 'role:host'])->prefix('host')->name('host.')->group(f
     Route::put('/listings/{listing:uuid}', [HostPortalController::class, 'saveListing'])->name('listings.update');
     Route::post('/listings/{listing:uuid}/close', [HostPortalController::class, 'closeListing'])->name('listings.close');
     Route::put('/applications/{application:uuid}', [HostPortalController::class, 'decide'])->name('applications.decide');
+});
+
+// Sprint 22A: the Career Talk speaker page, reached with the private speaker link (website only, no account).
+Route::middleware('throttle:60,1')->prefix('talks/speak/{token}')->name('talks.speak.')->group(function (): void {
+    Route::get('/', [SpeakerController::class, 'show'])->name('show');
+    Route::post('/join', [SpeakerController::class, 'join'])->name('join');
+    Route::get('/questions', [SpeakerController::class, 'questions'])->name('questions');
+    Route::post('/questions/{question}/answered', [SpeakerController::class, 'answered'])->whereNumber('question')->name('answered');
 });

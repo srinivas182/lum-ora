@@ -13,6 +13,7 @@ use App\Domain\Mastery\MasteryService;
 use App\Domain\Notifications\Notifier;
 use App\Domain\Plan\PlanGenerator;
 use App\Domain\Safety\SafetyQueue;
+use App\Domain\Talks\CareerTalks;
 use App\Models\LearnerProfile;
 use App\Models\MessageLog;
 use App\Models\OtpChallenge;
@@ -129,3 +130,6 @@ Schedule::call(fn () => app(HelpNow::class)->sweep())->everyMinute()->name('help
 
 // Sprint 18B: hand in exam papers whose time ran out.
 Schedule::call(fn () => app(ExamEngine::class)->sweep())->everyFiveMinutes()->name('exam-sweep')->withoutOverlapping();
+
+// Sprint 22A: Career Talk reminders (24 hours and 15 minutes before) and ending finished talks.
+Schedule::call(fn () => app(CareerTalks::class)->tick())->name('career-talks-tick')->everyFiveMinutes()->withoutOverlapping();

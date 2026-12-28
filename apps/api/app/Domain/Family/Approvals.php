@@ -10,6 +10,8 @@ use App\Domain\Lessons\LessonBooking;
 use App\Domain\Notifications\Notifier;
 use App\Domain\Partners\Placements;
 use App\Domain\Plan\PlanGenerator;
+use App\Domain\Talks\CareerTalks;
+use App\Models\CareerTalk;
 use App\Models\LearnerProfile;
 use App\Models\OpportunityApplication;
 use App\Models\User;
@@ -39,7 +41,7 @@ final class Approvals
                 DB::rollBack();
             }
         }
-        if (! in_array($kind, ['lesson', 'competition', 'opportunity'], true)) { // several lesson (17A) or competition (19C) requests can wait at once
+        if (! in_array($kind, ['lesson', 'competition', 'opportunity', 'talk'], true)) { // several lesson (17A) or competition (19C) requests can wait at once
             DB::table('approvals')->where('learner_profile_id', $learner->id)->where('kind', $kind)->where('status', 'pending')->update(['status' => 'cancelled', 'updated_at' => now()]);
         }
         $uuid = (string) Str::uuid();
@@ -50,6 +52,7 @@ final class Approvals
                 'lesson' => 'book a lesson or mentoring session',
                 'competition' => 'enter “'.(string) ($payload['title'] ?? 'a competition').'”',
                 'opportunity' => 'apply for “'.(string) ($payload['title'] ?? 'an opportunity').'”',
+                'talk' => 'join the Career Talk “'.(string) ($payload['title'] ?? '').'”',
                 default => 'move to the '.ucfirst((string) ($payload['plan'] ?? 'Premium')).' plan',
             };
             $this->notifier->send($learner->guardian, 'approval_request', ['title' => "{$learner->first_name} asked to {$what}", 'body' => 'Open Lumora to approve or decline.', 'url' => "/parent/children/{$learner->uuid}"]);
@@ -80,6 +83,9 @@ final class Approvals
         if ($approval->kind === 'lesson') {
             app(LessonBooking::class)->parentDecided((string) ($payload['lesson'] ?? ''), $parent, $approve);
         }
+        if ($approval->kind === 'talk') { // Sprint 22A
+            app(CareerTalks::class)->parentDecided((string) ($payload['talk'] ?? ''), (int) $approval->learner_profile_id, $approve);
+        }
         if ($approval->kind === 'opportunity') { // Sprint 21B
             app(Placements::class)->parentDecided((string) ($payload['application'] ?? ''), $approve);
         }
@@ -99,6 +105,7 @@ final class Approvals
                 'lesson' => $approve ? 'Your lesson is booked.' : 'That lesson won’t go ahead.',
                 'competition' => $approve ? 'Your entry is in. Good luck!' : 'Your entry wasn’t sent. You can change it and try again.',
                 'opportunity' => $approve ? 'Your application is on its way.' : 'Your application wasn’t sent.',
+                'talk' => $approve ? 'You’re registered for the Career Talk.' : 'You won’t join this Career Talk.',
                 default => $approve ? 'Your grown-up will set up the new plan.' : 'Your plan stays the same for now.',
             },
             'url' => '/learn/me',
@@ -133,6 +140,12 @@ final class Approvals
             }
 
             return sprintf('%s lesson with %s, %s (%d min), %s', $l->subject, $l->display_name, $when, $l->minutes, $cost);
+        }
+        if ($kind === 'talk') {
+            $t = CareerTalk::query()->where('uuid', (string) ($payload['talk'] ?? ''))->first();
+
+            return $t === null ? 'Join a Career Talk' : sprintf('Join the live Career Talk “%s” with %s%s on %s (%d min). Learners watch and listen only: no camera, microphone or chat. Questions are checked by Lumora before the speaker sees them. The talk is recorded.',
+                $t->title, $t->speaker_name, $t->speaker_title ? ' ('.$t->speaker_title.')' : '', $t->starts_at->setTimezone('Africa/Johannesburg')->format('D j M H:i'), $t->minutes);
         }
         if ($kind === 'opportunity') {
             $a = OpportunityApplication::query()->with('opportunity')->where('uuid', (string) ($payload['application'] ?? ''))->first();
