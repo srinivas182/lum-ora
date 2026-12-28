@@ -783,7 +783,7 @@ export interface WorkbenchPart { kind: 'pier' | 'beam' | 'block' | 'brace'; mate
 export interface WorkbenchCheck { key: string; passed: boolean; message: string; params: Record<string, string | number> }
 export interface WorkbenchResult { passed: boolean; checks: WorkbenchCheck[]; stats: { parts: number; cost: number; height: number; spans: { from: number; to: number; carries: number }[]; trials?: number; results?: Record<string, number>[] } }
 export interface ChallengeView {
-  uuid: string; engine: 'build' | 'lab' | 'make' | 'code' | 'design'; title: string; brief: string; minutes: number;
+  uuid: string; engine: 'build' | 'lab' | 'make' | 'code' | 'design' | 'venture'; title: string; brief: string; minutes: number;
   skill: { key: string; name: string; icon: string; colour: string }; level: { number: number; name: string };
   /** build: the grid scene; lab: {model, variables}. */
   scene: { width: number; height: number; depth?: number; ground: number[]; road?: number } & Record<string, unknown>;
@@ -793,7 +793,11 @@ export interface ChallengeView {
   passed: boolean; next: string | null; can_build: boolean;
   /** Sprint 10B: the learner's Make & show evidence and its check status. */
   evidence: MakeEvidence[];
+  /** Sprint 23A: why Lum can't give venture feedback now (null = it can; absent for other engines). */
+  coach?: { reason: string; message: string } | null;
 }
+/** Sprint 23A: Lum's feedback on one venture step. */
+export interface VentureFeedbackReply { available: boolean; reason: string | null; message: string | null; feedback: string | null; remaining: number | null }
 export interface MakeEvidence { uuid: string; kind: 'photo' | 'video' | 'voice'; status: 'checking' | 'passed' | 'failed'; reason: string | null; url: string; poster: string | null; duration: number | null; transcript: string | null }
 export interface MakeDesignView { evidence: string[]; reflection: string }
 /** Sprint 10A: a lab attempt (outputs are always recomputed by the server). */
@@ -807,12 +811,14 @@ export interface Celebration { key: string; icon: string; title: { en: string; z
 export interface PortfolioProject {
   uuid: string;
   challenge: string;
-  engine: 'build' | 'lab' | 'make' | 'code' | 'design';
+  engine: 'build' | 'lab' | 'make' | 'code' | 'design' | 'venture';
   title: { en: string; zu?: string };
   summary: { en: string; zu?: string };
   skill: { key: string; icon: string };
   done_at: string | null;
   build?: { scene: unknown; design: unknown; stats: Record<string, unknown> | null };
+  /** Sprint 23A: a venture plan. */
+  venture?: { sections: string[]; plan: unknown };
   lab?: { model: string | null; variables: { key: string; label?: Record<string, string>; unit?: string }[]; results: Record<string, number>[]; question: Record<string, string> | null; answer: Record<string, string> | null };
   make?: { evidence: Omit<MakeEvidence, 'status' | 'reason'>[]; reflection: string | null };
   /** Sprint 19: the program, or the design. */

@@ -45,6 +45,9 @@ final class SkillBuilder
         if (($input['engine'] ?? 'build') === 'code') {
             return $this->validateCode($input);
         }
+        if (($input['engine'] ?? 'build') === 'venture') {
+            return $this->validateVenture($input);
+        }
         $text = fn (int $max): array => ['required', 'string', 'max:'.$max];
         $data = Validator::make($input, [
             'title' => ['required', 'array'], 'title.en' => $text(80), 'title.zu' => $text(100),
@@ -257,6 +260,46 @@ final class SkillBuilder
         ];
     }
 
+    /**
+     * Sprint 23A: a venture-builder challenge (which steps, which checks) with a reference plan.
+     *
+     * @param  array<string, mixed>  $input
+     * @return array<string, mixed>
+     */
+    private function validateVenture(array $input): array
+    {
+        $text = fn (int $max): array => ['required', 'string', 'max:'.$max];
+        $data = Validator::make($input, [
+            'title' => ['required', 'array'], 'title.en' => $text(80), 'title.zu' => $text(100),
+            'brief' => ['required', 'array'], 'brief.en' => $text(300), 'brief.zu' => $text(400),
+            'minutes' => ['required', 'integer', 'between:2,30'],
+            'status' => ['required', Rule::in(['draft', 'published', 'withdrawn'])],
+            'scene' => ['required', 'array'], 'scene.sections' => ['required', 'array', 'list', 'min:1', 'max:4'], 'scene.sections.*' => ['distinct', Rule::in(VentureEngine::SECTIONS)],
+            'tests' => ['required', 'array', 'list', 'min:1', 'max:4'], 'tests.*.key' => ['required', 'distinct', Rule::in(VentureEngine::SECTIONS)],
+            'tests.*.notes' => ['nullable', 'integer', 'between:1,6'], 'tests.*.margin' => ['nullable', 'integer', 'between:1,90'], 'tests.*.breakeven' => ['nullable', 'boolean'],
+            'tests.*.min' => ['nullable', 'integer', 'between:5,300'], 'tests.*.max' => ['nullable', 'integer', 'between:10,300', 'gte:tests.*.min'],
+            'steps' => ['required', 'array', 'list', 'min:1', 'max:6'],
+            'steps.*.text' => ['required', 'array'], 'steps.*.text.en' => $text(160), 'steps.*.text.zu' => $text(220),
+            'steps.*.hint' => ['nullable', 'array'], 'steps.*.hint.en' => ['nullable', 'string', 'max:240'], 'steps.*.hint.zu' => ['nullable', 'string', 'max:320'],
+            'steps.*.check' => ['nullable', 'array'],
+            'solution' => ['required', 'array'],
+        ])->validate();
+        $tests = [];
+        foreach ($data['tests'] as $t) {
+            if (! in_array($t['key'], $data['scene']['sections'], true)) {
+                throw ValidationException::withMessages(['tests' => "The {$t['key']} check needs the {$t['key']} step to be switched on."]);
+            }
+            $tests[] = array_filter(['key' => $t['key'], 'notes' => isset($t['notes']) ? (int) $t['notes'] : null, 'margin' => isset($t['margin']) ? (int) $t['margin'] : null,
+                'breakeven' => ! empty($t['breakeven']) ? true : null, 'min' => $t['key'] === 'pitch' ? (int) ($t['min'] ?? 40) : null, 'max' => $t['key'] === 'pitch' ? (int) ($t['max'] ?? 150) : null], fn ($v): bool => $v !== null);
+        }
+
+        return [
+            'engine' => 'venture', 'title' => $data['title'], 'brief' => $data['brief'], 'minutes' => $data['minutes'], 'status' => $data['status'],
+            'scene' => ['sections' => array_values(array_intersect(VentureEngine::SECTIONS, $data['scene']['sections']))], 'parts' => [], 'tests' => $tests, 'steps' => $data['steps'],
+            'start' => VentureEngine::blank(), 'solution' => (new VentureEngine)->clean($data['solution']), 'model_ids' => [],
+        ];
+    }
+
     private function n(mixed $x): int|float
     {
         return (float) $x == (int) $x ? (int) $x : (float) $x;
@@ -273,6 +316,7 @@ final class SkillBuilder
             'lab' => $this->labs->check($data['scene'], $data['solution'], $data['tests']),
             'make' => ['passed' => true, 'checks' => [], 'stats' => []], // checked per learner, on their evidence
             'code' => (new CodeEngine)->check($data['scene'], (string) $data['solution']['code'], $data['tests']),
+            'venture' => (new VentureEngine)->check($data['scene'], $data['solution'], $data['tests']),
             default => $this->engine->run($data['scene'], $data['solution'], $data['tests'], $data['parts']),
         };
         if ($data['status'] === 'published' && ! $result['passed']) {

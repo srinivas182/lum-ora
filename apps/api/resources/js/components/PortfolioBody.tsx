@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { LAB_MODELS, type LabModel, type Placement, type Scene } from '@lumora/core';
+import { LAB_MODELS, type LabModel, type Placement, type Scene, formatRand, ventureNumbers, type VenturePlan } from '@lumora/core';
 import { worlds, type WorldKey } from '@lumora/tokens';
 import { useEffect, useState } from 'react';
 import { api, type PortfolioProject, type PortfolioView } from '../lib/api';
@@ -113,6 +113,7 @@ function Project({ project: p, world, family }: { project: PortfolioProject; wor
             {p.code && (
                 <pre className="max-h-64 overflow-auto rounded-2xl bg-slate-900 p-3 font-mono text-xs text-emerald-200">{p.code.program}</pre>
             )}
+            {p.venture?.plan != null && <VentureSummary plan={p.venture.plan as VenturePlan} />}
             {p.design?.artboard && p.design.doc != null && (
                 <div aria-hidden className="pointer-events-none mx-auto max-w-sm overflow-hidden rounded-2xl ring-1 ring-slate-200" tabIndex={-1}>
                     <DesignView artboard={p.design.artboard} doc={p.design.doc as DesignDoc} label={title} />
@@ -177,5 +178,21 @@ export function ParentPortfolioCard({ learnerUuid, name, world }: { learnerUuid:
             {!open && data.badges.length > 0 && <p className="text-2xl" aria-hidden>{data.badges.slice(0, 8).map((b) => b.icon).join(' ')}</p>}
             {open && <PortfolioBody data={data} world={world} family />}
         </section>
+    );
+}
+
+/** Sprint 23A: a passed venture plan in the portfolio. */
+function VentureSummary({ plan }: { plan: VenturePlan }) {
+    const t = useT();
+    const n = ventureNumbers(plan);
+    return (
+        <div className="space-y-1 rounded-2xl bg-amber-50 p-3 text-sm">
+            {plan.idea?.name && <p className="font-display text-lg font-extrabold">💡 {plan.idea.name}</p>}
+            {plan.idea?.problem && <p><b>{t('venture.idea.problem')}:</b> {plan.idea.problem}</p>}
+            {plan.idea?.solution && <p><b>{t('venture.idea.solution')}:</b> {plan.idea.solution}</p>}
+            {plan.customer?.who && <p><b>{t('venture.customer.who')}</b> {plan.customer.who}</p>}
+            {n.profit_cents !== null && <p>💰 {t('venture.n.profit')}: <b>{formatRand(n.profit_cents)}</b>{n.margin !== null ? ` · ${t('venture.n.margin')} ${n.margin}%` : ''}{n.breakeven !== null && plan.price?.units != null ? ` · ${t('venture.n.breakeven')} ${t('venture.n.perMonth', { n: n.breakeven })}` : ''}</p>}
+            {plan.pitch && <p className="italic">📣 “{plan.pitch}”</p>}
+        </div>
     );
 }
