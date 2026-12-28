@@ -128,6 +128,8 @@ class AppServiceProvider extends ServiceProvider
         // Sprint 16B: teacher vetting sees ID and police clearance documents.
         Gate::define('hq.teachers', fn (User $user): bool => $user->hasAnyRole([Role::HqAdmin->value, Role::Support->value]));
         Gate::define('hq.partners', fn (User $user): bool => $user->hasAnyRole([Role::HqAdmin->value, Role::Support->value])); // Sprint 21A
+        Gate::define('hq.sponsors', fn (User $user): bool => $user->hasAnyRole([Role::HqAdmin->value, Role::Support->value])); // Sprint 22B
+        Gate::define('hq.sponsors.edit', fn (User $user): bool => $user->hasRole(Role::HqAdmin->value));
         Gate::define('hq.audit', fn (User $user): bool => $user->hasAnyRole([Role::HqAdmin->value, Role::Support->value]));
 
         // Live connection tests for the messaging providers used from Sprint 1.

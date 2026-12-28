@@ -360,6 +360,12 @@ All third-party providers are configured in **HQ → Integrations**, never in se
 - **Listings** extend the existing `opportunities` table (`partner_id`, `partner_supervisor_id`, description, careers, ages, grades, address, dates, hours, places, `published_at`). Safety rules are enforced in `Partners::saveListing()`; minimum ages are platform settings `shadowing_min_age` and `internship_min_age`. Statuses: draft → in_review → published (or changes_requested) → closed; editing a published listing returns it to in_review; suspending a partner closes its listings.
 - **Applications** (`opportunity_applications`) live in `Domain\Partners\Placements`: learner applications use Approvals kind `opportunity`; statuses awaiting_parent → sent → shortlisted → offered → accepted/declined, or not_selected / withdrawn. The CV is a snapshot from `DigitalCv::document()` without `contact_email`. Practical details (address, supervisor, work phone, offer note) are returned only to a parent session (`LearnerSession::isLearner()` false) once a place is offered.
 - Notification type `partner` covers vetting, listings and applications for hosts, learners and parents.
+## 4at. Career Talks and sponsors (Sprint 22)
+
+- `Domain/Talks/CareerTalks` runs watch-only webinars on the existing LiveKit setup. Learner tokens cannot publish audio, video or data. The speaker joins via a private link whose token is stored hashed. Joining starts egress, and the recording is served via a presigned URL. Learners under 13 need a parent's approval (Approvals kind `talk`). Reminders go out 24 hours and 15 minutes before (`career-talks-tick`, every five minutes). Each learner can ask 3 questions; these are screened by `Domain/Safety/TextScreen` and then moderated by HQ.
+- `Domain/Sponsors/Sponsors` owns `sponsors` and `sponsorships` (kind `talk|competition`, `ref_id`). `badge(kind, id)` is the only thing learner screens see. Invoice numbering uses `LOCK TABLE sponsorships IN SHARE ROW EXCLUSIVE MODE` inside the transaction (Postgres will not allow `FOR UPDATE` with aggregates). VAT follows `PlatformSettings::vatRegistered()`. Reports aggregate through `school_learners`/`schools` for provinces and suppress counts below 5.
+- Gates: `hq.talks` (content), `hq.sponsors` (admin and support), `hq.sponsors.edit` (admin).
+
 ## 5. API
 
 Versioned under `/api/v1`, JSON, rate-limited to 120 requests per minute per user or IP.

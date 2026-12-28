@@ -61,6 +61,7 @@ class HandleInertiaRequests extends Middleware
                     'schools' => Gate::forUser($user)->allows('hq.schools'),
                     'teachers' => Gate::forUser($user)->allows('hq.teachers'),
                     'partners' => Gate::forUser($user)->allows('hq.partners'),
+                    'sponsors' => Gate::forUser($user)->allows('hq.sponsors'),
                     'safety' => Gate::forUser($user)->allows('hq.safety'),
                     'insights' => Gate::forUser($user)->allows('hq.insights'),
                     'ai' => Gate::forUser($user)->allows('hq.ai') || Gate::forUser($user)->allows('hq.safety'),

@@ -26,6 +26,7 @@ use App\Http\Controllers\Web\Hq\HqSafetyController;
 use App\Http\Controllers\Web\Hq\HqSchoolsController;
 use App\Http\Controllers\Web\Hq\HqSimulationsController;
 use App\Http\Controllers\Web\Hq\HqSkillsController;
+use App\Http\Controllers\Web\Hq\HqSponsorsController;
 use App\Http\Controllers\Web\Hq\HqStaffController;
 use App\Http\Controllers\Web\Hq\HqStrengthsController;
 use App\Http\Controllers\Web\Hq\HqTalksController;
@@ -227,6 +228,13 @@ Route::prefix('hq')->name('hq.')->group(function (): void {
         Route::get('/exams', [HqExamsController::class, 'index'])->name('exams');
         Route::post('/exams', [HqExamsController::class, 'save'])->name('exams.store');
         Route::put('/exams/{paper}', [HqExamsController::class, 'save'])->whereNumber('paper')->name('exams.update');
+        Route::get('/sponsors', [HqSponsorsController::class, 'index'])->name('sponsors');
+        Route::post('/sponsors', [HqSponsorsController::class, 'save'])->name('sponsors.store');
+        Route::post('/sponsors/{sponsor:uuid}', [HqSponsorsController::class, 'save'])->name('sponsors.update');
+        Route::post('/sponsors/{sponsor:uuid}/sponsorships', [HqSponsorsController::class, 'sponsor'])->name('sponsors.sponsorships');
+        Route::put('/sponsorships/{sponsorship:uuid}', [HqSponsorsController::class, 'action'])->name('sponsorships.action');
+        Route::get('/sponsorships/{sponsorship:uuid}/invoice', [HqSponsorsController::class, 'invoice'])->name('sponsorships.invoice');
+        Route::get('/sponsorships/{sponsorship:uuid}/report', [HqSponsorsController::class, 'report'])->name('sponsorships.report');
         Route::get('/talks', [HqTalksController::class, 'index'])->name('talks');
         Route::post('/talks', [HqTalksController::class, 'save'])->name('talks.store');
         Route::put('/talks/{talk:uuid}', [HqTalksController::class, 'save'])->name('talks.update');
@@ -338,3 +346,6 @@ Route::middleware('throttle:60,1')->prefix('talks/speak/{token}')->name('talks.s
     Route::get('/questions', [SpeakerController::class, 'questions'])->name('questions');
     Route::post('/questions/{question}/answered', [SpeakerController::class, 'answered'])->whereNumber('question')->name('answered');
 });
+
+// Sprint 22B: sponsor logos (public, shown next to "Brought to you by").
+Route::get('/sponsors/{sponsor:uuid}/logo', [HqSponsorsController::class, 'logo'])->middleware('throttle:120,1')->name('sponsors.logo');

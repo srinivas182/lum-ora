@@ -851,6 +851,7 @@ export interface CompetitionView {
   challenge: string | null; eligible: boolean;
   entry: { uuid: string; status: 'draft' | 'awaiting_parent' | 'submitted' | 'withdrawn'; submitted_at: string | null; award: CompetitionAward | null } | null;
   results: { award: CompetitionAward; first_name: string; grade: string }[] | null;
+  sponsor?: { name: string; logo: string | null; website: string | null } | null;
 }
 export type CompetitionAward = 'winner' | 'runner_up' | 'third' | 'mention';
 
