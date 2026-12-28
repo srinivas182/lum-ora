@@ -876,3 +876,11 @@ export interface OpportunityApplicationView {
   details: { address: string | null; supervisor: string | null; supervisor_title: string | null; work_phone: string | null; offer_note: string | null } | null;
 }
 export interface OpportunitiesHome { listings: OpportunityListing[]; applications: OpportunityApplicationView[] }
+
+/** Sprint 22A: a Career Talk. */
+export interface TalkView {
+  uuid: string; title: string; about: string; speaker: { name: string; title: string | null; org: string | null }; careers: { slug: string; title: string }[];
+  age_from: number; age_to: number; starts_at: string; minutes: number; state: 'live' | 'upcoming' | 'past' | 'cancelled'; full: boolean;
+  registration: 'awaiting_parent' | 'registered' | 'cancelled' | null; recording: boolean; sponsor: { name: string; logo: string | null; website: string | null } | null;
+}
+export interface TalkQuestionView { id: number; text: string; first_name: string; status: 'pending' | 'approved' | 'answered' | 'rejected'; mine: boolean }

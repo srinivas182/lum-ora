@@ -183,6 +183,12 @@ final class LearnController extends Controller
         return $this->page($request, 'learn/Revision');
     }
 
+    /** Career Talks (Sprint 22A). */
+    public function talks(Request $request): Response|RedirectResponse
+    {
+        return $this->page($request, 'learn/Talks');
+    }
+
     /** Job shadowing and internships (Sprint 21B). */
     public function opportunities(Request $request): Response|RedirectResponse
     {

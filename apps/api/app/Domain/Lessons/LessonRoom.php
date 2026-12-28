@@ -7,6 +7,7 @@ namespace App\Domain\Lessons;
 use App\Domain\Integrations\IntegrationCategory;
 use App\Domain\Integrations\IntegrationManager;
 use App\Domain\Notifications\Notifier;
+use App\Domain\Talks\CareerTalks;
 use App\Models\IntegrationSetting;
 use App\Models\Lesson;
 use App\Support\AwsSigV4;
@@ -108,24 +109,42 @@ final class LessonRoom
     /** Starts recording the room to the storage bucket (once both are in). Failures never stop the lesson. */
     public function startRecording(Lesson $l): void
     {
-        $lk = $this->livekit();
-        $store = $this->storage();
-        if ($lk === null || $store === null || $l->room === null) {
+        if ($l->room === null) {
             return;
         }
         $key = 'lesson-recordings/'.$l->uuid.'.mp4';
+        $egress = $this->startEgress($l->room, $key, 'lesson '.$l->uuid);
+        if ($egress !== null) {
+            $l->forceFill(['egress_id' => $egress, 'recording_key' => $key, 'recording_status' => 'recording'])->save();
+        }
+    }
+
+    /**
+     * Starts recording a room to the storage bucket (Egress, room composite, MP4). Returns the egress id, or null
+     * when recording is unavailable or did not start. Shared with Career Talks (Sprint 22A).
+     */
+    public function startEgress(string $room, string $key, string $label): ?string
+    {
+        $lk = $this->livekit();
+        $store = $this->storage();
+        if ($lk === null || $store === null) {
+            return null;
+        }
         $s3 = array_filter(['access_key' => $store['key'], 'secret' => $store['secret'], 'region' => $store['region'], 'bucket' => $store['bucket'], 'endpoint' => $store['endpoint'] ?: null, 'force_path_style' => $store['endpoint'] !== '' ? true : null], fn ($v): bool => $v !== null);
         try {
             $res = $this->http->withToken($this->token($lk, 'lumora-recorder', 'Lumora', ['roomRecord' => true]))->timeout(15)
-                ->post($this->httpUrl($lk['url']).'/twirp/livekit.Egress/StartRoomCompositeEgress', ['room_name' => $l->room, 'layout' => 'speaker', 'file_outputs' => [['file_type' => 'MP4', 'filepath' => $key, 's3' => $s3]]]);
+                ->post($this->httpUrl($lk['url']).'/twirp/livekit.Egress/StartRoomCompositeEgress', ['room_name' => $room, 'layout' => 'speaker', 'file_outputs' => [['file_type' => 'MP4', 'filepath' => $key, 's3' => $s3]]]);
             if ($res->failed()) {
-                Log::warning('Lesson recording did not start', ['lesson' => $l->uuid, 'status' => $res->status()]);
+                Log::warning('Recording did not start', ['for' => $label, 'status' => $res->status()]);
 
-                return;
+                return null;
             }
-            $l->forceFill(['egress_id' => (string) ($res->json('egressId') ?? $res->json('egress_id') ?? ''), 'recording_key' => $key, 'recording_status' => 'recording'])->save();
+
+            return (string) ($res->json('egressId') ?? $res->json('egress_id') ?? '');
         } catch (Throwable $e) {
-            Log::warning('Lesson recording did not start', ['lesson' => $l->uuid, 'error' => $e::class]);
+            Log::warning('Recording did not start', ['for' => $label, 'error' => $e::class]);
+
+            return null;
         }
     }
 
@@ -155,6 +174,8 @@ final class LessonRoom
                 if ($ok && $lesson->payer !== null) {
                     $this->notifier->send($lesson->payer, 'lesson_update', ['title' => 'The lesson recording is ready', 'body' => 'You can watch '.$lesson->learner->first_name.'’s lesson from the lessons list.', 'url' => '/parent']);
                 }
+            } else {
+                app(CareerTalks::class)->egressEnded((string) ($info['egressId'] ?? ''), ($info['status'] ?? '') === 'EGRESS_COMPLETE'); // Sprint 22A
             }
         }
 
@@ -164,13 +185,19 @@ final class LessonRoom
     /** A 1-hour link to play the recording, or null when there is none (yet). */
     public function recordingUrl(Lesson $l): ?string
     {
+        return $l->recording_status === 'ready' && $l->recording_key !== null ? $this->presign($l->recording_key) : null;
+    }
+
+    /** A 1-hour signed link to a file in the storage bucket. */
+    public function presign(string $key): ?string
+    {
         $store = $this->storage();
-        if ($l->recording_status !== 'ready' || $l->recording_key === null || $store === null) {
+        if ($store === null) {
             return null;
         }
         $base = $store['endpoint'] !== '' ? $store['endpoint'].'/'.$store['bucket'] : "https://{$store['bucket']}.s3.{$store['region']}.amazonaws.com";
 
-        return $this->signer->presign($base.'/'.$l->recording_key, $store['region'], 's3', $store['key'], $store['secret']);
+        return $this->signer->presign($base.'/'.$key, $store['region'], 's3', $store['key'], $store['secret']);
     }
 
     /** @return array{key: string, secret: string, region: string, bucket: string, endpoint: string}|null */

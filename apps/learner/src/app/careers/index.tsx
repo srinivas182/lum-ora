@@ -61,6 +61,11 @@ export default function CareersScreen() {
           <Text style={[styles.chipText, { color: c.text }]}>📄 {t('cv.open')}</Text>
         </Pressable>
       )}
+      {(learner?.age ?? 0) >= 10 && (
+        <Pressable accessibilityRole="link" onPress={() => router.push('/talks')} style={[styles.chip, { borderColor: c.border, backgroundColor: c.accentSoft, alignSelf: 'flex-start', minHeight: world.touchTarget, justifyContent: 'center' }]}>
+          <Text style={[styles.chipText, { color: c.text }]}>🎤 {t('talk.home')}</Text>
+        </Pressable>
+      )}
       {(learner?.age ?? 0) >= 14 && (
         <Pressable accessibilityRole="link" onPress={() => router.push('/opportunities')} style={[styles.chip, { borderColor: c.border, backgroundColor: c.accentSoft, alignSelf: 'flex-start', minHeight: world.touchTarget, justifyContent: 'center' }]}>
           <Text style={[styles.chipText, { color: c.text }]}>🏗️ {t('opp.home')}</Text>
