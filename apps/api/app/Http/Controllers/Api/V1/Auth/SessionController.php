@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\V1\Auth;
 
+use App\Domain\Growth\Referrals;
 use App\Domain\Identity\AccountService;
 use App\Domain\Identity\OtpPurpose;
 use App\Domain\Identity\OtpService;
@@ -40,6 +41,7 @@ final class SessionController extends Controller
             'accept_terms' => ['accepted'],
             'device_name' => ['nullable', 'string', 'max:80'],
             'role' => ['nullable', 'in:parent,teacher,mentor'],
+            'ref' => ['nullable', 'string', 'max:30'], // Sprint 24B
         ]);
 
         $verified = $this->otp->redeem($data['verification_token'], OtpPurpose::SignUp);
@@ -68,6 +70,9 @@ final class SessionController extends Controller
             'mentor' => $this->accounts->registerMentor($verified, $details), // Sprint 20A
             default => $this->accounts->registerParent($verified, $details),
         };
+        if (($data['role'] ?? 'parent') === 'parent') {
+            app(Referrals::class)->attach($user, $data['ref'] ?? null);
+        }
         $this->accounts->recordLogin($user, 'register', 'app');
 
         return response()->json([

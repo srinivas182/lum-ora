@@ -14,6 +14,7 @@ use App\Http\Controllers\Api\V1\Family\ConsentController;
 use App\Http\Controllers\Api\V1\Family\DataExportController;
 use App\Http\Controllers\Api\V1\Family\LearnerController;
 use App\Http\Controllers\Api\V1\Family\OwnLoginController;
+use App\Http\Controllers\Api\V1\Family\ReferralController;
 use App\Http\Controllers\Api\V1\Learning\ApsController;
 use App\Http\Controllers\Api\V1\Learning\AskTeacherController;
 use App\Http\Controllers\Api\V1\Learning\AssessmentController;
@@ -309,6 +310,9 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         Route::post('learners/{learner}/billing/card', [BillingController::class, 'card'])->name('learners.billing.card');
         Route::post('learners/{learner}/billing/payments/{payment}/refund', [BillingController::class, 'refund'])->name('learners.billing.refund');
         Route::get('learners/{learner}/billing/payments/{payment}/receipt', [BillingController::class, 'receipt'])->name('learners.billing.receipt');
+        // Sprint 24B: referral codes.
+        Route::get('referrals', [ReferralController::class, 'show'])->name('referrals.show');
+        Route::put('referrals/code', [ReferralController::class, 'update'])->middleware('throttle:10,1')->name('referrals.code');
         // Sprint 23B: family plans.
         Route::get('family-plan', [FamilyPlanController::class, 'show'])->name('family-plan.show');
         Route::post('family-plan/checkout', [FamilyPlanController::class, 'checkout'])->middleware('throttle:auth')->name('family-plan.checkout');

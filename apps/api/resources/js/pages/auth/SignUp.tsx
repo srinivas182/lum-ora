@@ -8,6 +8,7 @@ import ContactInput, { contactValue, type ContactMethod } from '../../components
 import { ChildBadge, ChildFields, childProblems, ConsentList, DateOfBirth, emptyChild, type ChildDraft, type ConsentItem } from '../../components/family';
 import { Alert, ArrowLeft, Button, Check, Field, OtpInput, PasswordInput, Plus, School, Select, Spark, Steps, Teacher, TextInput, Users, WorldChip } from '../../components/ui';
 import { api, ApiError, messageOf, otp, type Grade, type Learner, type OtpChallenge } from '../../lib/api';
+import { tr } from '../../lib/i18n';
 
 interface Props {
     languages: Record<string, string>;
@@ -16,6 +17,8 @@ interface Props {
     consents: ConsentItem[];
     invitation: { token: string; first_name: string; date_of_birth: string } | null;
     signedIn: boolean;
+    /** Sprint 24B: a referral or campaign code from a shared link. */
+    refCode?: string | null;
 }
 
 type Step = 'role' | 'contact' | 'code' | 'about' | 'pin' | 'children' | 'consent' | 'done' | 'teen' | 'waitlist';
@@ -26,7 +29,8 @@ const numbered: Step[] = ['contact', 'code', 'about', 'pin', 'children', 'consen
  * Role → number/email → code → about you → parent PIN → children (siblings in
  * one flow) → consent per child → done. Signed-in parents start at "children".
  */
-export default function SignUp({ languages, uiLocales, grades, consents, invitation, signedIn }: Props) {
+export default function SignUp({ languages, uiLocales, grades, consents, invitation, signedIn, refCode }: Props) {
+    const [ref, setRef] = useState(refCode ?? '');
     const [step, setStep] = useState<Step>(signedIn ? 'children' : invitation ? 'contact' : 'role');
     const [method, setMethod] = useState<ContactMethod>('phone');
     const [contact, setContact] = useState('');
@@ -87,6 +91,7 @@ export default function SignUp({ languages, uiLocales, grades, consents, invitat
             phone: method === 'email' && about.other ? about.other : null,
             accept_terms: about.accept,
             role: joinAs,
+            ref: joinAs === 'parent' && ref.trim() ? ref.trim() : null,
         });
         if (joinAs !== 'parent') {
             window.location.href = joinAs === 'host' ? '/host' : '/teach';
@@ -208,6 +213,11 @@ export default function SignUp({ languages, uiLocales, grades, consents, invitat
                     <Field label={method === 'email' ? 'Password' : 'Password (optional)'} htmlFor="password" hint={method === 'email' ? 'At least 10 characters. A short sentence is easy to remember.' : 'You can always sign in with a code instead. Add a password later if you like.'}>
                         <PasswordInput id="password" autoComplete="new-password" value={about.password} onChange={(e) => setAbout({ ...about, password: e.target.value })} />
                     </Field>
+                    {joinAs === 'parent' && (
+                        <Field label={tr('ref.signupCode')} htmlFor="ref">
+                            <TextInput id="ref" value={ref} maxLength={24} autoComplete="off" onChange={(e) => setRef(e.target.value.toUpperCase())} />
+                        </Field>
+                    )}
                     <label className="flex items-start gap-3 rounded-2xl bg-white p-4 text-sm ring-1 ring-inset ring-lumora-line">
                         <input type="checkbox" className="mt-0.5 h-5 w-5 accent-lumora-charcoal" checked={about.accept} onChange={(e) => setAbout({ ...about, accept: e.target.checked })} />
                         <span>I agree to the Lumora <a href="/terms" className="font-bold underline">terms</a> and <a href="/privacy" className="font-bold underline">privacy policy</a>{joinAs === 'teacher' ? ', and that Lumora will check my ID, qualifications, SACE registration and police clearance before I can teach.' : joinAs === 'mentor' ? ', and that Lumora will check my ID, police clearance and experience before I can mentor.' : joinAs === 'host' ? ', and that Lumora will check my organisation and every supervisor before we can host learners.' : ', and I am the parent or legal guardian of the children I add.'}</span>

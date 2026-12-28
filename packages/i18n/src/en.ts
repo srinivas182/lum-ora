@@ -1328,6 +1328,17 @@ export const en = {
   "voice.intro": "The language Lum listens and talks in.",
   "voice.follow": "Same as my screen language",
   "voice.testing": "being tested",
+  "ref.title": "Invite a family",
+  "ref.intro": "When a family you invite makes its first payment, you each get a free month of Premium for one child.",
+  "ref.code": "Your code",
+  "ref.copy": "Copy link",
+  "ref.copied": "Link copied",
+  "ref.share": "Share",
+  "ref.counts": "{joined} families joined · {rewarded} rewards earned",
+  "ref.change": "Change my code (once)",
+  "ref.save": "Save",
+  "ref.message": "Join me on Lumora, the learning app for South African children: {link}",
+  "ref.signupCode": "Invite or campaign code (optional)",
 } as const;
 
 export type Strings = { [K in keyof typeof en]: string };

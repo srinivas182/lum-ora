@@ -1,6 +1,6 @@
 # Sprint 24 · Languages and growth
 
-Phase 3 (Connect) · Weeks 49–50 · Teams A and B · **Status: spec written 28 Dec 2026 (go-ahead for Sprints 22–24 given 28 Dec 2026); in build.**
+Phase 3 (Connect) · Weeks 49–50 · Teams A and B · **Status: delivered 28 Dec 2026 (24A PR #75, 24B PR #76).**
 
 ---
 
@@ -90,3 +90,14 @@ Phase 3 (Connect) · Weeks 49–50 · Teams A and B · **Status: spec written 28
 **Needed from Lumora:** reviewers for each language, to tick the checks and correct the sample phrases (they were written by the team and must be checked by first-language speakers); HQ voices for each language (Azure has Afrikaans; isiXhosa and Sesotho need a provider that offers them); and translators for screen text.
 
 Tests: `VoiceLanguagesTest` (3: HQ stages, checks, testers, samples, fallback, flags; the learner's choice limited to available languages, with home language as the default; the Sesotho demo: voice question transcribed in st-ZA, Lum's reply in Sesotho with back-translation, read aloud in the Sesotho server voice, and an unavailable language falling back to English). The i18n QA tests take the package to 6 tests. Full suite: 626 passing; Larastan, Pint, typecheck, unit tests, Vite build and Expo Android export are clean.
+
+## 3b. What 24B delivered (PR #76)
+
+| Spec item | Status |
+|---|---|
+| Referral codes (S24-5) | Every parent gets a code made from their first name (`NOMSA-7K2`) and a link `/r/CODE`. The link remembers the code for 30 days in a cookie and opens sign-up with the code filled in. Web sign-up and the app's sign-up have an optional "invite or campaign code" field. The parent sees the code on web (Account) and in the app (Grown-ups, with the phone's share sheet), with counts only. On the new family's first verified payment, both sides get 30 days of Premium for one child (the child on the smallest plan) as a plan grant that never touches billing. Fair use: the same phone or mailbox (ignoring +tags and Gmail dots) is never rewarded, a parent earns at most 12 rewards a year, and a refund of the first payment takes the grants back. The referrer is told by a new `referral` notification. |
+| Campaigns (S24-6) | **HQ → Growth**: admins create campaigns with a code, name, source (radio, school, WhatsApp, sponsor, social, other), an optional reward (free days of Premium or Platinum for the new family), dates, a cap and a status. Campaign and referral codes can never clash. Each campaign shows its link and funnel: sign-ups → child added → onboarded → active in week 1 → first payment. Closed campaigns (dates or cap) link no new families. |
+| Insights v2 (S24-7) | **HQ → Insights** keeps v1 and adds: a 7/30/90-day or custom range; the funnel for families who signed up in the range; 8 weekly cohorts with the share active in weeks 1–8; active learners by age world, province, grade band and voice language; paid children counted per child (own plans plus family-plan members); family plans (count, 2 or 3 children, children covered); referrals (joined, rewarded, fair-use refusals), campaign funnels and top referrers (first name and initial only). Every table exports as CSV, with counts of 1–4 shown as "fewer than 5" and formula injection prevented. Exports are audited. |
+| Privacy (S24-8) | Referrers see only "n families joined · n rewards earned". A parent can change their code once. |
+
+Tests: `ReferralsTest` (4: the demo with link, cookie, sign-up, first payment, rewards on both sides, counts only and refund clawback; a second email to the same mailbox earning nothing; a radio campaign with its reward, cap, funnel, plus a parent changing their code once; Insights v2 with range, funnel, cohorts, breakdowns, paid children, referrers and CSV small-number suppression). `NotificationsTest` now counts 21 types. Full suite: 630 passing; Larastan, Pint, typecheck, unit tests, Vite build and Expo Android export are clean.

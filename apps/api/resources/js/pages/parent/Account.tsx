@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import ParentLayout from '../../components/ParentLayout';
 import ForgotPin from '../../components/ForgotPin';
 import { NotificationSettings } from '../../components/NotificationSettings';
+import { ReferralCard } from '../../components/ReferralCard';
 import { Alert, Button, Card, Field, OtpInput } from '../../components/ui';
 import { api, messageOf, type Account as AccountData } from '../../lib/api';
 
@@ -49,6 +50,7 @@ export default function Account({ account }: { account: AccountData }) {
     return (
         <ParentLayout title="Account & security">
             <h1 className="font-display text-3xl font-extrabold tracking-tight">Account & security</h1>
+            <ReferralCard />
             <div className="grid gap-6 lg:grid-cols-2">
                 <Card className="space-y-5">
                     <div>

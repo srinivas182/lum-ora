@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { AvatarBadge } from '@/components/avatar';
 import { FamilyOverview } from '@/components/parent-dashboard';
 import { FamilyPlanCard } from '@/components/family-plan-card';
+import { ReferralCard } from '@/components/referral-card';
 import { FamilyPlans } from '@/components/family-plans';
 import { Button } from '@/components/ui';
 import { API_URL, request, type Learner } from '@/lib/api';
@@ -67,6 +68,7 @@ export default function GrownUps() {
           </View>
         )}
 
+        {!ownLogin && <ReferralCard token={guardianToken} />}
         {!ownLogin && (account?.learners.length ?? 0) > 1 && <FamilyPlanCard token={guardianToken} />}
         {!ownLogin && <FamilyPlans learners={account?.learners ?? []} token={guardianToken} />}
 

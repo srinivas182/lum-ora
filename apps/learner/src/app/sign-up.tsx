@@ -9,6 +9,7 @@ import { AuthShell, Button, CodeBoxes, Field, Input, Notice, PasswordInput, Titl
 import { ApiError, messageOf, request, type Account, type Learner, type OtpChallenge } from '@/lib/api';
 import { useSession } from '@/session/session';
 import { fontFamily } from '@/theme/world';
+import { tr } from '@/i18n/tr';
 
 type Step = 'role' | 'teen' | 'contact' | 'code' | 'about' | 'pin' | 'children' | 'consent' | 'done';
 interface Child { first_name: string; day: string; month: string; year: string }
@@ -29,6 +30,7 @@ export default function SignUp() {
   const [challenge, setChallenge] = useState<OtpChallenge | null>(null);
   const [verification, setVerification] = useState<string | null>(null);
   const [about, setAbout] = useState({ name: '', password: '', accept: false });
+  const [refCode, setRefCode] = useState(''); // Sprint 24B: invite or campaign code
   const [session, setSession] = useState<{ token: string; account: Account } | null>(null);
   const [pin, setPin] = useState({ first: '', second: '' });
   const [children, setChildren] = useState<Child[]>([{ first_name: '', day: '', month: '', year: '' }]);
@@ -110,6 +112,11 @@ export default function SignUp() {
           <Field label={method === 'email' ? 'Password' : 'Password (optional)'} hint={method === 'email' ? 'At least 10 characters.' : 'You can always sign in with a code instead.'}>
             <PasswordInput value={about.password} onChangeText={(password) => setAbout({ ...about, password })} textContentType="newPassword" autoComplete="new-password" />
           </Field>
+          {joinAs === 'parent' && (
+            <Field label={tr('ref.signupCode')}>
+              <Input value={refCode} onChangeText={(v: string) => setRefCode(v.toUpperCase())} maxLength={24} autoCapitalize="characters" autoCorrect={false} accessibilityLabel={tr('ref.signupCode')} />
+            </Field>
+          )}
           <View style={styles.agree}>
             <Switch value={about.accept} onValueChange={(accept) => setAbout({ ...about, accept })} accessibilityLabel="I agree to the terms and privacy policy" />
             <Text style={styles.agreeText}>{joinAs === 'teacher' ? 'I agree to the Lumora terms and privacy policy, and that Lumora will check my ID, qualifications, SACE registration and police clearance before I can teach.' : joinAs === 'mentor' ? 'I agree to the Lumora terms and privacy policy, and that Lumora will check my ID, police clearance and experience before I can mentor.' : 'I agree to the Lumora terms and privacy policy, and I am the parent or legal guardian of the children I add.'}</Text>
@@ -120,6 +127,7 @@ export default function SignUp() {
             if (!about.accept) throw new Error('Please agree to the terms and privacy policy.');
             const res = await request<{ token: string; account: Account }>('POST', '/auth/register', {
               verification_token: verification, name: about.name.trim(), password: about.password || null, accept_terms: true, device_name: device, role: joinAs,
+              ref: joinAs === 'parent' && refCode.trim() ? refCode.trim() : null,
             });
             if (joinAs !== 'parent') {
               await signedIn(res.token, res.account);
