@@ -3,7 +3,7 @@ import { speakable } from '@lumora/core';
 import { worlds } from '@lumora/tokens';
 import { useEffect, useRef, useState } from 'react';
 import { api, ApiError, messageOf, type LumContext, type LumMessage, type LumReply, type LumStatus, type LumTool } from '../lib/api';
-import { speak, stopReading } from '../lib/speech';
+import { BROWSER_RECOGNISES, speak, speakReply, stopReading, VOICE_LOCALE, VOICE_NAMES } from '../lib/speech';
 import { RichText } from './RichText';
 import { Lumi } from './ui';
 import { tr } from '../lib/i18n';
@@ -49,8 +49,8 @@ const REASONS = (): { key: string; label: string }[] => [
  * Every reply has passed the safety, maths and answer checks before any of it is shown; it is then
  * revealed word by word, and Stop ends it at once.
  */
-export function LumPanel({ learnerUuid, world, language, context, onClose, title, lesson, explain }: {
-    learnerUuid: string; world: WorldKey; language: string; context: LumContext; onClose: () => void; title?: string;
+export function LumPanel({ learnerUuid, world, language, voiceLanguage, context, onClose, title, lesson, explain }: {
+    learnerUuid: string; world: WorldKey; language: string; voiceLanguage?: string | null; context: LumContext; onClose: () => void; title?: string;
     /** "Explain this" (Sprint 6B): open straight into an explanation of this question, or of the learner's own answer. */
     explain?: { item: string; response: unknown | null };
     /** The lesson card shown beside the chat (Sunrise Trail and The Studio on wide screens). */
@@ -74,7 +74,10 @@ export function LumPanel({ learnerUuid, world, language, context, onClose, title
     const [asked, setAsked] = useState(false);
     const [handoff, setHandoff] = useState<{ summary: string; subject: string | null } | null>(null);
     // English ⇄ isiZulu per chat (6B); starts in isiZulu for learners whose home language it is.
-    const [lang, setLang] = useState<'en' | 'zu'>(language === 'zu' ? 'zu' : 'en');
+    // Sprint 24A: the learner's chosen voice language joins English and isiZulu.
+    const [lang, setLang] = useState<string>(voiceLanguage ?? (language === 'zu' ? 'zu' : 'en'));
+    const langs = ['en', 'zu', ...(voiceLanguage && !['en', 'zu'].includes(voiceLanguage) ? [voiceLanguage] : [])];
+    const recorder = useRef<MediaRecorder | null>(null);
     const lastExplain = useRef(explain ?? null);
     const closeRef = useRef(onClose);
     closeRef.current = onClose;
@@ -135,7 +138,7 @@ export function LumPanel({ learnerUuid, world, language, context, onClose, title
             setStatus((s) => (s ? { ...s, remaining_today: r.data.remaining_today } : s));
             setText('');
             setInput('text');
-            if (little) speak(speakable(r.data.reply.text), lang);
+            if (little) void speakReply(learnerUuid, r.data.reply.uuid, speakable(r.data.reply.text), lang);
         } catch (e) {
             if (ticket !== pending.current) return;
             if (e instanceof ApiError && (e.status === 423 || e.status === 429)) setStatus((s) => (s ? { ...s, available: false, message: e.message } : s));
@@ -145,7 +148,7 @@ export function LumPanel({ learnerUuid, world, language, context, onClose, title
         }
     }
 
-    async function explainNow(what: { item: string; response: unknown | null }, inLanguage: 'en' | 'zu') {
+    async function explainNow(what: { item: string; response: unknown | null }, inLanguage: string) {
         lastExplain.current = what;
         const ticket = ++pending.current;
         setBusy(true);
@@ -157,7 +160,7 @@ export function LumPanel({ learnerUuid, world, language, context, onClose, title
             setMessages((m) => [...m, r.data.question, r.data.reply]);
             setReveal({ uuid: r.data.reply.uuid, words: 0 });
             setStatus((s) => (s ? { ...s, remaining_today: r.data.remaining_today } : s));
-            if (little) speak(speakable(r.data.reply.text), inLanguage);
+            if (little) void speakReply(learnerUuid, r.data.reply.uuid, speakable(r.data.reply.text), inLanguage);
         } catch (e) {
             if (ticket !== pending.current) return;
             if (e instanceof ApiError && (e.status === 423 || e.status === 429)) setStatus((s) => (s ? { ...s, available: false, message: e.message } : s));
@@ -167,7 +170,7 @@ export function LumPanel({ learnerUuid, world, language, context, onClose, title
         }
     }
 
-    function switchLanguage(next: 'en' | 'zu') {
+    function switchLanguage(next: string) {
         if (next === lang) return;
         setLang(next);
         // Re-explain the last explanation in the other language.
@@ -183,10 +186,10 @@ export function LumPanel({ learnerUuid, world, language, context, onClose, title
 
     function listen() {
         const R = recogniserClass();
-        if (!R) return;
+        if (!BROWSER_RECOGNISES.includes(lang) || !R) { void record(); return; }
         if (listening) { recogniser.current?.stop(); return; }
         const r = new R();
-        r.lang = lang === 'zu' ? 'zu-ZA' : 'en-ZA';
+        r.lang = VOICE_LOCALE[lang] ?? 'en-ZA';
         r.interimResults = true;
         r.onresult = (e) => { setText(Array.from(e.results).map((x) => x[0]?.transcript ?? '').join(' ')); setInput('voice'); setTyping(true); };
         r.onend = () => setListening(false);
@@ -196,13 +199,41 @@ export function LumPanel({ learnerUuid, world, language, context, onClose, title
         r.start();
     }
 
+    /** Sprint 24A: languages the browser can't recognise are recorded (Opus) and transcribed on the server. */
+    async function record() {
+        if (recorder.current) { recorder.current.stop(); return; }
+        try {
+            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            const chunks: Blob[] = [];
+            const r = new MediaRecorder(stream, { mimeType: 'audio/webm;codecs=opus' });
+            r.ondataavailable = (e) => chunks.push(e.data);
+            r.onstop = async () => {
+                stream.getTracks().forEach((t) => t.stop());
+                recorder.current = null;
+                setListening(false);
+                const form = new FormData();
+                form.append('audio', new Blob(chunks, { type: 'audio/webm' }), 'question.webm');
+                form.append('format', 'webm');
+                form.append('language', lang);
+                try {
+                    const t = (await api<{ data: { text: string } }>('POST', `${base}/transcribe`, form)).data.text;
+                    if (t) { setText(t); setInput('voice'); setTyping(true); }
+                } catch (e) { setError(messageOf(e)); }
+            };
+            recorder.current = r;
+            setListening(true);
+            r.start();
+            window.setTimeout(() => { if (r.state === 'recording') r.stop(); }, 15000);
+        } catch (e) { setError(messageOf(e)); }
+    }
+
     async function rate(m: LumMessage, feedback: 'up' | 'down', reason?: string) {
         setMessages((all) => all.map((x) => (x.uuid === m.uuid ? { ...x, feedback } : x)));
         setReasonFor(feedback === 'down' && !reason ? m.uuid : null);
         await api('POST', `${base}/messages/${m.uuid}/feedback`, { feedback, reason }).catch(() => undefined);
     }
 
-    const canVoice = !!status?.voice && recogniserClass() !== null;
+    const canVoice = !!status?.voice && (BROWSER_RECOGNISES.includes(lang) ? recogniserClass() !== null : typeof MediaRecorder !== 'undefined');
     const closed = status && !status.available;
     const chips = little ? [] : [
         ...(context.type === 'item' && context.finished ? [tr('ui.why-is-my-answer-wrong')] : []),
@@ -232,7 +263,7 @@ export function LumPanel({ learnerUuid, world, language, context, onClose, title
                             {m.role === 'lumi' && reveal?.uuid !== m.uuid && !m.withdrawn && (
                                 <span className="mt-2 flex flex-wrap items-center gap-2">
                                     {m.sources.map((s) => <Link key={s.topic} href={`/learn/topics/${s.topic}`} className="rounded-full px-2.5 py-1 text-xs font-bold" style={{ background: w.colors.accentSoft }}>{tr('ui.from-your-lesson', { title: s.title })}</Link>)}
-                                    <button type="button" aria-label={tr('ui.read-aloud')} onClick={() => speak(speakable(m.text), m.language ?? 'en')} className="h-8 w-8 rounded-full text-sm hover:bg-black/5">🔊</button>
+                                    <button type="button" aria-label={tr('ui.read-aloud')} onClick={() => void speakReply(learnerUuid, m.uuid, speakable(m.text), m.language ?? 'en')} className="h-8 w-8 rounded-full text-sm hover:bg-black/5">🔊</button>
                                     {!little && <>
                                         <button type="button" aria-label={tr('ui.helpful')} aria-pressed={m.feedback === 'up'} onClick={() => void rate(m, 'up')} className={`h-8 w-8 rounded-full text-sm hover:bg-black/5 ${m.feedback === 'up' ? 'bg-black/10' : ''}`}>👍</button>
                                         <button type="button" aria-label={tr('ui.not-helpful')} aria-pressed={m.feedback === 'down'} onClick={() => void rate(m, 'down')} className={`h-8 w-8 rounded-full text-sm hover:bg-black/5 ${m.feedback === 'down' ? 'bg-black/10' : ''}`}>👎</button>
@@ -348,9 +379,9 @@ export function LumPanel({ learnerUuid, world, language, context, onClose, title
                         <p className="text-xs" style={{ color: w.colors.textMuted }}>{title ?? tr('ui.your-learning-coach')}{status?.remaining_today != null && !little ? ` · ${status.remaining_today} questions left today` : ''}</p>
                     </div>
                     <div className="flex rounded-full border p-0.5 text-xs font-bold" role="radiogroup" aria-label={tr('ui.language')} style={{ borderColor: w.colors.border }}>
-                        {(['en', 'zu'] as const).map((l) => (
+                        {langs.map((l) => (
                             <button key={l} type="button" role="radio" aria-checked={lang === l} onClick={() => switchLanguage(l)} className="rounded-full px-2.5 py-1.5"
-                                style={lang === l ? { background: w.colors.primary, color: w.colors.onPrimary } : undefined}>{l === 'en' ? 'English' : 'isiZulu'}</button>
+                                style={lang === l ? { background: w.colors.primary, color: w.colors.onPrimary } : undefined}>{VOICE_NAMES[l] ?? l}</button>
                         ))}
                     </div>
                     <button type="button" onClick={onClose} aria-label={tr('strengths.close')} className="h-11 w-11 rounded-full text-xl hover:bg-lumora-canvas">×</button>

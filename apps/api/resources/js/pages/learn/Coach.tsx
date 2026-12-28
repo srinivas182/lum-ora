@@ -139,7 +139,7 @@ export default function Coach({ learner, topicUuid }: LearnPageProps & { topicUu
             )}
 
             {lum && question && (
-                <LumPanel learnerUuid={learner.uuid} world={world} language={lang} title={lesson?.topic.title} onClose={() => { setLum(false); setExplain(null); }} explain={explain ?? undefined}
+                <LumPanel learnerUuid={learner.uuid} world={world} language={lang} voiceLanguage={learner.voice_language} title={lesson?.topic.title} onClose={() => { setLum(false); setExplain(null); }} explain={explain ?? undefined}
                     lesson={lesson?.explanation ? { title: lesson.topic.title, text: lesson.explanation.body.paragraphs.join(' '), href: `/learn/topics/${topicUuid}` } : null}
                     context={{ type: 'item', item: question.uuid, attempts: phase === 'feedback' ? 1 : 0, finished: phase === 'feedback' }} />
             )}

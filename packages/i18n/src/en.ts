@@ -1324,6 +1324,10 @@ export const en = {
   "fam.seats": "{n} of {seats} places used",
   "fam.pay": "Pay with",
   "fam.months": "Months",
+  "voice.title": "Voice language",
+  "voice.intro": "The language Lum listens and talks in.",
+  "voice.follow": "Same as my screen language",
+  "voice.testing": "being tested",
 } as const;
 
 export type Strings = { [K in keyof typeof en]: string };

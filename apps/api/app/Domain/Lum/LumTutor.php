@@ -16,6 +16,7 @@ use App\Domain\Content\Moderation;
 use App\Domain\Curriculum\CurriculumAccess;
 use App\Domain\Learners\AgeWorld;
 use App\Domain\Progress\LearningDays;
+use App\Domain\Speech\VoiceLanguages;
 use App\Models\AiConversation;
 use App\Models\AiMessage;
 use App\Models\ContentItem;
@@ -147,11 +148,13 @@ final class LumTutor
         }
 
         $tool = isset($context['tool']) && isset(LumPrompts::TOOLS[$context['tool']]) && $learner->world() === AgeWorld::Future ? $context['tool'] : null;
-        $language = ($context['language'] ?? 'en') === 'zu' ? 'zu' : 'en';
+        // Sprint 24A: English, isiZulu, or a voice language that is live (or in testing for testers).
+        $language = (string) ($context['language'] ?? 'en');
+        $language = $language === 'en' || app(VoiceLanguages::class)->allowed($learner, $language) ? $language : 'en';
         // "Explain this" (6B): before answering it never solves; after, the full explanation of their own answer.
         $explain = $item !== null && (bool) ($context['explain'] ?? false) ? ((bool) ($context['finished'] ?? false) ? 'after' : 'before') : null;
         $rung = $item !== null && $tool === null ? ($explain === 'after' ? 4 : ($explain === 'before' ? 1 : $this->rung($conversation, $context))) : null;
-        $passages = $this->retriever->search($learner, $text, $topic?->id, $language);
+        $passages = $this->retriever->search($learner, $text, $topic?->id, $language === 'zu' ? 'zu' : 'en');
         $subjectId = $topic?->subject_id;
         $glossary = $language !== 'en' && $subjectId !== null ? $this->glossary->terms($subjectId, $language) : collect();
         $keepEnglish = $subjectId === null || (bool) (Subject::query()->whereKey($subjectId)->value('keep_english_terms') ?? true);
@@ -159,11 +162,11 @@ final class LumTutor
 
         [$reply, $response, $flags] = $this->generate($request, $item, $rung, $language);
         if ($language !== 'en' && $response !== null && ! isset($flags['fallback'])) {
-            [$reply, $flags] = $this->checkTranslation($reply, $item, $rung, $flags);
+            [$reply, $flags] = $this->checkTranslation($reply, $item, $rung, $flags, $language);
             // Every subject term used in English carries its agreed isiZulu explanation.
             $missing = array_filter($this->glossary->used($reply, $glossary), fn (\stdClass $t): bool => ! str_contains(mb_strtolower($reply), mb_strtolower((string) $t->translation)));
             if ($missing !== [] && $keepEnglish) {
-                $reply .= "\n\nAmagama: ".implode('; ', array_map(fn (\stdClass $t): string => "{$t->term} — {$t->translation}", $missing));
+                $reply .= "\n\n".(['af' => 'Woorde', 'st' => 'Mantswe'][$language] ?? 'Amagama').': '.implode('; ', array_map(fn (\stdClass $t): string => "{$t->term} — {$t->translation}", $missing));
             }
         }
         $out = $this->moderation->check($reply);
@@ -311,11 +314,12 @@ final class LumTutor
      * @param  array<string, mixed>  $flags
      * @return array{0: string, 1: array<string, mixed>}
      */
-    private function checkTranslation(string $reply, ?ContentItem $item, ?int $rung, array $flags): array
+    private function checkTranslation(string $reply, ?ContentItem $item, ?int $rung, array $flags, string $language = 'zu'): array
     {
         $providers = $this->ai->providers();
+        $name = VoiceLanguages::name($language);
         try {
-            $back = trim((string) ($this->ai->complete(new AiRequest('tutor_check', 'Translate this isiZulu text into English accurately, keeping numbers and maths exactly. Reply with JSON: {"english": "..."}.',
+            $back = trim((string) ($this->ai->complete(new AiRequest('tutor_check', "Translate this {$name} text into English accurately, keeping numbers and maths exactly. ".'Reply with JSON: {"english": "..."}.',
                 [['role' => 'user', 'content' => $reply]], maxTokens: 900, json: true, preferProvider: $providers[1] ?? null))->json()['english'] ?? ''));
         } catch (AiException) {
             return [$reply, $flags + ['back_translation' => 'unavailable']];
@@ -324,7 +328,7 @@ final class LumTutor
         $leak = $rung !== null && $rung < 4 && $item !== null && $this->leaks($back, $item);
         $mod = $this->moderation->check($back);
         if ($wrong !== [] || $leak || ! $mod['pass']) {
-            return [self::SAFE_FALLBACK_ZU, $flags + ['back_translation' => mb_substr($back, 0, 2000), 'zu_fallback' => true, 'maths' => $wrong, 'leak' => $leak]];
+            return [$language === 'zu' ? self::SAFE_FALLBACK_ZU : self::SAFE_FALLBACK, $flags + ['back_translation' => mb_substr($back, 0, 2000), 'zu_fallback' => true, 'maths' => $wrong, 'leak' => $leak]];
         }
 
         return [$reply, $flags + ['back_translation' => mb_substr($back, 0, 2000)]];

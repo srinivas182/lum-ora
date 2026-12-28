@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Avatar } from '@/components/avatar';
 import { MonthCalendar } from '@/components/learning-calendar';
 import { MySubjects } from '@/components/my-subjects';
+import { VoiceLanguage } from '@/components/voice-language';
 import { PinGate } from '@/components/pin-gate';
 import { Button, WorldBadge, WorldScreen } from '@/components/ui';
 import { WorldNav } from '@/components/world-nav';
@@ -56,6 +57,7 @@ export default function Me() {
       <MyProgress />
       <MonthCalendar />
       <MySubjects />
+      <VoiceLanguage />
       {ownLogin && learner && <SchoolLinkCard learnerUuid={learner.uuid} name={learner.first_name} token={learnerToken ?? guardianToken} />}
 
       <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border, borderRadius: world.radius.lg, flexDirection: 'column', alignItems: 'stretch' }]}>

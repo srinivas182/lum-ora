@@ -9,7 +9,7 @@ import { Lumi } from '@/components/lumi';
 import { RichText } from '@/components/rich-text';
 import { ApiError, messageOf, request, type LumContext, type LumMessage, type LumReply, type LumStatus, type LumTool } from '@/lib/api';
 import { handoff as handoffStore, type Handoff } from '@/lib/handoff';
-import { deviceReadAloud } from '@/speech/read-aloud';
+import { deviceReadAloud, speakReply, VOICE_NAMES } from '@/speech/read-aloud';
 import { useSession } from '@/session/session';
 import { fontFamily, useWorld } from '@/theme/world';
 import { tr } from '@/i18n/tr';
@@ -78,7 +78,11 @@ export function LumSheet({ visible, onClose, context, title, lesson, explain }: 
   const [reasonFor, setReasonFor] = useState<string | null>(null);
   const [typing, setTyping] = useState(!little);
   const [showLesson, setShowLesson] = useState(false);
-  const [lang, setLang] = useState<'en' | 'zu'>(learner?.home_language === 'zu' ? 'zu' : 'en');
+  // Sprint 24A: the learner's chosen voice language joins English and isiZulu.
+  const voiceLanguage = learner?.voice_language ?? null;
+  const [lang, setLang] = useState<string>(voiceLanguage ?? (learner?.home_language === 'zu' ? 'zu' : 'en'));
+  const langs = ['en', 'zu', ...(voiceLanguage && !['en', 'zu'].includes(voiceLanguage) ? [voiceLanguage] : [])];
+  const sayReply = (m: { uuid: string; text: string }, language: string) => learner ? speakReply({ learnerUuid: learner.uuid, token, message: m.uuid, text: speakable(m.text), language }) : Promise.resolve();
   const lastExplain = useRef<{ item: string; response: unknown | null } | null>(null);
   const pending = useRef(0);
   const studio = world.key === 'future';
@@ -118,7 +122,7 @@ export function LumSheet({ visible, onClose, context, title, lesson, explain }: 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible, base, token]);
 
-  async function explainNow(what: { item: string; response: unknown | null }, inLanguage: 'en' | 'zu') {
+  async function explainNow(what: { item: string; response: unknown | null }, inLanguage: string) {
     lastExplain.current = what;
     const ticket = ++pending.current;
     setBusy(true);
@@ -130,7 +134,7 @@ export function LumSheet({ visible, onClose, context, title, lesson, explain }: 
       setMessages((m) => [...m, r.data.question, r.data.reply]);
       setReveal({ uuid: r.data.reply.uuid, words: 0 });
       setStatus((s) => (s ? { ...s, remaining_today: r.data.remaining_today } : s));
-      if (little) void deviceReadAloud.speak(speakable(r.data.reply.text), { language: inLanguage });
+      if (little) void sayReply(r.data.reply, inLanguage);
     } catch (e) {
       if (ticket !== pending.current) return;
       if (e instanceof ApiError && (e.status === 423 || e.status === 429)) setStatus((s) => (s ? { ...s, available: false, message: e.message } : s));
@@ -140,7 +144,7 @@ export function LumSheet({ visible, onClose, context, title, lesson, explain }: 
     }
   }
 
-  function switchLanguage(next: 'en' | 'zu') {
+  function switchLanguage(next: string) {
     if (next === lang) return;
     setLang(next);
     if (lastExplain.current && messages.some((m) => m.role === 'lumi') && !busy) void explainNow(lastExplain.current, next);
@@ -172,7 +176,7 @@ export function LumSheet({ visible, onClose, context, title, lesson, explain }: 
       setStatus((s) => (s ? { ...s, remaining_today: r.data.remaining_today } : s));
       setText('');
       setInput('text');
-      if (little) void deviceReadAloud.speak(speakable(r.data.reply.text), { language: lang });
+      if (little) void sayReply(r.data.reply, lang);
       setTimeout(() => scroll.current?.scrollToEnd({ animated: true }), 50);
     } catch (e) {
       if (ticket !== pending.current) return;
@@ -201,6 +205,7 @@ export function LumSheet({ visible, onClose, context, title, lesson, explain }: 
         const form = new FormData();
         form.append('audio', { uri: recorder.uri, name: Platform.OS === 'ios' ? 'q.wav' : 'q.3gp', type: Platform.OS === 'ios' ? 'audio/wav' : 'audio/3gpp' } as unknown as Blob);
         form.append('format', Platform.OS === 'ios' ? 'wav' : 'amr-wb');
+        form.append('language', lang);
         const r = await request<{ data: { text: string } }>('POST', `${base}/transcribe`, form, token);
         setText(r.data.text);
         setInput('voice');
@@ -239,9 +244,9 @@ export function LumSheet({ visible, onClose, context, title, lesson, explain }: 
             <Text style={[styles.small, { color: c.textMuted }]}>{title ?? tr('ui.your-learning-coach')}{status?.remaining_today != null ? ` · ${status.remaining_today} questions left today` : ''}</Text>
           </View>
           <View style={[styles.langs, { borderColor: c.border }]} accessibilityRole="radiogroup" accessibilityLabel={tr('ui.language')}>
-            {(['en', 'zu'] as const).map((l) => (
+            {langs.map((l) => (
               <Pressable key={l} accessibilityRole="radio" accessibilityState={{ checked: lang === l }} onPress={() => switchLanguage(l)} style={[styles.lang, lang === l && { backgroundColor: c.primary }]}>
-                <Text style={[styles.small, { color: lang === l ? c.onPrimary : c.text }]}>{l === 'en' ? 'EN' : 'isiZulu'}</Text>
+                <Text style={[styles.small, { color: lang === l ? c.onPrimary : c.text }]}>{VOICE_NAMES[l] ?? l}</Text>
               </Pressable>
             ))}
           </View>
@@ -280,7 +285,7 @@ export function LumSheet({ visible, onClose, context, title, lesson, explain }: 
                           <Text style={[styles.small, { color: c.text }]}>{tr('ui.from-your-lesson', { title: src.title })}</Text>
                         </Pressable>
                       ))}
-                      <Pressable accessibilityRole="button" accessibilityLabel={tr('ui.read-aloud')} onPress={() => void deviceReadAloud.speak(speakable(m.text), { language: m.language ?? 'en' })} style={styles.tiny}><Text>🔊</Text></Pressable>
+                      <Pressable accessibilityRole="button" accessibilityLabel={tr('ui.read-aloud')} onPress={() => void sayReply(m, m.language ?? 'en')} style={styles.tiny}><Text>🔊</Text></Pressable>
                       {!little && (
                         <>
                           <Pressable accessibilityRole="button" accessibilityLabel={tr('ui.helpful')} accessibilityState={{ selected: m.feedback === 'up' }} onPress={() => void rate(m, 'up')} style={[styles.tiny, m.feedback === 'up' && styles.picked]}><Text>👍</Text></Pressable>

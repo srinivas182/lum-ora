@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Alert, Logo } from './ui';
 
 interface Shared {
-    auth: { name: string; roles: string[]; can: Record<'integrations' | 'staff' | 'settings' | 'families' | 'audit' | 'plans' | 'grants' | 'payments' | 'refunds' | 'curriculum' | 'content' | 'content_edit' | 'ai' | 'schools' | 'safety' | 'insights' | 'teachers' | 'partners' | 'sponsors', boolean> } | null;
+    auth: { name: string; roles: string[]; can: Record<'integrations' | 'staff' | 'settings' | 'families' | 'audit' | 'plans' | 'grants' | 'payments' | 'refunds' | 'curriculum' | 'content' | 'content_edit' | 'ai' | 'schools' | 'safety' | 'insights' | 'teachers' | 'partners' | 'sponsors' | 'languages', boolean> } | null;
     flash: { status?: string | null; error?: string | null };
     errors: Record<string, string>;
     [key: string]: unknown;
@@ -41,6 +41,7 @@ export default function HqLayout({ title, children, actions }: { title: string; 
             { href: '/hq/competitions', label: 'Competitions', show: !!auth?.can.content },
             { href: '/hq/talks', label: 'Career Talks', show: !!auth?.can.content },
             { href: '/hq/sponsors', label: 'Sponsors', show: !!auth?.can.sponsors },
+            { href: '/hq/languages', label: 'Languages', show: !!auth?.can.languages },
             { href: '/hq/bursaries', label: 'Bursaries', show: !!auth?.can.content },
             { href: '/hq/simulations', label: 'Simulations', show: !!auth?.can.content },
             { href: '/hq/universities', label: 'Universities', show: !!auth?.can.content },

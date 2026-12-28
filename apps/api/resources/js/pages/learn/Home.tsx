@@ -85,7 +85,7 @@ export default function Home({ learner }: LearnPageProps) {
             <button type="button" onClick={() => setLum(true)} className="flex w-full items-center justify-between rounded-full border px-5 py-3 text-left" style={{ background: w.colors.surface, borderColor: w.colors.border, color: w.colors.textMuted }}>
                 <span>✦ {world === 'little' ? tr('ui.ask-lumi') : tr('home.askLumi')}</span><span aria-hidden>🎤 📷</span>
             </button>
-            {lum && <LumPanel learnerUuid={learner.uuid} world={world} language={learner.home_language} context={{ type: 'free' }} onClose={() => setLum(false)} />}
+            {lum && <LumPanel learnerUuid={learner.uuid} world={world} language={learner.home_language} voiceLanguage={learner.voice_language} context={{ type: 'free' }} onClose={() => setLum(false)} />}
             {home?.rest?.resting ? (
                 <section aria-label={tr('ui.time-to-rest')} className="flex items-center gap-5 border p-6" style={{ background: w.colors.accentSoft, borderColor: w.colors.border, borderRadius: w.radius.lg }}>
                     <Lumi size={84} mood="thinking" />

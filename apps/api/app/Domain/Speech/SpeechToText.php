@@ -26,7 +26,7 @@ final class SpeechToText
         return IntegrationSetting::query()->whereIn('provider', ['google_speech', 'azure_speech'])->where('enabled', true)->exists();
     }
 
-    /** @param  string  $format  "amr-wb" or "wav" */
+    /** @param  string  $format  "amr-wb", "wav" or (Sprint 24A, Google only) "webm" */
     public function transcribe(string $audio, string $format, string $language): string
     {
         $locale = SpeechService::LOCALES[$language] ?? 'en-ZA';
@@ -53,9 +53,11 @@ final class SpeechToText
 
             return (string) $this->http->asForm()->timeout(20)->post($uri, ['grant_type' => 'urn:ietf:params:oauth:grant-type:jwt-bearer', 'assertion' => $assertion])->json('access_token');
         });
-        $config = $format === 'amr-wb'
-            ? ['encoding' => 'AMR_WB', 'sampleRateHertz' => 16000]
-            : ['encoding' => 'LINEAR16', 'sampleRateHertz' => 16000];
+        $config = match ($format) {
+            'amr-wb' => ['encoding' => 'AMR_WB', 'sampleRateHertz' => 16000],
+            'webm' => ['encoding' => 'WEBM_OPUS', 'sampleRateHertz' => 48000],
+            default => ['encoding' => 'LINEAR16', 'sampleRateHertz' => 16000],
+        };
         $response = $this->http->withToken($token)->timeout(30)->post('https://speech.googleapis.com/v1/speech:recognize', [
             'config' => $config + ['languageCode' => $locale, 'alternativeLanguageCodes' => $locale === 'en-ZA' ? [] : ['en-ZA'], 'model' => 'default', 'profanityFilter' => true],
             'audio' => ['content' => base64_encode($audio)],

@@ -130,3 +130,30 @@ export function stopReading(): void {
   stopPlayer();
   Speech.stop();
 }
+
+/**
+ * Sprint 24A: reads one of Lum's replies in its language. The server voice
+ * (HQ's Azure or Google voice) speaks Lum's saved reply when the language has
+ * one; otherwise the device voice tries. The same as the website.
+ */
+export async function speakReply(opts: { learnerUuid: string; token: string | null; message: string; text: string; language: string }): Promise<void> {
+  stopReading();
+  const mine = ++generation;
+  try {
+    const { data } = await request<{ data: { source: 'device' | 'server'; url?: string } }>('GET', `/learners/${opts.learnerUuid}/lum/messages/${opts.message}/speech`, undefined, opts.token);
+    if (mine !== generation) return;
+    if (data.source === 'server' && data.url) {
+      await setAudioModeAsync({ playsInSilentMode: true }).catch(() => undefined);
+      const p = createAudioPlayer(data.url);
+      player = p;
+      p.playbackRate = rate;
+      p.play();
+      return;
+    }
+  } catch {
+    // Offline or failed: the device voice.
+  }
+  await deviceReadAloud.speak(opts.text, { language: opts.language });
+}
+
+export const VOICE_NAMES: Record<string, string> = { en: 'EN', zu: 'isiZulu', af: 'Afrikaans', xh: 'isiXhosa', st: 'Sesotho' };
