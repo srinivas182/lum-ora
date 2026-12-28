@@ -78,7 +78,7 @@ Phase 3 (Connect) · Weeks 49–50 · Teams A and B · **Status: spec written 28
 
 ---
 
-## 3a. What 24A delivered (PR #PRNUM)
+## 3a. What 24A delivered (PR #75)
 
 | Spec item | Status |
 |---|---|
