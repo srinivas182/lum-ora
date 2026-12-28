@@ -1,6 +1,6 @@
 # Sprint 24 · Languages and growth
 
-Phase 3 (Connect) · Weeks 49–50 · Teams A and B · **Status: delivered 28 Dec 2026 (24A PR #75, 24B PR #PRNUM).**
+Phase 3 (Connect) · Weeks 49–50 · Teams A and B · **Status: delivered 28 Dec 2026 (24A PR #75, 24B PR #76).**
 
 ---
 
@@ -91,7 +91,7 @@ Phase 3 (Connect) · Weeks 49–50 · Teams A and B · **Status: delivered 28 De
 
 Tests: `VoiceLanguagesTest` (3: HQ stages, checks, testers, samples, fallback, flags; the learner's choice limited to available languages, with home language as the default; the Sesotho demo: voice question transcribed in st-ZA, Lum's reply in Sesotho with back-translation, read aloud in the Sesotho server voice, and an unavailable language falling back to English). The i18n QA tests take the package to 6 tests. Full suite: 626 passing; Larastan, Pint, typecheck, unit tests, Vite build and Expo Android export are clean.
 
-## 3b. What 24B delivered (PR #PRNUM)
+## 3b. What 24B delivered (PR #76)
 
 | Spec item | Status |
 |---|---|
