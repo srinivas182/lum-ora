@@ -8,6 +8,7 @@ use App\Domain\Family\Approvals;
 use App\Domain\Lessons\LessonRoom;
 use App\Domain\Notifications\Notifier;
 use App\Domain\Safety\TextScreen;
+use App\Domain\Sponsors\Sponsors;
 use App\Models\Career;
 use App\Models\CareerTalk;
 use App\Models\LearnerProfile;
@@ -15,7 +16,6 @@ use App\Models\TalkQuestion;
 use App\Models\TalkRegistration;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -302,13 +302,7 @@ final class CareerTalks
     /** @return array{name: string, logo: ?string, website: ?string}|null "Brought to you by" (Sprint 22B) */
     public function sponsor(string $kind, int $id): ?array
     {
-        if (! Schema::hasTable('sponsorships')) {
-            return null;
-        }
-        $s = DB::table('sponsorships')->join('sponsors', 'sponsors.id', '=', 'sponsorships.sponsor_id')->where('sponsorships.kind', $kind)->where('sponsorships.ref_id', $id)
-            ->where('sponsorships.status', '!=', 'cancelled')->where('sponsors.status', 'active')->first(['sponsors.name', 'sponsors.uuid', 'sponsors.logo_path', 'sponsors.website']);
-
-        return $s === null ? null : ['name' => (string) $s->name, 'logo' => $s->logo_path !== null ? '/sponsors/'.$s->uuid.'/logo' : null, 'website' => $s->website !== null ? (string) $s->website : null];
+        return app(Sponsors::class)->badge($kind, $id);
     }
 
     /** @return array{url: string, api_key: string, api_secret: string} */

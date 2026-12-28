@@ -50,6 +50,7 @@ export default function Competitions({ learner }: LearnPageProps) {
                             <h2 className="mt-2 font-display text-2xl font-extrabold">{c.title}</h2>
                             <p className="mt-1">{c.brief}</p>
                             <p className="mt-3 rounded-xl p-3 text-sm" style={soft}>🎁 <b>{t('comp.prize')}:</b> {c.prize}</p>
+                            {c.sponsor && <p className="mt-2 flex items-center gap-2 text-xs" style={{ color: w.colors.textMuted }}>{c.sponsor.logo && <img src={c.sponsor.logo} alt="" className="h-6 w-auto" />}{t('talk.sponsor', { name: c.sponsor.name })}</p>}
                             {c.state === 'open' && <p className="mt-2 text-sm font-bold">{t('comp.closes', { date: day(c.closes_at) })}</p>}
                             <details className="mt-3 text-sm">
                                 <summary className="cursor-pointer font-bold">{t('comp.how')}</summary>

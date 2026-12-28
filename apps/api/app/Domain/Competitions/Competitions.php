@@ -8,6 +8,7 @@ use App\Domain\Access\Role;
 use App\Domain\Family\Approvals;
 use App\Domain\Learners\AgeWorld;
 use App\Domain\Notifications\Notifier;
+use App\Domain\Sponsors\Sponsors;
 use App\Domain\Workbench\Workbench;
 use App\Models\Challenge;
 use App\Models\ChallengeAttempt;
@@ -107,7 +108,7 @@ final class Competitions
             'rubric' => array_map(fn (array $r): array => ['key' => $r['key'], 'label' => $pick($r['label']), 'weight' => $r['weight']], $c->rubric),
             'challenge' => $c->challenge?->uuid, 'eligible' => $learner !== null && $this->eligible($learner, $c),
             'entry' => $entry !== null ? ['uuid' => $entry->uuid, 'status' => $entry->status, 'submitted_at' => $entry->submitted_at?->toIso8601String(), 'award' => $c->status === 'published' ? $entry->award : null] : null,
-            'results' => $c->status === 'published' ? $this->publicResults($c) : null];
+            'results' => $c->status === 'published' ? $this->publicResults($c) : null, 'sponsor' => app(Sponsors::class)->badge('competition', $c->id)];
     }
 
     /** Submits a copy of the learner's latest work on the canvas. Under 13 in the child's own session: the parent approves. */

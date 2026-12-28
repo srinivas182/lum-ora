@@ -57,6 +57,7 @@ export default function CompetitionsScreen() {
             <Text style={[styles.h2, { color: c.text }]}>{x.title}</Text>
             <Text style={[styles.body, { color: c.text }]}>{x.brief}</Text>
             <Text style={[styles.small, soft, { color: c.text }]}>🎁 {t('comp.prize')}: {x.prize}</Text>
+            {x.sponsor && <Text style={[styles.small, { color: c.textMuted }]}>{t('talk.sponsor', { name: x.sponsor.name })}</Text>}
             {x.state === 'open' && <Text style={[styles.bold, { color: c.text }]}>{t('comp.closes', { date: day(x.closes_at) })}</Text>}
             <Pressable accessibilityRole="button" accessibilityState={{ expanded: open === x.uuid }} onPress={() => setOpen(open === x.uuid ? null : x.uuid)}>
               <Text style={[styles.link, { color: c.text }]}>{open === x.uuid ? '▾' : '▸'} {t('comp.how')}</Text>
