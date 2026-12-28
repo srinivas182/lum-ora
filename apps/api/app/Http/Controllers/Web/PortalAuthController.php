@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Web;
 use App\Domain\Access\Role;
 use App\Domain\Consent\ConsentLedger;
 use App\Domain\Consent\ConsentPurpose;
+use App\Domain\Growth\Referrals;
 use App\Domain\Identity\AccountService;
 use App\Domain\Identity\OtpPurpose;
 use App\Domain\Identity\OtpService;
@@ -61,6 +62,7 @@ final class PortalAuthController extends Controller
                 'date_of_birth' => $invitation->teen_date_of_birth->toDateString(),
             ] : null,
             'signedIn' => Auth::check(),
+            'refCode' => Referrals::normalise((string) ($request->query('ref') ?? $request->cookie('lumora_ref') ?? '')),
         ]);
     }
 
@@ -128,6 +130,7 @@ final class PortalAuthController extends Controller
             'locale' => ['nullable', 'in:en,zu'],
             'accept_terms' => ['accepted'],
             'role' => ['nullable', 'in:parent,teacher,mentor,host'],
+            'ref' => ['nullable', 'string', 'max:30'], // Sprint 24B: referral or campaign code
         ]);
 
         $verified = $this->otp->redeem($data['verification_token'], OtpPurpose::SignUp);
@@ -155,11 +158,23 @@ final class PortalAuthController extends Controller
             default => $this->accounts->registerParent($verified, $details),
         };
 
+        if ($role === 'parent') {
+            app(Referrals::class)->attach($user, $data['ref'] ?? $request->cookie('lumora_ref'));
+        }
+
         Auth::guard('web')->login($user);
         $request->session()->regenerate();
         $this->accounts->recordLogin($user, 'register', 'web');
 
         return response()->json(['ok' => true, 'redirect' => $role === 'host' ? '/host' : ($teacher ? '/teach' : null)], 201);
+    }
+
+    /** Sprint 24B: a shared referral or campaign link, remembered for 30 days, then sign-up. */
+    public function referralLink(string $code): RedirectResponse
+    {
+        $code = Referrals::normalise($code) ?? '';
+
+        return redirect('/sign-up?ref='.urlencode($code))->withCookie(cookie('lumora_ref', $code, 60 * 24 * 30, httpOnly: true, sameSite: 'lax'));
     }
 
     public function destroy(Request $request): RedirectResponse

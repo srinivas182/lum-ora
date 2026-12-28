@@ -906,3 +906,6 @@ export interface FamilyPlanView {
   prepaid_months?: number[];
   manage_on_web: boolean;
 }
+
+/** Sprint 24B: a parent's referral code and counts (never who joined). */
+export interface ReferralView { code: string; link: string; changed: boolean; joined: number; rewarded: number; reward: string }

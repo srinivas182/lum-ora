@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Web\Hq;
 
+use App\Domain\Growth\InsightsV2;
 use App\Domain\Safety\HqInsights;
 use App\Domain\Safety\SafetyQueue;
 use App\Http\Controllers\Controller;
@@ -60,10 +61,25 @@ final class HqSafetyController extends Controller
         return back()->with('status', 'Case updated.');
     }
 
-    public function insights(HqInsights $insights): Response
+    public function insights(Request $request, HqInsights $insights, InsightsV2 $v2): Response
     {
         Gate::authorize('hq.insights');
+        $q = $request->validate(['range' => ['nullable', 'in:7,30,90,custom'], 'from' => ['nullable', 'date'], 'to' => ['nullable', 'date']]);
+        [$from, $to] = InsightsV2::range($q['range'] ?? '30', $q['from'] ?? null, $q['to'] ?? null);
 
-        return Inertia::render('hq/Insights', ['data' => $insights->overview()]);
+        // Sprint 24B: Insights v2 alongside v1.
+        return Inertia::render('hq/Insights', ['data' => $insights->overview(), 'v2' => $v2->report($from, $to), 'range' => $q['range'] ?? '30']);
+    }
+
+    /** Sprint 24B: one Insights table as CSV (counts below 5 shown as "fewer than 5"). */
+    public function insightsCsv(Request $request, string $table, InsightsV2 $v2): \Symfony\Component\HttpFoundation\Response
+    {
+        Gate::authorize('hq.insights');
+        $q = $request->validate(['range' => ['nullable', 'in:7,30,90,custom'], 'from' => ['nullable', 'date'], 'to' => ['nullable', 'date']]);
+        [$from, $to] = InsightsV2::range($q['range'] ?? '30', $q['from'] ?? null, $q['to'] ?? null);
+        $csv = $v2->csv($v2->report($from, $to), $table);
+        activity('insights')->causedBy($request->user())->withProperties(['table' => $table, 'from' => $from->toDateString(), 'to' => $to->toDateString()])->event('insights_exported')->log('Insights exported');
+
+        return response($csv, 200, ['Content-Type' => 'text/csv; charset=UTF-8', 'Content-Disposition' => 'attachment; filename="lumora-'.$table.'.csv"', 'Cache-Control' => 'private, no-store']);
     }
 }

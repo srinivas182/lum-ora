@@ -6,6 +6,7 @@ namespace App\Domain\Billing;
 
 use App\Domain\Billing\Contracts\PaymentGateway;
 use App\Domain\Billing\Gateways\PeachGateway;
+use App\Domain\Growth\Referrals;
 use App\Domain\Notifications\Notifier;
 use App\Domain\Platform\PlatformSettings;
 use App\Domain\Wallet\TopUps;
@@ -227,6 +228,7 @@ final class BillingService
         activity('billing')->performedOn($subscription->learner)->causedBy($by)
             ->withProperties(['payment' => $payment->receipt_number, 'amount_cents' => $amount, 'reason' => $reason, 'self_service' => $selfService, 'gateway_reference' => $reference])
             ->event('payment_refunded')->log('Payment refunded');
+        app(Referrals::class)->refunded($payment); // Sprint 24B: a refunded first payment loses the referral rewards.
 
         $this->notifier->send($subscription->payer, 'Your Lumora refund', 'We have refunded R'.number_format($amount / 100, 2).' for receipt '.$payment->receipt_number.'. It can take a few working days to show on your statement.', 'billing_refund');
     }
@@ -445,8 +447,10 @@ final class BillingService
         if ($first && $subscription->isFamily()) {
             app(FamilyPlans::class)->activate($subscription);
         }
-        DB::afterCommit(function () use ($first, $subscription): void {
+        DB::afterCommit(function () use ($first, $subscription, $payment): void {
             if ($first) {
+                // Sprint 24B: a referred family's first payment rewards both sides.
+                app(Referrals::class)->firstPayment($payment);
                 $this->replaceUpgradedPlan($subscription);
                 // Sprint 23B: each child's own website plan ends now, with its unused days refunded.
                 foreach ((array) data_get($subscription->gateway_meta, 'replaces_many', []) as $oldId) {

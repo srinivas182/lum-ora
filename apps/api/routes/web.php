@@ -16,6 +16,7 @@ use App\Http\Controllers\Web\Hq\HqContentController;
 use App\Http\Controllers\Web\Hq\HqCurriculumController;
 use App\Http\Controllers\Web\Hq\HqDiscoveryController;
 use App\Http\Controllers\Web\Hq\HqExamsController;
+use App\Http\Controllers\Web\Hq\HqGrowthController;
 use App\Http\Controllers\Web\Hq\HqIntegrationsController;
 use App\Http\Controllers\Web\Hq\HqLanguagesController;
 use App\Http\Controllers\Web\Hq\HqLessonsController;
@@ -54,6 +55,7 @@ Route::middleware('guest')->group(function (): void {
     Route::get('/forgot-password', [PortalAuthController::class, 'forgotPassword'])->name('password.forgot');
 });
 Route::get('/sign-up', [PortalAuthController::class, 'signUp'])->name('sign-up');
+Route::get('/r/{code}', [PortalAuthController::class, 'referralLink'])->where('code', '[A-Za-z0-9-]{3,24}')->name('referral.link');
 Route::get('/join/{token}', [PortalAuthController::class, 'join'])->name('join');
 Route::middleware('throttle:auth')->group(function (): void {
     Route::post('/session', [PortalAuthController::class, 'store'])->name('session.store');
@@ -207,6 +209,10 @@ Route::prefix('hq')->name('hq.')->group(function (): void {
         Route::get('/safety', [HqSafetyController::class, 'index'])->name('safety');
         Route::put('/safety/{case}', [HqSafetyController::class, 'update'])->whereUuid('case')->name('safety.update');
         Route::get('/insights', [HqSafetyController::class, 'insights'])->name('insights');
+        Route::get('/insights/{table}.csv', [HqSafetyController::class, 'insightsCsv'])->where('table', '[a-z]+')->name('insights.csv');
+        Route::get('/growth', [HqGrowthController::class, 'index'])->name('growth');
+        Route::post('/growth/campaigns', [HqGrowthController::class, 'save'])->name('growth.campaigns.store');
+        Route::put('/growth/campaigns/{campaign}', [HqGrowthController::class, 'save'])->name('growth.campaigns.update');
         Route::get('/schools', [HqSchoolsController::class, 'index'])->name('schools');
         Route::post('/schools', [HqSchoolsController::class, 'store'])->name('schools.store');
         Route::put('/schools/{school}', [HqSchoolsController::class, 'update'])->name('schools.update');

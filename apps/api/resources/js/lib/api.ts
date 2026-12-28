@@ -2,6 +2,7 @@ import { createClient, type OtpChallenge, type OtpPurpose } from '@lumora/api-cl
 
 export { ApiError, MASTERY_LABEL, messageOf } from '@lumora/api-client';
 export type {
+  ReferralView,
   FamilyPlanView,
   VentureFeedbackReply,
   TalkView,

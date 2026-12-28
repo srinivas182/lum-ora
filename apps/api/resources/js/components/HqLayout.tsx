@@ -25,6 +25,7 @@ export default function HqLayout({ title, children, actions }: { title: string; 
         () => [
             { href: '/hq', label: 'Dashboard', show: true },
             { href: '/hq/insights', label: 'Insights', show: !!auth?.can.insights },
+            { href: '/hq/growth', label: 'Growth', show: !!auth?.can.insights },
             { href: '/hq/safety', label: 'Safety', show: !!auth?.can.safety },
             { href: '/hq/families', label: 'Families', show: !!auth?.can.families },
             { href: '/hq/schools', label: 'Schools', show: !!auth?.can.schools },
