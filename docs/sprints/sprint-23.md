@@ -1,6 +1,6 @@
 # Sprint 23 · Venture builder and family plans
 
-Phase 3 (Connect) · Weeks 47–48 · Teams A and B · **Status: delivered 28 Dec 2026 (23A PR #73, 23B PR #PRNUM).**
+Phase 3 (Connect) · Weeks 47–48 · Teams A and B · **Status: delivered 28 Dec 2026 (23A PR #73, 23B PR #74).**
 
 ---
 
@@ -83,7 +83,7 @@ Phase 3 (Connect) · Weeks 47–48 · Teams A and B · **Status: delivered 28 De
 
 Tests: `VentureEngineTest` (unit, shared fixtures and cleaning) and `VentureBuilderTest` (5: seed, server check and reward, contact-detail refusal, Lum feedback within plan limits, Skill Builder). Skill counts in older tests now include Entrepreneurship. Full suite passing; Larastan, Pint, typecheck, unit tests, Vite build and Expo Android export are clean.
 
-## 3b. What 23B delivered (PR #PRNUM)
+## 3b. What 23B delivered (PR #74)
 
 | Spec item | Status |
 |---|---|
