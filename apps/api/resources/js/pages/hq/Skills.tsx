@@ -1,5 +1,5 @@
 import { Link, router, useForm } from '@inertiajs/react';
-import { checkLab, LAB_MODELS, partAt, placeAt, removeAt, runLab, runTests, toolsFor, type AllowedPart, type LabModel, type LabScene, type LabTest, type Material, type PartKind, type Placement, type Scene, type TestSpec, type Tool } from '@lumora/core';
+import { checkLab, LAB_MODELS, partAt, placeAt, removeAt, runLab, runTests, toolsFor, type AllowedPart, type LabModel, type LabScene, type LabTest, type Material, type PartKind, type Placement, type Scene, type TestSpec, type Tool, blankVenture, checkVenture, VENTURE_SECTIONS, ventureVars, type VenturePlan, type VentureScene, type VentureSection, type VentureTest } from '@lumora/core';
 import { useMemo, useState } from 'react';
 import HqLayout from '../../components/HqLayout';
 import { Alert, Button, Card, Field, Select, TextInput } from '../../components/ui';
@@ -59,7 +59,7 @@ export default function Skills({ canEdit, areas, skills, selected, models }: Pro
                                                 <li key={c.uuid}>
                                                     <Link href={`/hq/skills?challenge=${c.uuid}`} preserveScroll onClick={() => setMode({ type: 'challenge', levelId: l.id, engine: c.engine })}
                                                         className={`block rounded-lg px-2 py-1 text-sm hover:bg-white ${selected?.uuid === c.uuid ? 'bg-white font-bold' : ''}`}>
-                                                        <span className="flex items-center justify-between gap-2"><span>{c.engine === 'lab' ? '🔬 ' : c.engine === 'make' ? '🎨 ' : '🏗️ '}{c.title}</span><span className={`rounded-full px-2 text-[11px] font-bold ${tone(c.status)}`}>{c.status}</span></span>
+                                                        <span className="flex items-center justify-between gap-2"><span>{c.engine === 'lab' ? '🔬 ' : c.engine === 'make' ? '🎨 ' : c.engine === 'venture' ? '💡 ' : c.engine === 'code' ? '💻 ' : c.engine === 'design' ? '🖌️ ' : '🏗️ '}{c.title}</span><span className={`rounded-full px-2 text-[11px] font-bold ${tone(c.status)}`}>{c.status}</span></span>
                                                         <span className="text-[11px] text-lumora-muted">v{c.version} · {c.source === 'hq' ? 'edited in HQ' : 'built-in'} · {c.passed}/{c.learners} passed · {c.tests} tests per try</span>
                                                     </Link>
                                                 </li>
@@ -69,6 +69,7 @@ export default function Skills({ canEdit, areas, skills, selected, models }: Pro
                                             <button type="button" className="text-xs font-bold underline" onClick={() => { router.get('/hq/skills', {}, { preserveScroll: true, preserveState: true }); setMode({ type: 'challenge', levelId: l.id, engine: 'build' }); }}>New build challenge</button>
                                             <button type="button" className="text-xs font-bold underline" onClick={() => { router.get('/hq/skills', {}, { preserveScroll: true, preserveState: true }); setMode({ type: 'challenge', levelId: l.id, engine: 'lab' }); }}>New lab</button>
                                             <button type="button" className="text-xs font-bold underline" onClick={() => { router.get('/hq/skills', {}, { preserveScroll: true, preserveState: true }); setMode({ type: 'challenge', levelId: l.id, engine: 'make' }); }}>New make</button>
+                                            <button type="button" className="text-xs font-bold underline" onClick={() => { router.get('/hq/skills', {}, { preserveScroll: true, preserveState: true }); setMode({ type: 'challenge', levelId: l.id, engine: 'venture' }); }}>New venture</button>
                                         </span>}
                                     </div>
                                 ))}
@@ -80,7 +81,8 @@ export default function Skills({ canEdit, areas, skills, selected, models }: Pro
                         {mode?.type === 'skill' && <SkillForm key={mode.skill?.id ?? 'new'} skill={mode.skill} areas={areas} />}
                         {mode?.type === 'challenge' && (selected?.engine ?? mode.engine) === 'lab' && <LabEditor key={selected?.uuid ?? `new-lab-${mode.levelId}`} levelId={mode.levelId} initial={selected} canEdit={canEdit} />}
                         {mode?.type === 'challenge' && (selected?.engine ?? mode.engine) === 'make' && <MakeEditor key={selected?.uuid ?? `new-make-${mode.levelId}`} levelId={mode.levelId} initial={selected} canEdit={canEdit} />}
-                        {mode?.type === 'challenge' && !['lab', 'make'].includes(selected?.engine ?? mode.engine) && <ChallengeEditor key={selected?.uuid ?? `new-${mode.levelId}`} levelId={mode.levelId} initial={selected as never} canEdit={canEdit} models={models.filter((m) => m.status === 'approved')} />}
+                        {mode?.type === 'challenge' && (selected?.engine ?? mode.engine) === 'venture' && <VentureEditor key={selected?.uuid ?? `new-venture-${mode.levelId}`} levelId={mode.levelId} initial={selected} canEdit={canEdit} />}
+                        {mode?.type === 'challenge' && !['lab', 'make', 'venture'].includes(selected?.engine ?? mode.engine) && <ChallengeEditor key={selected?.uuid ?? `new-${mode.levelId}`} levelId={mode.levelId} initial={selected as never} canEdit={canEdit} models={models.filter((m) => m.status === 'approved')} />}
                         {!mode && <Card><p className="text-sm text-lumora-muted">Choose a challenge to edit, or create a skill.</p></Card>}
                     </div>
                 </div>
@@ -528,6 +530,108 @@ function MakeEditor({ levelId, initial, canEdit }: { levelId: number; initial: P
                         <Select aria-label="Ticks when" className="!w-auto" disabled={ro} value={s.check?.key ?? ''} onChange={(e) => set({ steps: f.steps.map((x, k) => (k === i ? { ...x, check: e.target.value === 'evidence' ? { key: 'evidence', min: 1 } : e.target.value === 'reflection' ? { key: 'reflection', min_words: f.reflection_words || 8 } as Check : null } : x)) })}>
                             <option value="">no live check</option><option value="evidence">evidence is checked</option><option value="reflection">reflection is written</option>
                         </Select>
+                    </div>
+                ))}
+                {canEdit && f.steps.length < 6 && <button type="button" className="text-sm font-bold underline" onClick={() => set({ steps: [...f.steps, { text: { en: '', zu: '' }, hint: { en: '', zu: '' }, check: null }] })}>Add a step</button>}
+            </section>
+        </Card>
+    );
+}
+
+/** HQ venture-builder editor (Sprint 23A): which steps, which checks, and a reference plan that must pass before publishing. */
+function VentureEditor({ levelId, initial, canEdit }: { levelId: number; initial: Props['selected']; canEdit: boolean }) {
+    const mine = initial?.engine === 'venture';
+    const scene = (mine ? initial.scene : { sections: ['idea'] }) as unknown as VentureScene;
+    const initialTests = (mine ? initial.tests : [{ key: 'idea' }]) as unknown as VentureTest[];
+    const [f, setF] = useState(() => ({
+        title: initial?.title ?? { en: '', zu: '' }, brief: initial?.brief ?? { en: '', zu: '' }, minutes: initial?.minutes ?? 10, status: initial?.status ?? 'draft',
+        sections: scene.sections, tests: initialTests,
+        steps: (initial?.steps ?? [{ text: { en: '', zu: '' }, hint: { en: '', zu: '' }, check: null }]).map((s) => ({ ...s, hint: s.hint ?? { en: '', zu: '' } })) as Step[],
+        solution: { ...blankVenture(), ...((mine ? initial.solution : {}) as Partial<VenturePlan>) } as VenturePlan,
+    }));
+    const [errors, setErrors] = useState<Record<string, string>>({});
+    const set = (patch: Partial<typeof f>) => setF({ ...f, ...patch });
+    const ro = !canEdit;
+    const result = checkVenture({ sections: f.sections }, f.solution, f.tests);
+    const test = (key: VentureSection) => f.tests.find((x) => x.key === key) as Record<string, unknown> | undefined;
+    const setTest = (key: VentureSection, on: boolean, patch: Record<string, unknown> = {}) => {
+        const others = f.tests.filter((x) => x.key !== key);
+        set({ tests: on ? [...others, { ...(test(key) ?? { key, ...(key === 'pitch' ? { min: 40, max: 150 } : {}) }), ...patch } as VentureTest] : others });
+    };
+    const sol = f.solution;
+    const setSol = (p: Partial<VenturePlan>) => set({ solution: { ...sol, ...p } });
+    const numIn = (v: number | null | undefined, on: (n: number | null) => void, label: string) => (
+        <label className="text-xs font-bold">{label}<input type="number" min={0} step="0.01" className="mt-0.5 block w-28 rounded border px-2 py-1" disabled={ro} value={v ?? ''} onChange={(e) => on(e.target.value === '' ? null : Number(e.target.value))} /></label>
+    );
+    const save = () => router.visit(initial ? `/hq/skills/challenges/${initial.uuid}` : '/hq/skills/challenges', {
+        method: initial ? 'put' : 'post', preserveScroll: true, onError: (e) => setErrors(e as Record<string, string>),
+        data: { level_id: levelId, challenge: { engine: 'venture', title: f.title, brief: f.brief, minutes: f.minutes, status: f.status, scene: { sections: f.sections }, tests: f.tests, steps: f.steps, solution: f.solution } } as never,
+    });
+    return (
+        <Card className="space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="font-display text-xl font-extrabold">💡 {initial ? `${initial.title.en} · v${initial.version}` : 'New venture'}</h2>
+                {canEdit && <div className="flex items-center gap-2">
+                    <Select aria-label="Status" value={f.status} onChange={(e) => set({ status: e.target.value })}><option>draft</option><option>published</option><option>withdrawn</option></Select>
+                    <Button onClick={save}>Save</Button>
+                </div>}
+            </div>
+            <p className="text-sm text-lumora-muted">Learners plan a practice business: idea → customer → price → pitch. Checks run the same in the browser, the app and on the server; Lum's feedback never decides the pass.</p>
+            {Object.keys(errors).length > 0 && <Alert tone="error">{Object.entries(errors)[0]!.join(': ')}</Alert>}
+            <Pair label="Title" value={f.title} onChange={(v) => set({ title: v })} disabled={ro} />
+            <Pair label="Brief (read aloud)" value={f.brief} onChange={(v) => set({ brief: v })} long disabled={ro} />
+            <section className="space-y-2 text-sm">
+                <h3 className="font-bold">Steps switched on, and their checks</h3>
+                {VENTURE_SECTIONS.map((s) => {
+                    const on = f.sections.includes(s);
+                    const tt = test(s);
+                    return (
+                        <div key={s} className="flex flex-wrap items-center gap-3 rounded-xl border p-2">
+                            <label className="flex w-28 items-center gap-1 font-bold capitalize"><input type="checkbox" disabled={ro} checked={on} onChange={(e) => { const sections = e.target.checked ? VENTURE_SECTIONS.filter((x) => x === s || f.sections.includes(x)) : f.sections.filter((x) => x !== s); setF({ ...f, sections, tests: e.target.checked ? f.tests : f.tests.filter((x) => x.key !== s) }); }} />{s}</label>
+                            {on && <label className="flex items-center gap-1"><input type="checkbox" disabled={ro} checked={!!tt} onChange={(e) => setTest(s, e.target.checked)} />checked</label>}
+                            {on && tt && s === 'customer' && <label className="flex items-center gap-1">conversations <input type="number" min={0} max={6} className="w-14 rounded border px-1" disabled={ro} value={Number(tt.notes ?? 0)} onChange={(e) => setTest(s, true, { notes: Number(e.target.value) || undefined })} /></label>}
+                            {on && tt && s === 'price' && <>
+                                <label className="flex items-center gap-1">min margin % <input type="number" min={0} max={90} className="w-14 rounded border px-1" disabled={ro} value={Number(tt.margin ?? 0)} onChange={(e) => setTest(s, true, { margin: Number(e.target.value) || undefined })} /></label>
+                                <label className="flex items-center gap-1"><input type="checkbox" disabled={ro} checked={!!tt.breakeven} onChange={(e) => setTest(s, true, { breakeven: e.target.checked || undefined })} />break even within expected sales</label>
+                            </>}
+                            {on && tt && s === 'pitch' && <>
+                                <label className="flex items-center gap-1">words <input type="number" min={5} max={300} className="w-14 rounded border px-1" disabled={ro} value={Number(tt.min ?? 40)} onChange={(e) => setTest(s, true, { min: Number(e.target.value) })} /></label>
+                                <label className="flex items-center gap-1">to <input type="number" min={10} max={300} className="w-14 rounded border px-1" disabled={ro} value={Number(tt.max ?? 150)} onChange={(e) => setTest(s, true, { max: Number(e.target.value) })} /></label>
+                            </>}
+                        </div>
+                    );
+                })}
+                <label className="flex items-center gap-1">minutes <input type="number" min={2} max={30} className="w-16 rounded border px-1" disabled={ro} value={f.minutes} onChange={(e) => set({ minutes: Number(e.target.value) })} /></label>
+            </section>
+            <section className="space-y-2">
+                <h3 className="font-bold">Reference plan (must pass to publish; learners never see it)</h3>
+                <div className="grid gap-2 sm:grid-cols-3">
+                    <TextInput aria-label="Name" placeholder="Business name" disabled={ro} value={sol.idea.name} onChange={(e) => setSol({ idea: { ...sol.idea, name: e.target.value } })} />
+                    <TextInput aria-label="Problem" placeholder="Problem" disabled={ro} value={sol.idea.problem} onChange={(e) => setSol({ idea: { ...sol.idea, problem: e.target.value } })} />
+                    <TextInput aria-label="Solution" placeholder="Solution" disabled={ro} value={sol.idea.solution} onChange={(e) => setSol({ idea: { ...sol.idea, solution: e.target.value } })} />
+                    <TextInput aria-label="Customer" placeholder="Who will buy" disabled={ro} value={sol.customer.who} onChange={(e) => setSol({ customer: { ...sol.customer, who: e.target.value } })} />
+                </div>
+                <textarea aria-label="Conversations" placeholder="One per line: person: what they said" rows={3} className="block w-full rounded-xl border p-2 text-sm" disabled={ro}
+                    value={sol.customer.notes.map((n) => `${n.person}: ${n.said}`).join('\n')}
+                    onChange={(e) => setSol({ customer: { ...sol.customer, notes: e.target.value.split('\n').slice(0, 6).map((l) => { const [p, ...r] = l.split(':'); return { person: (p ?? '').trim(), said: r.join(':').trim() }; }) } })} />
+                <div className="flex flex-wrap gap-3">
+                    {numIn(sol.price.cost, (n) => setSol({ price: { ...sol.price, cost: n } }), 'Cost (R)')}
+                    {numIn(sol.price.price, (n) => setSol({ price: { ...sol.price, price: n } }), 'Price (R)')}
+                    {numIn(sol.price.fixed, (n) => setSol({ price: { ...sol.price, fixed: n } }), 'Fixed / month (R)')}
+                    {numIn(sol.price.units, (n) => setSol({ price: { ...sol.price, units: n === null ? null : Math.trunc(n) } }), 'Sales / month')}
+                </div>
+                <textarea aria-label="Pitch" placeholder="Pitch" rows={3} className="block w-full rounded-xl border p-2 text-sm" disabled={ro} value={sol.pitch} onChange={(e) => setSol({ pitch: e.target.value })} />
+                <div className={`rounded-xl p-3 text-sm ${result.passed ? 'bg-emerald-50' : 'bg-amber-50'}`} aria-live="polite">
+                    <p className="font-bold">{result.passed ? 'Reference plan passes ✓' : 'Reference plan does not pass yet'}</p>
+                    <ul>{result.checks.map((c, i) => <li key={i}>{c.passed ? '✅' : '⚠️'} {tr(c.message as 'venture.check.idea', ventureVars(c))}</li>)}</ul>
+                </div>
+            </section>
+            <section className="space-y-2">
+                <h3 className="font-bold">Steps</h3>
+                {f.steps.map((s, i) => (
+                    <div key={i} className="space-y-2 rounded-xl border p-2">
+                        <Pair label={`Step ${i + 1}`} value={s.text} onChange={(v) => set({ steps: f.steps.map((x, k) => (k === i ? { ...x, text: v } : x)) })} disabled={ro} />
+                        <Pair label={`Hint ${i + 1}`} value={s.hint} onChange={(v) => set({ steps: f.steps.map((x, k) => (k === i ? { ...x, hint: v } : x)) })} disabled={ro} />
                     </div>
                 ))}
                 {canEdit && f.steps.length < 6 && <button type="button" className="text-sm font-bold underline" onClick={() => set({ steps: [...f.steps, { text: { en: '', zu: '' }, hint: { en: '', zu: '' }, check: null }] })}>Add a step</button>}

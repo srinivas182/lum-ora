@@ -1,9 +1,10 @@
-import { LAB_MODELS, type DesignDoc, type LabModel, type Placement, type Scene } from '@lumora/core';
+import { LAB_MODELS, type DesignDoc, type LabModel, type Placement, type Scene, type VenturePlan } from '@lumora/core';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { EvidenceVideo } from '@/components/workbench/make-player';
 import { DesignView } from '@/components/workbench/design-player';
+import { VentureSummary } from '@/components/workbench/venture-player';
 import { View2D } from '@/components/workbench/view-2d';
 import { useT } from '@/i18n/use-t';
 import { API_URL, request, type PortfolioProject, type PortfolioView } from '@/lib/api';
@@ -106,6 +107,7 @@ function Project({ p, token, family, locale }: { p: PortfolioProject; token: str
         </View>
       )}
       {p.code && <Text style={styles.code}>{p.code.program}</Text>}
+      {p.venture?.plan != null && <VentureSummary plan={p.venture.plan as VenturePlan} />}
       {p.design?.artboard && p.design.doc != null && (
         <View pointerEvents="none" importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ borderRadius: 12, overflow: 'hidden' }}>
           <DesignView artboard={p.design.artboard} doc={p.design.doc as DesignDoc} />

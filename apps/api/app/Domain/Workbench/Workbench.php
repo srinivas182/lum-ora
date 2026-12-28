@@ -94,6 +94,8 @@ final class Workbench
             'next' => $this->next($challenge, $order, $passed),
             // Sprint 10B: the learner's own Make & show evidence with its check status.
             'evidence' => $challenge->engine === 'make' && $last !== null ? $this->evidence($learner, $last, $lang) : [],
+            // Sprint 23A: whether Lum can give venture feedback now (hidden when no AI provider is set up).
+            'coach' => $challenge->engine === 'venture' ? app(VentureCoach::class)->unavailable($learner) : null,
         ];
     }
 
@@ -157,6 +159,8 @@ final class Workbench
             'design' => app(DesignEngine::class)->check($challenge->scene, $design, $challenge->tests),
             'code' => (fn (array $r): array => ['passed' => $r['passed'], 'checks' => $r['checks'], 'stats' => $r['stats'] + ['code' => mb_substr((string) ($design['code'] ?? ''), 0, 20000)]])($this->code->check($challenge->scene, (string) ($design['code'] ?? ''), $challenge->tests)),
             'make' => $attempt !== null ? $this->make->evaluate($challenge, $attempt, $design) : ['passed' => true, 'checks' => [], 'stats' => []],
+            // Sprint 23A: the venture plan, checked on the server as on the device.
+            'venture' => app(VentureEngine::class)->check($challenge->scene, $design, $challenge->tests),
             default => $this->engine->run($challenge->scene, array_values(array_filter($design, 'is_array')), $challenge->tests, $challenge->parts),
         };
     }
@@ -169,6 +173,7 @@ final class Workbench
             'code' => ['code' => (string) ($challenge->start['code'] ?? '')],
             'design' => $challenge->start ?? ['background' => '#ffffff', 'elements' => []],
             'make' => ['evidence' => [], 'reflection' => ''],
+            'venture' => app(VentureEngine::class)->clean($challenge->start ?? VentureEngine::blank()),
             default => $challenge->start ?? [],
         };
     }
