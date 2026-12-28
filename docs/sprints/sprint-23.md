@@ -1,6 +1,6 @@
 # Sprint 23 · Venture builder and family plans
 
-Phase 3 (Connect) · Weeks 47–48 · Teams A and B · **Status: spec written 28 Dec 2026 (go-ahead for Sprints 22–24 given 28 Dec 2026); in build.**
+Phase 3 (Connect) · Weeks 47–48 · Teams A and B · **Status: delivered 28 Dec 2026 (23A PR #73, 23B PR #PRNUM).**
 
 ---
 
@@ -82,3 +82,15 @@ Phase 3 (Connect) · Weeks 47–48 · Teams A and B · **Status: spec written 28
 | Web and app | `VenturePlayer` on the website (`learn/build/{uuid}`) and in the app (`build/[uuid]`): the same tabs, numbers panel, checks, Lum box and "Check my plan". |
 
 Tests: `VentureEngineTest` (unit, shared fixtures and cleaning) and `VentureBuilderTest` (5: seed, server check and reward, contact-detail refusal, Lum feedback within plan limits, Skill Builder). Skill counts in older tests now include Entrepreneurship. Full suite passing; Larastan, Pint, typecheck, unit tests, Vite build and Expo Android export are clean.
+
+## 3b. What 23B delivered (PR #PRNUM)
+
+| Spec item | Status |
+|---|---|
+| Family prices (S23-7) | HQ → Plans has a 2-child and a 3-child monthly price for each paid tier. Blank means no family plan. The 3-child price can't be lower than the 2-child price. Changes are audited. No prices are set until Lumora gives them. |
+| One plan, up to 3 children | `subscriptions.family_seats` (2 or 3) plus `family_plan_members` (with history). `EntitlementService::current()` covers a child through their own plans or an active membership. The plan's first child is covered only while still a member. The entitlement cache is cleared for every member on each billing change. |
+| Moving without losing progress (S23-8) | `FamilyPlans::startCheckout` checks ownership, app-store plans and existing family plans, and records which of the children's website plans to replace. Those plans keep running until the family payment succeeds. On the first verified payment (same amount check), the children are added and each old plan ends with its unused days refunded (`BillingService::endWithCredit`, shared with upgrades). Progress, badges, portfolio and wallet are untouched. |
+| Managing (S23-9) | Web: a **Family plan** card on the parent home lets the parent buy (plan, children, gateway, prepaid months), swap children within the places paid for, or cancel (it ends at the end of the period). App (Grown-ups, behind the PIN): the same plan view and swap, with buying and cancelling on the website. A child taken off goes back to Standard straight away. A child's own plan tab shows "on your family plan" and refuses separate cancel, checkout or a store purchase, so the family never pays twice. |
+| Prices and renewals (S23-10) | Family plans renew at the price they were bought at, and HQ price changes apply to new family plans. Gateway pages and receipts say "Lumora Premium family plan (2 children)", and the receipt lists the children. |
+
+Tests: `FamilyPlansTest` (4: the demo move with no gap, underpayment refused, refunds, progress kept; app swap within seats, other parents refused, cancel to the end of the period; app-store, single-child and no-price refusals; HQ prices and renewal at the bought price). Full suite: 623 passing; Larastan, Pint, typecheck, unit tests, Vite build and Expo Android export are clean.

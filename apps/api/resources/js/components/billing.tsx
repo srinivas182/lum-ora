@@ -3,7 +3,7 @@ import { api, messageOf, type Billing, type BillingPayment, type CheckoutRedirec
 import { Alert, Button, Card, Check } from './ui';
 
 const day = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('en-ZA', { day: 'numeric', month: 'long', year: 'numeric' }) : '');
-const gatewayLabel = {
+export const gatewayLabel = {
     payfast: 'PayFast (card, EFT, SnapScan, Zapper)',
     paystack: 'Card via Paystack',
     peach: 'Card via Peach Payments',
@@ -14,7 +14,7 @@ const gatewayLabel = {
 const rands = (cents: number) => `R${(cents / 100).toFixed(2)}`;
 
 /** Sends the parent to the payment page: a link, or PayFast's signed form posted for them. */
-function go(redirect: CheckoutRedirect) {
+export function go(redirect: CheckoutRedirect) {
     if (redirect.method === 'GET') {
         window.location.assign(redirect.url);
         return;
@@ -149,16 +149,17 @@ export function PlanTab({ learner }: { learner: Learner }) {
                 {sub?.status === 'active' && sub.prepaid && <p className="text-sm text-lumora-muted">Paid until {day(sub.period_end)}. It does not renew by itself: add months below to keep it going. We remind you a week before.</p>}
                 {sub?.status === 'cancelled' && <p className="text-sm text-lumora-muted">Cancelled. {learner.first_name} keeps {current.name} until {day(sub.period_end)}, then moves to Standard.</p>}
                 {sub?.status === 'past_due' && <Alert tone="warning">The last payment did not go through. {learner.first_name} keeps {current.name} until {day(sub.grace_until)}. Update your card and the payment is tried again.</Alert>}
-                {sub?.source === 'web' && !sub.prepaid && (sub.status === 'active' || sub.status === 'past_due') && (
+                {sub?.source === 'web' && !sub.prepaid && !sub.family && (sub.status === 'active' || sub.status === 'past_due') && (
                     <Button variant={sub.status === 'past_due' ? 'primary' : 'ghost'} loading={busy === 'card'} onClick={() => void updateCard()}>Update card</Button>
                 )}
                 {granted && <p className="text-sm text-lumora-muted">Given by Lumora{sub?.grant_reason ? ` (${sub.grant_reason})` : ''}{sub?.period_end ? ` until ${day(sub.period_end)}` : ''}.</p>}
+                {sub?.family && <Alert tone="info">{learner.first_name} is on your family plan ({sub.family.seats} children). Change it under Family plan on your home page.</Alert>}
                 {fromStore && <Alert tone="info">This plan was bought in the {sub?.source === 'apple' ? 'App Store' : 'Google Play'} app. Change or cancel it there.</Alert>}
                 {billing.pending_price && <Alert tone="warning">From {day(billing.pending_price.from)}, {current.name} costs {billing.pending_price.display} a month.</Alert>}
                 <p className="text-sm text-lumora-muted">Changing plan never removes {learner.first_name}'s progress, badges or avatar items.</p>
             </Card>
 
-            <div className="grid gap-4 lg:grid-cols-3">
+            <div className={`grid gap-4 lg:grid-cols-3 ${sub?.family ? 'hidden' : ''}`}>
                 {plans.map((plan) => {
                     const isCurrent = plan.key === current.key;
                     const up = rank(plan.key) > rank(current.key);

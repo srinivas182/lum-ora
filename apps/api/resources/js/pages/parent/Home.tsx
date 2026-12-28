@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { ChildBadge } from '../../components/family';
 import ParentLayout from '../../components/ParentLayout';
 import { FamilyOverview } from '../../components/ParentDashboard';
+import { FamilyPlanCard } from '../../components/FamilyPlanCard';
 import { Alert, Button, Card, Lumi, Plus, Shield, WorldChip } from '../../components/ui';
 import { api, messageOf, type Account, type Learner } from '../../lib/api';
 import { tr } from '../../lib/i18n';
@@ -44,6 +45,7 @@ export default function Home({ account, closed }: { account: Account; closed: Le
             {error && <Alert tone="error">{error}</Alert>}
 
             {account.learners.length > 0 && <FamilyOverview />}
+            {account.learners.length > 1 && <FamilyPlanCard />}
             <section aria-labelledby="children-heading" className="space-y-4">
                 <div className="flex items-end justify-between">
                     <h2 id="children-heading" className="font-display text-2xl font-extrabold">{tr('ui.your-children')}</h2>

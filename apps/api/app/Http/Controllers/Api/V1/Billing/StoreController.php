@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\V1\Billing;
 
+use App\Domain\Billing\BillingException;
+use App\Domain\Billing\EntitlementService;
 use App\Domain\Billing\Stores\Jwt;
 use App\Domain\Billing\Stores\StoreBilling;
 use App\Http\Controllers\Controller;
@@ -29,6 +31,10 @@ final class StoreController extends Controller
         Gate::authorize('manage', $learner);
         abort_unless(ClientKind::isApp($request), 403, 'In-app purchase is only in the Lumora app.');
         $data = $request->validate(['plan' => ['required', 'string', 'exists:plans,key'], 'store' => ['required', Rule::in(['apple', 'google'])]]);
+        // Sprint 23B: never a second, store-billed plan for a child on the family plan.
+        if (app(EntitlementService::class)->current($learner)?->isFamily()) {
+            throw new BillingException("{$learner->first_name} is on your family plan. Take them off it on the website first.", 'family_plan');
+        }
 
         return response()->json(['data' => $this->stores->intent($learner, Plan::query()->where('key', $data['plan'])->firstOrFail(), $this->user($request), $data['store'])], 201);
     }

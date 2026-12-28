@@ -30,6 +30,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $current_period_end
  * @property bool $cancel_at_period_end
  * @property int|null $downgrade_to_plan_id
+ * @property int|null $family_seats
  * @property Carbon|null $grace_until
  * @property string|null $grant_reason
  * @property int|null $granted_by_user_id
@@ -60,8 +61,8 @@ class Subscription extends Model
     protected static function booted(): void
     {
         // Any billing change refreshes the learner's cached entitlements.
-        static::saved(fn (self $s) => EntitlementService::forget($s->learner_profile_id));
-        static::deleted(fn (self $s) => EntitlementService::forget($s->learner_profile_id));
+        static::saved(fn (self $s) => EntitlementService::forgetSubscription($s));
+        static::deleted(fn (self $s) => EntitlementService::forgetSubscription($s));
     }
 
     /** @return BelongsTo<Plan, $this> */
@@ -80,6 +81,21 @@ class Subscription extends Model
     public function payer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'payer_user_id');
+    }
+
+    /**
+     * Sprint 23B: the children on a family plan (current and past).
+     *
+     * @return HasMany<FamilyPlanMember, $this>
+     */
+    public function members(): HasMany
+    {
+        return $this->hasMany(FamilyPlanMember::class);
+    }
+
+    public function isFamily(): bool
+    {
+        return $this->family_seats !== null;
     }
 
     /** @return HasMany<Payment, $this> */

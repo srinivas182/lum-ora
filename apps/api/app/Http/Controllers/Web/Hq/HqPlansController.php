@@ -43,6 +43,7 @@ final class HqPlansController extends Controller
                 'entitlements' => EntitlementCatalog::normalise($p->entitlements),
                 'apple_product_id' => $p->apple_product_id,
                 'google_product_id' => $p->google_product_id,
+                'family' => ['2' => $p->familyPrice(2), '3' => $p->familyPrice(3)],
                 'pending' => $p->pending_price_effective_at?->isFuture() ? ['price' => $p->priceDisplay($p->pending_price_cents), 'from' => $p->pending_price_effective_at->toDateString()] : null,
                 'subscribers' => Subscription::query()->where('plan_id', $p->id)->where('status', SubscriptionStatus::Active->value)->count(),
             ]),
@@ -61,6 +62,9 @@ final class HqPlansController extends Controller
             'entitlements' => ['required', 'array'],
             'apple_product_id' => ['nullable', 'string', 'max:120'],
             'google_product_id' => ['nullable', 'string', 'max:120'],
+            // Sprint 23B: family prices (blank = no family plan).
+            'family2_rand' => ['nullable', 'numeric', 'min:1', 'max:10000'],
+            'family3_rand' => ['nullable', 'numeric', 'min:1', 'max:10000', 'gte:family2_rand'],
         ]);
 
         $this->plans->update($plan, [
@@ -71,6 +75,7 @@ final class HqPlansController extends Controller
             'entitlements' => (array) $data['entitlements'],
             'apple_product_id' => $data['apple_product_id'] ?? null,
             'google_product_id' => $data['google_product_id'] ?? null,
+            'family_prices' => $plan->is_free ? null : array_filter(['2' => isset($data['family2_rand']) ? (int) round(((float) $data['family2_rand']) * 100) : null, '3' => isset($data['family3_rand']) ? (int) round(((float) $data['family3_rand']) * 100) : null], fn ($v): bool => $v !== null),
         ], $this->user($request));
 
         return back()->with('status', "{$plan->name} saved.");

@@ -66,6 +66,9 @@ final class BillingService
         }
 
         $current = $this->currentPaid($learner);
+        if ($current !== null && $current->isFamily()) {
+            throw new BillingException("{$learner->first_name} is on your family plan. Take them off the family plan first.", 'family_plan');
+        }
         // Paying again for the same prepaid plan extends it from its end date (Sprint 6E).
         $extends = $prepaid && $current !== null && $current->source === SubscriptionSource::Web && $current->plan_id === $plan->id
             && $current->status === SubscriptionStatus::Active && $current->cancel_at_period_end;
@@ -439,9 +442,19 @@ final class BillingService
             ->event($first ? 'subscription_started' : 'subscription_renewed')->log($first ? 'Plan started' : 'Plan renewed');
 
         // Gateway calls and messages only once the payment is safely recorded.
+        if ($first && $subscription->isFamily()) {
+            app(FamilyPlans::class)->activate($subscription);
+        }
         DB::afterCommit(function () use ($first, $subscription): void {
             if ($first) {
                 $this->replaceUpgradedPlan($subscription);
+                // Sprint 23B: each child's own website plan ends now, with its unused days refunded.
+                foreach ((array) data_get($subscription->gateway_meta, 'replaces_many', []) as $oldId) {
+                    $old = is_numeric($oldId) ? Subscription::query()->find((int) $oldId) : null;
+                    if ($old !== null) {
+                        $this->endWithCredit($old, 'Unused days after moving to a family plan');
+                    }
+                }
             }
         });
         $this->sendReceipt($subscription, $payment);
@@ -469,6 +482,18 @@ final class BillingService
     {
         DB::afterCommit(function () use ($subscription, $payment): void {
             $learner = $subscription->learner;
+            if ($subscription->payer !== null && $subscription->isFamily()) {
+                $amount = 'R'.number_format($payment->amount_cents / 100, 2);
+                $names = app(FamilyPlans::class)->memberNames($subscription);
+                app(Notifier::class)->send($subscription->payer, 'payment_receipt', [
+                    'title' => 'Your Lumora receipt '.$payment->receipt_number,
+                    'body' => "Thank you! We received {$amount} for your {$subscription->plan->name} family plan ({$names}). Download your receipt: ".url('/parent?tab=family'),
+                    'url' => '/parent?tab=family',
+                    'params' => [(string) $payment->receipt_number, $amount, $names, $subscription->plan->name.' family', url('/parent?tab=family')],
+                ]);
+
+                return;
+            }
             if ($subscription->payer !== null) {
                 $amount = 'R'.number_format($payment->amount_cents / 100, 2);
                 $link = url("/parent/children/{$learner->uuid}?tab=plan");
@@ -488,7 +513,15 @@ final class BillingService
     {
         $oldId = data_get($new->gateway_meta, 'replaces');
         $old = is_numeric($oldId) ? Subscription::query()->find((int) $oldId) : null;
-        if ($old === null || ! $old->givesAccess()) {
+        if ($old !== null) {
+            $this->endWithCredit($old, 'Unused days after upgrade');
+        }
+    }
+
+    /** Ends a plan now and refunds its unused days to the card it was paid with (upgrades, Sprint 23B family moves). */
+    public function endWithCredit(Subscription $old, string $reason): void
+    {
+        if (! $old->givesAccess()) {
             return;
         }
 
@@ -505,7 +538,7 @@ final class BillingService
             $credit = (int) floor($lastPayment->amount_cents * $unusedDays / $periodDays);
             if ($credit > 0) {
                 try {
-                    $this->gateways->get($lastPayment->gateway)->refund($lastPayment, $credit, 'Unused days after upgrade');
+                    $this->gateways->get($lastPayment->gateway)->refund($lastPayment, $credit, $reason);
                     $lastPayment->forceFill(['refunded_cents' => $lastPayment->refunded_cents + $credit, 'status' => 'partially_refunded'])->save();
                     activity('billing')->performedOn($old->learner)->withProperties(['amount_cents' => $credit, 'receipt' => $lastPayment->receipt_number])->event('upgrade_credit')->log('Unused days refunded after upgrade');
                 } catch (Throwable $e) {

@@ -366,6 +366,11 @@ All third-party providers are configured in **HQ → Integrations**, never in se
 - `Domain/Sponsors/Sponsors` owns `sponsors` and `sponsorships` (kind `talk|competition`, `ref_id`). `badge(kind, id)` is the only thing learner screens see. Invoice numbering uses `LOCK TABLE sponsorships IN SHARE ROW EXCLUSIVE MODE` inside the transaction (Postgres will not allow `FOR UPDATE` with aggregates). VAT follows `PlatformSettings::vatRegistered()`. Reports aggregate through `school_learners`/`schools` for provinces and suppress counts below 5.
 - Gates: `hq.talks` (content), `hq.sponsors` (admin and support), `hq.sponsors.edit` (admin).
 
+## 4au. Venture builder and family plans (Sprint 23)
+
+- **Venture engine.** `packages/core/src/venture.ts` ⇄ `Domain/Workbench/VentureEngine` (shared `venture.fixtures.json`). Money is worked out in whole cents. `Workbench::evaluate()` dispatches `venture`. The controller cleans plans to their limits and screens every text with `TextScreen`. `VentureCoach` reuses `LumTutor::unavailable()` and daily limits, and stores feedback as an `ai_conversations` row with `context_type = venture` (AI route `tutor_venture`, the tutor group). The Entrepreneurship skill is seeded by migration through `EntrepreneurshipSkillSeeder`, which stops if a reference plan fails. Skill Builder validates `venture` challenges.
+- **Family plans.** `plans.family_prices` holds `{"2": cents, "3": cents}`. `subscriptions.family_seats` marks a family subscription (anchored to its first child, `source = web`). `family_plan_members` lists the children, with removed rows kept. `EntitlementService::current()` uses the learner's own non-family subscriptions plus family subscriptions they are an active member of. `forgetSubscription()` clears every member. `FamilyPlans` handles checkout, `activate()` (inside the payment transaction), `setMembers()` and `view()`. `BillingService::paid()` ends `gateway_meta.replaces_many` with `endWithCredit()` after commit. Family renewals use `price_cents`. The API lives at `/api/v1/family-plan` (show and members on web and app; checkout and cancel on the website only).
+
 ## 5. API
 
 Versioned under `/api/v1`, JSON, rate-limited to 120 requests per minute per user or IP.
